@@ -1,3 +1,13 @@
+## V0.24 — pré-requisitos para deploy
+
+Antes do `git push`, instalar as dependências e executar **`npm test && npm run build`** numa máquina com acesso ao npm. O código foi validado estaticamente e por testes de domínio, mas o build com dependências reais não pôde ser concluído no ambiente de criação. **Não publicar como produção sem passar o build.**
+
+---
+
+# V0.23 — checklist antes de publicar
+
+> **Importante**: `npm run build` não foi possível neste ambiente por falta de acesso às dependências. Executa-o no Mac antes do GitHub e da Vercel. Nenhum recurso novo precisa de variáveis de ambiente na Vercel. O histórico é local ao navegador, não existe servidor para sincronizar PCs.
+
 # Pitmaster V0.21 — GitHub e Vercel
 
 Repositório existente: `diogocaeiro02/PitMasterApp`. Projeto Vercel: `pitmaster-app.vercel.app`, conforme a configuração anterior. Não é necessário criar outro repositório.

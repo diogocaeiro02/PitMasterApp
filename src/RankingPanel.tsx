@@ -3,31 +3,37 @@ import { ArrowLeft, FlagTriangleRight, Search, ListOrdered, Radio, CircleHelp, I
 import type { Racer } from './timing/types'
 import type { Projection, ProjectionSettings, ProjectionRow } from './projection'
 import { projectedGap } from './projection'
+import {categoryRank} from './raceAddons'
 
 type Props = {
   racers:Racer[]; selectedKart:string; onSelectKart:(kart:string)=>void
   onBack:()=>void; source:string; mode:'demo'|'live'|'sim'|'import'|'empty'
   projection:Projection; projectionMode:'official'|'projected'; onProjectionMode:(v:'official'|'projected')=>void
   settings:ProjectionSettings; onSettings:(v:ProjectionSettings)=>void
-  minPits:number|null; onGoRules:()=>void
+  minPits:number|null; onGoRules:()=>void; categoryAssignments:Record<string,string>
 }
 const fmt=(v:string|number|null|undefined)=>v===null||v===undefined||v===''?'—':String(v)
 const position=(v:number|null)=>v===null?'—':`${v}º`
-export function RankingPanel({racers,selectedKart,onSelectKart,onBack,source,mode,projection,projectionMode,onProjectionMode,settings,onSettings,minPits,onGoRules}:Props){
+export function RankingPanel({racers,selectedKart,onSelectKart,onBack,source,mode,projection,projectionMode,onProjectionMode,settings,onSettings,minPits,onGoRules,categoryAssignments}:Props){
   const [search,setSearch]=useState('')
   const [nearby,setNearby]=useState(false)
+  const [categoryFilter,setCategoryFilter]=useState('')
+  const classes=[...new Set(Object.values(categoryAssignments))].sort()
+  const ownCategory=categoryRank(racers,selectedKart,categoryAssignments)
   const virtual=projectionMode==='projected'
   const mineOfficial=racers.find(r=>r.kart===selectedKart)
   const mineProjected=projection.rows.find(r=>r.kart===selectedKart)
   const filtered=useMemo(()=>virtual?projection.rows.filter(r=>{
     const q=search.toLocaleLowerCase('pt-PT').trim()
+    if(categoryFilter&&categoryAssignments[r.kart]!==categoryFilter)return false
     if(nearby&&(!mineProjected||Math.abs(r.predictedPosition-mineProjected.predictedPosition)>5))return false
     return !q||`${r.name} ${r.kart} ${r.predictedPosition}`.toLocaleLowerCase('pt-PT').includes(q)
   }):racers.filter(r=>{
     const q=search.toLocaleLowerCase('pt-PT').trim()
+    if(categoryFilter&&categoryAssignments[r.kart]!==categoryFilter)return false
     if(nearby&&(!mineOfficial?.position||!r.position||Math.abs(r.position-mineOfficial.position)>5))return false
     return !q||`${r.name} ${r.kart} ${r.position}`.toLocaleLowerCase('pt-PT').includes(q)
-  }),[virtual,projection.rows,racers,search,nearby,mineOfficial,mineProjected])
+  }),[virtual,projection.rows,racers,search,nearby,mineOfficial,mineProjected,categoryFilter,categoryAssignments])
   const projectedFiltered = filtered as ProjectionRow[]
   const officialFiltered = filtered as Racer[]
   const feed=mode==='sim'?'SIMULAÇÃO FICTÍCIA':mode==='demo'?'ARQUIVO HISTÓRICO':mode==='import'?'DADOS IMPORTADOS':mode==='live'?'TIMING AO VIVO':'SEM FEED'
@@ -41,10 +47,10 @@ export function RankingPanel({racers,selectedKart,onSelectKart,onBack,source,mod
       <p className="projectionCaution">Modelo de ritmo constante. Não prevê tráfego, bandeiras, trocas de kart, incidentes ou penalizações não confirmadas. Gaps projetados são aproximações à chegada.</p>
     </div></details>}
     {virtual&&projection.reasons.length>0?<div className="card projectionEmpty"><CircleHelp size={27}/><div><h2>A classificação virtual ainda não pode ser calculada</h2>{projection.reasons.map((reason,i)=><p key={i}>{reason}</p>)}{mode==='demo'&&<p>O arquivo da final de Palmela não inclui todas as voltas necessárias. Experimenta o simulador.</p>}</div></div>:<>
-      <div className="rankingSummary"><div className="rankingOwnPosition"><span>{virtual?'POSIÇÃO FINAL ESTIMADA':'A NOSSA EQUIPA'}</span><strong>{virtual?position(mineProjected?.predictedPosition??null):position(mineOfficial?.position??null)} <small>/ {racers.length||'—'}</small></strong><div>#{selectedKart||'—'} · {mineOfficial?.name||'Seleciona um kart'}</div></div><div className="rankingDetail"><span>{virtual?'POSIÇÃO ATUAL':'ÚLTIMA VOLTA'}</span><strong>{virtual?position(mineOfficial?.position??null):fmt(mineOfficial?.lastLap)}</strong></div><div className="rankingDetail"><span>{virtual?'PITS RESTANTES':'MELHOR VOLTA'}</span><strong>{virtual?mineProjected?.remainingPits??'—':fmt(mineOfficial?.bestLap)}</strong></div><div className="rankingDetail"><span>{virtual?'CONFIANÇA':'GAP OFICIAL'}</span><strong>{virtual?projection.confidence:fmt(mineOfficial?.gap)}</strong></div></div>
-      <div className="rankingTools"><label className="rankingSearch"><Search size={18}/><input aria-label="Procurar kart ou equipa" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar equipa, kart, posição…"/></label><button className={`rankingFilter ${nearby?'on':''}`} onClick={()=>setNearby(s=>!s)}>{nearby?'✓ ':''}±5 posições da nossa equipa</button><span className="rankingCount"><Radio size={14}/>{filtered.length} / {racers.length} karts · {virtual?'projeção':source}</span></div>
-      <div className="rankingTableScroll"><table className="rankingTable"><thead><tr><th>POS.</th><th>EQUIPA / KART</th>{virtual?<><th>ATUAL</th><th>RITMO</th><th>PITS REST.</th><th>GAP PROJETADO</th><th>VARIAÇÃO</th></>:<><th>VOLTAS</th><th>ÚLTIMA</th><th>MELHOR</th><th>GAP</th><th>INTERVALO</th><th>PITS</th></>}</tr></thead><tbody>
-        {virtual?projectedFiltered.map(r=>{const previous=projection.rows.find(t=>t.predictedPosition===r.predictedPosition-1);return <tr key={r.kart} className={r.kart===selectedKart?'rankingMine':''}><td className="rankingPosition">P{r.predictedPosition}</td><td className="rankingIdentity"><button onClick={()=>onSelectKart(r.kart)}><span className="rankingKart">#{r.kart}</span><strong>{r.name}</strong></button></td><td>{position(r.officialPosition)}</td><td>{(r.typicalLapMs/1000).toFixed(3)} s</td><td>{r.remainingPits}</td><td>{previous?projectedGap(r,previous):'Líder'}</td><td>{r.officialPosition===null?'—':r.officialPosition>r.predictedPosition?`↑ ${r.officialPosition-r.predictedPosition}`:r.officialPosition<r.predictedPosition?`↓ ${r.predictedPosition-r.officialPosition}`:'—'}</td></tr>}):officialFiltered.map(r=><tr key={r.id} className={r.kart===selectedKart?'rankingMine':''}><td className="rankingPosition">{position(r.position)}</td><td className="rankingIdentity"><button onClick={()=>onSelectKart(r.kart)}><span className="rankingKart">#{r.kart}</span><strong>{r.name}</strong></button></td><td>{fmt(r.laps)}</td><td>{fmt(r.lastLap)}</td><td className="rankingBest">{fmt(r.bestLap)}</td><td>{fmt(r.gap)}</td><td>{fmt(r.interval)}</td><td>{fmt(r.pits)}</td></tr>)}
+      <div className="rankingSummary"><div className="rankingOwnPosition"><span>{virtual?'POSIÇÃO FINAL ESTIMADA':'A NOSSA EQUIPA'}</span><strong>{virtual?position(mineProjected?.predictedPosition??null):position(mineOfficial?.position??null)} <small>/ {racers.length||'—'}</small></strong><div>#{selectedKart||'—'} · {mineOfficial?.name||'Seleciona um kart'}{ownCategory&&` · ${ownCategory.category} P${ownCategory.rank??'—'}/${ownCategory.total}`}</div></div><div className="rankingDetail"><span>{virtual?'POSIÇÃO ATUAL':'ÚLTIMA VOLTA'}</span><strong>{virtual?position(mineOfficial?.position??null):fmt(mineOfficial?.lastLap)}</strong></div><div className="rankingDetail"><span>{virtual?'PITS RESTANTES':'MELHOR VOLTA'}</span><strong>{virtual?mineProjected?.remainingPits??'—':fmt(mineOfficial?.bestLap)}</strong></div><div className="rankingDetail"><span>{virtual?'CONFIANÇA':'GAP OFICIAL'}</span><strong>{virtual?projection.confidence:fmt(mineOfficial?.gap)}</strong></div></div>
+      <div className="rankingTools"><label className="rankingSearch"><Search size={18}/><input aria-label="Procurar kart ou equipa" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar equipa, kart, posição…"/></label>{classes.length>0&&<select className="rankingFilter" aria-label="Filtrar por categoria" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="">Todas as categorias</option>{classes.map(c=><option key={c} value={c}>{c}</option>)}</select>}<button className={`rankingFilter ${nearby?'on':''}`} onClick={()=>setNearby(s=>!s)}>{nearby?'✓ ':''}±5 posições da nossa equipa</button><span className="rankingCount"><Radio size={14}/>{filtered.length} / {racers.length} karts · {virtual?'projeção':source}</span></div>
+      <div className="rankingTableScroll"><table className="rankingTable"><thead><tr><th>POS.</th><th>EQUIPA / KART</th>{classes.length>0&&<th>CLASSE</th>}{virtual?<><th>ATUAL</th><th>RITMO</th><th>PITS REST.</th><th>GAP PROJETADO</th><th>VARIAÇÃO</th></>:<><th>VOLTAS</th><th>ÚLTIMA</th><th>MELHOR</th><th>GAP</th><th>INTERVALO</th><th>PITS</th></>}</tr></thead><tbody>
+        {virtual?projectedFiltered.map(r=>{const previous=projection.rows.find(t=>t.predictedPosition===r.predictedPosition-1);return <tr key={r.kart} className={r.kart===selectedKart?'rankingMine':''}><td className="rankingPosition">P{r.predictedPosition}</td><td className="rankingIdentity"><button onClick={()=>onSelectKart(r.kart)}><span className="rankingKart">#{r.kart}</span><strong>{r.name}</strong></button></td>{classes.length>0&&<td>{categoryAssignments[r.kart]||'—'}</td>}<td>{position(r.officialPosition)}</td><td>{(r.typicalLapMs/1000).toFixed(3)} s</td><td>{r.remainingPits}</td><td>{previous?projectedGap(r,previous):'Líder'}</td><td>{r.officialPosition===null?'—':r.officialPosition>r.predictedPosition?`↑ ${r.officialPosition-r.predictedPosition}`:r.officialPosition<r.predictedPosition?`↓ ${r.predictedPosition-r.officialPosition}`:'—'}</td></tr>}):officialFiltered.map(r=><tr key={r.id} className={r.kart===selectedKart?'rankingMine':''}><td className="rankingPosition">{position(r.position)}</td><td className="rankingIdentity"><button onClick={()=>onSelectKart(r.kart)}><span className="rankingKart">#{r.kart}</span><strong>{r.name}</strong></button></td>{classes.length>0&&<td>{categoryAssignments[r.kart]||'—'}</td>}<td>{fmt(r.laps)}</td><td>{fmt(r.lastLap)}</td><td className="rankingBest">{fmt(r.bestLap)}</td><td>{fmt(r.gap)}</td><td>{fmt(r.interval)}</td><td>{fmt(r.pits)}</td></tr>)}
       </tbody></table></div>
       <div className="rankingNote"><CircleHelp size={16}/><span>{virtual?'Esta tabela é uma previsão condicional, não uma classificação oficial; apenas os dados suportados entram no cálculo.':'Classificação fornecida pela cronometragem. A posição não representa a ordem física dos karts na pista.'}</span></div>
     </>}

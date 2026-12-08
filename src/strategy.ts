@@ -65,8 +65,7 @@ export function validateStrategy(strategy: Strategy, drivers: string[]): string[
   if (rules.raceMinutes !== null && rules.raceMinutes <= 0) errors.push('Define uma duração de corrida superior a 0.')
   if (rules.maxDriverMinutes !== null && rules.maxDriverMinutes <= 0) errors.push('O limite total por piloto tem de ser superior a 0.')
   if (!plan.length) return errors
-  if (rules.raceMinutes === null) errors.push('Indica a duração da corrida para validar a estratégia.')
-  if (min === null || max === null) errors.push('Indica o stint mínimo e máximo para validar a estratégia.')
+  // Missing rules are unknown, not a validation error. Check only explicitly defined limits.
   if (rules.minTeamStints !== null && plan.length < rules.minTeamStints) errors.push(`São necessários pelo menos ${rules.minTeamStints} stints no total.`)
   if (rules.minPitStops !== null && plannedPitStops(plan) < rules.minPitStops) errors.push(`O plano prevê apenas ${plannedPitStops(plan)} paragens entre stints, abaixo das ${rules.minPitStops} obrigatórias.`)
   plan.forEach((stint, i) => {

@@ -88,6 +88,13 @@ export function CopilotPanel({analysis,rules,plan,currentDriver,completedTurns,e
             <p>{analysis.reliabilityDetail}</p>
             <span className="copilotSmallTag">{analysis.reliability==='moderada'?'Dados recentes · análise condicional':analysis.reliability==='simulada'?'Apenas demonstração':analysis.reliability==='limitada'?'Informação insuficiente':'Sem dados ao vivo'}</span>
           </section>
+          {analysis.traffic && analysis.traffic.state!=='insufficient'&&<section className={`copilotTraffic copilotTraffic--${analysis.traffic.state}`}>
+            <div className="copilotSectionLabel"><Gauge size={17}/> Traffic Intelligence · estimativa</div>
+            <strong>{analysis.traffic.headline}</strong>
+            <p>{analysis.traffic.explanation}</p>
+            <small>Confiança {analysis.traffic.confidence} · {analysis.traffic.aheadKarts.length} karts com ritmo inferior à frente (por passagens, não GPS)</small>
+            <p className="copilotEstimate">O Pitmaster não sabe se a saída de boxes ficará em pista livre. Compara a paragem planeada e a margem regulamentar antes de tomar uma decisão.</p>
+          </section>}
           <section className="copilotNextDriver">
             <div><div className="copilotSectionLabel"><FlagTriangleRight size={17}/> Próximo piloto</div><strong>{analysis.nextDriver.name}</strong><small>{analysis.nextDriver.note}</small></div>
             <span className={`copilotSmallTag ${analysis.nextDriver.origin==='planeado'?'copilotPlanTag':''}`}>{analysis.nextDriver.origin}</span>

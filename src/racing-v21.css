@@ -350,3 +350,25 @@ button:active:not(:disabled){filter:brightness(.93)}
 .hubRaceGrid .hubRaceCard:nth-child(2){animation-delay:.045s}
 .hubRaceGrid .hubRaceCard:nth-child(3){animation-delay:.075s}
 @media(prefers-reduced-motion:reduce){.hubRaceGrid .hubRaceCard,.calendarOverview>div,.calendarV21 .calendarMain,.calendarV21 .calendarAgenda,.raceWizardPage .wizardShell{animation:none!important}}
+/* Pitmaster Universal / V0.22 - sessions without a blocking setup wizard */
+.quickRaceActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.universalSessions{background:#121d2e;border:1px solid #30445e;border-radius:16px;padding:18px 20px;display:grid;gap:16px;min-width:0}
+.universalSessionsHead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.universalSessionsHead h2{color:#f5f9ff;margin:7px 0;font-size:clamp(21px,2.4vw,27px)}
+.universalSessionsHead p{color:#afc2d5;font-size:13px;margin:0;max-width:640px;line-height:1.55}
+.universalSessionsHead .overline{display:flex;align-items:center;gap:8px;color:#67dcf3}
+.universalSessionsEmpty{display:flex;gap:9px;align-items:center;background:#17302b;border-radius:9px;padding:12px;color:#d2ede4;font-size:13px;line-height:1.5}
+.universalSessionsEmpty svg{flex:0 0 auto;color:#b9ff55}
+.universalSessionSelector{display:flex;gap:8px;flex-wrap:wrap}
+.universalSessionSelector button{padding:9px 13px;border:1px solid #3b5068;background:#1a293d;border-radius:9px;color:#dae7f4;cursor:pointer;font:inherit;min-height:44px}
+.universalSessionSelector button.active{border-color:#b9ff55;background:#283a2f;color:#f6ffdf}
+.universalSessionSelector small{color:#8eb8cf;margin-right:5px}
+.universalSessionEdit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.universalSessionEdit label{min-width:0;display:grid;gap:7px;color:#e4edf9;font-size:13px}
+.universalSessionEdit label em{font-size:11px;font-style:normal;color:#99aac0}
+.universalSessionEdit .formInput{max-width:100%;min-width:0;box-sizing:border-box}
+.universalSessionsInfo{border-top:1px solid #2a405a;padding-top:10px}
+.universalSessionsInfo summary{display:flex;gap:8px;align-items:center;color:#add2ec;font-size:12px;cursor:pointer}
+.universalSessionsInfo summary svg:last-child{margin-left:auto}
+.universalSessionsInfo p{color:#b6c8d9;font-size:12px;line-height:1.5;margin:10px 0 0}
+@media (max-width:760px){.universalSessions{padding:14px}.universalSessionEdit{grid-template-columns:1fr}.universalSessionsHead .quietBtn{width:100%;justify-content:center}.quickRaceActions{width:100%}.quickRaceActions button{flex:1;justify-content:center}}

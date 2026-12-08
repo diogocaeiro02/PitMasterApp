@@ -1,0 +1,16 @@
+import {strict as assert} from 'node:assert'
+import {calculatePaceRank} from './src/paceRank.ts'
+const lap=(kart,index,ms)=>({id:`${kart}-${index}`,kart,lap:index,durationMs:ms,receivedAt:index,sectors:[null,null,null]})
+const field=Array.from({length:27},(_,i)=>String(i+1))
+const laps=field.flatMap((kart,i)=>[lap(kart,1,61000+i*100),lap(kart,2,62000+i*100)])
+assert.equal(calculatePaceRank(laps,'10',field).label,'P10/P27')
+assert.equal(calculatePaceRank(laps,'1',field).label,'P1/P27')
+assert.equal(calculatePaceRank(laps.slice(0,8),'1',field).label,'—/P27')
+assert.equal(calculatePaceRank(laps.filter(l=>l.kart!=='27'),'10',field).label,'—/P27')
+assert.equal(calculatePaceRank(laps,'',field).rank,null)
+assert.equal(calculatePaceRank([...laps,lap('10',3,300000)],'10',field).label,'P10/P27')
+assert.equal(calculatePaceRank(laps,'10',field.concat('10')).total,27)
+const short=field.flatMap((kart,i)=>[lap(kart,1,30000+i*100),lap(kart,2,30500+i*100)])
+assert.equal(calculatePaceRank(short,'10',field).label,'P10/P27')
+assert.equal(calculatePaceRank([...short,lap('10',3,300000)],'10',field).label,'P10/P27')
+console.log('pace rank tests passed')

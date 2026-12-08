@@ -52,3 +52,10 @@
 @keyframes copilotRise{from{transform:translateY(25px);opacity:.8}to{transform:translateY(0);opacity:1}}
 @media(max-width:360px){.copilotCommandButtons{flex-direction:column}.copilotScenarioGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.copilotDrawerHead h2{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.copilotDrawer,.copilotPrimary,.copilotSecondary,.copilotSave{animation:none!important;transition:none!important}}
+/* Traffic intelligence — distinct from official race control */
+.copilotTraffic{padding:16px;border:1px solid rgba(92,225,247,.26);background:rgba(22,70,95,.20);border-radius:14px;display:grid;gap:8px}
+.copilotTraffic>strong{font-size:1.04rem;color:#F4FBFF}
+.copilotTraffic p{margin:0;color:#D2E5EE;line-height:1.48}
+.copilotTraffic small{color:#8EEBFA}
+.copilotTraffic--suspected{border-color:rgba(255,185,69,.55);background:rgba(95,58,18,.21)}
+.copilotTraffic--suspected small{color:#FFD08C}

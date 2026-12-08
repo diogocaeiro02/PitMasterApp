@@ -9,7 +9,7 @@ export const WORKSPACE_PREFIX = 'pitmaster-race-workspace-'
 export const DEFAULT_APEX_URL = '' // O endpoint correto depende do circuito
 const PROVIDERS = new Set<TimingProvider>(['apex','racefacer','manual'])
 export function createRace(id: string, now = Date.now()): RaceProfile {
-  return { id, name: 'Nova prova', track: '', date: '', teamName: '', provider: 'apex', sourceUrl: '', kart: '', createdAt: now, status: 'preparation' }
+  return { id, name: 'Nova prova', track: '', date: '', teamName: '', provider: 'manual', sourceUrl: '', kart: '', createdAt: now, status: 'preparation' }
 }
 export function restoreRaces(raw: string | null): RaceCollection {
   if (raw) try {
@@ -26,7 +26,7 @@ export function restoreRaces(raw: string | null): RaceCollection {
       }
     }
   } catch { /* fallback */ }
-  const first = {...createRace('legacy'), name: 'Primeira prova', track: 'KIP Palmela', kart: '7', sourceUrl: DEFAULT_APEX_URL}
+  const first = {...createRace('legacy'), name: 'Nova prova', track: '', kart: '', sourceUrl: DEFAULT_APEX_URL}
   return {activeId: first.id, races: [first]}
 }
 export function updateProfile(collection: RaceCollection, profile: RaceProfile): RaceCollection {

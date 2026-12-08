@@ -6,6 +6,7 @@ import type { Projection } from './projection.ts'
 import type { PaceSummary } from './pace.ts'
 import type { RaceRules, ActualTurn } from './strategy.ts'
 import { formatPitDurationMs } from './pitTime.ts'
+import type { TrafficInsight } from './traffic.ts'
 
 export type CopilotMode = 'live' | 'sim' | 'demo' | 'import' | 'empty'
 export type CopilotSeverity = 'normal' | 'info' | 'attention' | 'critical'
@@ -57,6 +58,7 @@ export type CopilotInput = {
   selectedKart: string
   rivalBattles?: {side:'ahead'|'behind'; name:string; kart:string; position:number; gap:string; remainingPits:number; paceDifferenceMs:number|null}[]
   lapConfidence?:'high'|'low'|'none'
+  traffic?: TrafficInsight | null
 }
 export type CopilotAnalysis = {
   action: CopilotAction
@@ -69,6 +71,7 @@ export type CopilotAnalysis = {
   projectionText: string | null
   paceText: string | null
   rivalInsights: string[]
+  traffic: TrafficInsight|null
 }
 const valid = (n: number | null): n is number => n !== null && Number.isFinite(n) && n >= 0
 const minutes = (m: number) => `${Number(m.toFixed(1)).toLocaleString('pt-PT')} min`
@@ -148,8 +151,8 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
   const notes:CopilotAnalysis['notes']=[]
   if(input.lapConfidence==='low' && lap!==null)notes.push({tone:'info',text:'Janela de pit estimada com poucas voltas válidas; confirma o ritmo antes de agir.'})
   if(input.lapConfidence==='none')notes.push({tone:'info',text:'Sem voltas válidas para calcular janelas em voltas; usa o cronómetro.'})
-  if(remainingMandatoryPits===null)notes.push({tone:'attention',text:'Número obrigatório de pits por configurar.'})
-  else notes.push({tone:'info',text:`Pits obrigatórios por realizar: ${remainingMandatoryPits}.`})
+  // Missing pit requirements are valid in sprint/practice/unconfigured races.
+  if(remainingMandatoryPits!==null)notes.push({tone:'info',text:`Pits obrigatórios por realizar: ${remainingMandatoryPits}.`})
   if(!valid(input.raceRemainingMs)) notes.push({tone:'info',text:'Tempo restante da corrida não confirmado; não avaliamos a viabilidade global do plano.'})
   else if(remainingMandatoryPits!==null && valid(rules.minPitSeconds)){
     const mandatoryPitMs=remainingMandatoryPits*rules.minPitSeconds!*1000
@@ -174,6 +177,13 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
       rivalInsights.push(`${opponent.side==='ahead'?'À frente':'Atrás'} na projeção: P${opponent.position} · ${opponent.name} · Kart #${opponent.kart}, diferença ${opponent.gap}, ${opponent.remainingPits} pits por realizar; ${paceText}. Estimativa, não posição física.`)
     }
   }
+  if(input.traffic && input.traffic.state!=='insufficient' && canUseTiming){
+    const noteTone=input.traffic.state==='suspected'?'attention':'info'
+    notes.push({tone:noteTone,text:`Tráfego · ${input.traffic.explanation}`})
+  }
+  if(input.traffic?.estimatedLossTwoLapsMs!=null && canUseTiming){
+    notes.push({tone:'info',text:`A perda relativa atual, se persistir durante duas voltas, poderia chegar a ~${seconds(input.traffic.estimatedLossTwoLapsMs)}. NÃO é ganho previsto por fazer um pit: a perda de box, o regresso à pista e o trânsito futuro são desconhecidos.`})
+  }
   if(input.pace?.ownChangeMs!=null && input.pace?.fieldChangeMs!=null && canUseTiming){
     const ownChange=input.pace.ownChangeMs, fieldChange=input.pace.fieldChangeMs
     if(ownChange>350 && fieldChange>350)notes.push({tone:'info',text:'Ritmo geral mais lento: o pelotão também perdeu tempo. Pode ser efeito de tráfego ou pista; causa não confirmada.'})
@@ -184,6 +194,14 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
     ? `Ritmo recente ${input.pace.deltaMs<0?'melhor':'mais lento'} que o pelotão em ${seconds(Math.abs(input.pace.deltaMs))}/volta (medianas, ${input.pace.sampleOwn} voltas nossas e ${input.pace.sampleKarts} adversários).`
     : null
 
+  // An early pit is suggested for SIMULATION only if a compulsory stop still exists,
+  // the current stint has a safe legal window, and LIVE data are fresh.
+  // Never claim that leaving the track will be faster without rejoin/traffic data.
+  const earlyPitCandidate=mode==='live' && input.timingFresh && input.hasKart && active &&
+    !input.pitActive && input.traffic?.state==='suspected' && input.traffic.confidence==='moderada' &&
+    (input.traffic.estimatedLossTwoLapsMs??0)>=2500 && remainingMandatoryPits!==null && remainingMandatoryPits>0 &&
+    rules.minPitSeconds!==null && (input.raceRemainingMs===null || input.raceRemainingMs>rules.minPitSeconds*1000+(lap??60_000)) &&
+    scenarios.some(w=>w.laps===0 && w.status==='possible')
   let next:CopilotAction
   if(input.waitingForDriver) next=action('confirm','attention','Confirmar piloto após o pit','O pit já foi registado; falta confirmar quem entrou.','CONFIRMAR PILOTO')
   else if(input.pitActive){
@@ -200,9 +218,13 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
   else if(active && left!==null && lap!==null && left<=4*lap)next=action('details','attention','Preparar próxima paragem',`Faltam ~${Math.ceil(left/lap)} voltas até ao máximo regulamentar. Próximo piloto: ${driver.name}.`, 'SIMULAR JANELAS')
   else if(active && left!==null && lap===null && left<=5*60000)next=action('details','attention','Aproximação ao limite de stint','Sem ritmo recente para estimar voltas; verifica a hora de entrada na box.', 'VER OPÇÕES')
   else if(active && remainingMandatoryPits!==null && remainingMandatoryPits>0 && valid(rules.minPitSeconds) && valid(input.raceRemainingMs) && input.raceRemainingMs <= remainingMandatoryPits*rules.minPitSeconds!*1000+(lap??60_000))next=action('plan','attention','Rever pits obrigatórios com urgência','O tempo publicado para a corrida está próximo do tempo mínimo total das paragens em falta. Confirma o plano e o regulamento.','ABRIR ESTRATÉGIA')
+  else if(earlyPitCandidate)next=action('details','attention','Possível pelotão lento · simular pit antecipado','O nosso ritmo caiu face ao pelotão e há pelo menos dois karts mais lentos à frente por passagens. Existe um pit obrigatório ainda por cumprir e uma janela regulamentar possível. Compara cenários antes de decidir; não sabemos o tráfego de saída.', 'SIMULAR PIT ANTECIPADO')
+  else if(input.traffic?.state==='approaching' && canUseTiming && active)next=action('details','info','Possível aproximação a grupo lento','Karts com ritmo inferior passaram pouco antes de nós no mesmo ponto. Vigia as próximas voltas; ainda não há prova de perda de tempo.', 'VER ANÁLISE')
   else if(active && input.raceRemainingMs===0 && (mode==='live'||mode==='sim'))next=action('details','info','Tempo de corrida esgotado','Aguardar a passagem final do nosso kart. A chegada não é confirmada apenas pelo relógio.', 'VER ANÁLISE')
-  else if(!active && mode!=='sim')next=action('driver','info','Identificar piloto em pista','Nenhum stint ativo nos registos locais. Confirma o piloto atual.', 'INICIAR STINT')
-  else if(active && (minMs===null||maxMs===null))next=action('plan','attention','Confirmar limites de stint','Sem limites mínimo e máximo não é possível avaliar janelas seguras.', 'CONFIGURAR REGRAS')
+  else if(mode==='empty')next=action('timing','info','Aguardar Live Timing','Podes acompanhar a prova sem preencher limites, pits ou pilotos. Liga o timing quando estiver disponível.', 'LIGAR TIMING')
+  else if(!active && mode!=='sim' && input.driverNames.length>0)next=action('driver','info','Identificar piloto em pista','Ainda não há um piloto ativo registado. Podes identificá-lo, se precisares de gerir stints.', 'IDENTIFICAR PILOTO')
+  else if(!active && mode!=='sim')next=action('monitor','normal','Acompanhar ritmo e posições','Sem stints configurados: a corrida continua disponível com os dados do Live Timing.', 'VER CLASSIFICAÇÃO')
+  else if(active && (minMs===null||maxMs===null))next=action('monitor','normal','Acompanhar a corrida','Não há limites de stint completos. Continuamos a analisar o timing sem criar avisos regulamentares fictícios.', 'VER CLASSIFICAÇÃO')
   else if(active && driver.origin==='indisponível')next=action('plan','attention','Definir o próximo piloto','Não existe piloto alternativo elegível nos dados configurados.', 'ABRIR ESTRATÉGIA')
   else if(active)next=action('details','normal','Corrida sob controlo',`Piloto ${input.activeDriver} · seguinte: ${driver.name}. Consulta janelas quando for necessário.`, 'VER ANÁLISE')
   else next=action('timing','info','Preparar a corrida','Escolhe a prova e liga o Live Timing ou inicia o simulador.', 'CONFIGURAR')
@@ -211,7 +233,7 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
   if(input.phase!=='race' && input.phase!=='preparation' && mode!=='sim'){
     next=action('timing','info','Fase sem estratégia de pits','O Copilot de endurance fica disponível durante a fase Corrida.', 'VER PROVA')
   }
-  return {action:next,windows:scenarios,nextDriver:driver,remainingMandatoryPits,reliability,reliabilityDetail,notes,projectionText,paceText,rivalInsights}
+  return {action:next,windows:scenarios,nextDriver:driver,remainingMandatoryPits,reliability,reliabilityDetail,notes,projectionText,paceText,rivalInsights,traffic:input.traffic??null}
 }
 
 /** A single proposed target is saved only in the PLANNED future, never in actual turns.

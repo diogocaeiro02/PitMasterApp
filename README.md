@@ -1,3 +1,21 @@
+# Pitmaster V0.24 — Mobile Pit Wall · Pace Rank · Classes · Penalties
+
+**V0.24.0 é uma versão de testes, não uma release de produção validada.** O mobile usa um cockpit próprio e simplificado, com uma única ação prioritária e o indicador Pace Intelligence exclusivamente `P10/P27` (10.º ritmo recente entre 27 karts; se os dados não permitirem a comparação, `—/P27`). A classificação oficial não é confundida com este indicador. Categorias AM/PRO/custom e penalizações manuais são opcionais, associadas à sessão. Ao mudar de sessão, o plano, as regras e os registos de pit e pilotos são independentes. O arquivo mantém dados locais por prova/sessão e pode ser exportado.
+
+**Limitações importantes:** sem sincronização entre dispositivos, sem deteção automática fiável do cumprimento de penalizações nas boxes, sem previsão validada de retorno à pista e com ligações Live Timing experimentais. O utilizador deve confirmar os regulamentos e as decisões de pit no evento. Dependências React/Vite não estavam disponíveis no ambiente de criação: foram executados testes de lógica, verificações de tipos parciais e de sintaxe, mas **não foi validado o build Vite completo ou o ecrã num navegador real**. Em ambiente com Internet, executar `npm install`, `npm test` e `npm run build` antes de publicar.
+
+Consultar [notas completas da V0.24](RELEASE-NOTES-V0.24.md).
+
+---
+
+# Pitmaster V0.23 — Traffic Intelligence · Race Cockpit · Session Archive
+
+**V0.23 experimental para treinos/teste.** Esta evolução acrescenta o detetor de possíveis grupos lentos, simulação conservadora de pit antecipado, ordenação dos blocos do dashboard com drag-and-drop (setas no mobile), paleta carbono/laranja e histórico local de sessões em IndexedDB, com exportação JSON. Consultar [notas da V0.23](RELEASE-NOTES-V0.23.md).
+
+**Atenção:** estes ficheiros **não sincronizam PCs**. Registos de corrida ficam em `localStorage` e sessões históricas em IndexedDB de cada navegador, sem gestão de conflitos, autenticação ou backend partilhado. Não utilizar o Copilot como único instrumento de segurança/regulamento. As previsões de tráfego são aproximações por passagens e ritmo, não GPS nem previsão de reentrada.
+
+---
+
 # Pitmaster V0.21 — Racing UI / Workflow
 
 **Versão atual: V0.21.0.** Reestruturação visual com tipografia Barlow / Barlow Condensed, paleta azul-noite com verde racing, ciano e violeta, espaçamentos mais regulares em desktop e mobile, cartões compactos e atualização numérica sem saltos visuais.
@@ -272,3 +290,7 @@ Ainda não é necessário colocar online. Quando a versão for validada localmen
 
 ## V0.15.1 — Estabilidade dos cronómetros
 Corrigido o layout a oscilar enquanto os segundos são atualizados: largura reservada nos gaps de proximidade, algarismos tabulares, espaço mínimo em indicadores de estado e linhas de ritmo com altura estável. Sem alterações ao cálculo ou ao ritmo de atualização do Live Timing.
+
+## V0.22 — Arquitetura universal (fundação)
+
+O Pitmaster permite criar uma prova e entrar no Hub sem duração, piloto, kart, pits ou regulamento. Na página **Preparar → Sessões** podes adicionar sessões opcionais e mudar o tipo manualmente. Os dados de qualificação de novas sessões são isolados por sessão. Consulta `RELEASE-NOTES-V0.22.md` e `docs/ARQUITETURA-UNIVERSAL.md` para as funcionalidades implementadas e as fases ainda pendentes.

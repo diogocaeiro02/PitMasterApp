@@ -1,6 +1,6 @@
 {
   "name": "pitmaster",
-  "version": "0.21.0",
+  "version": "0.24.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
     "test:incidents": "node --experimental-strip-types test-incident-signals.mjs",
     "test:rivals": "node --experimental-strip-types test-rival-pace.mjs",
     "test:pit": "node --experimental-strip-types test-pit.mjs",
-    "test": "npm run test:strategy && npm run test:pace && npm run test:rivals && npm run test:incidents && npm run test:pit && npm run test:oracle && npm run test:simulator && npm run test:charts && npm run test:stint-hud && npm run test:projection && npm run test:races && npm run test:racefacer && npm run test:pit-auto && npm run test:stint-alerts && npm run test:celebration && npm run test:phases && npm run test:live-strategy && npm run test:pit-time && npm run test:sprint-preset && npm run test:simulator-session && npm run test:copilot && npm run test:race-navigation && npm run test:ui",
+    "test": "npm run test:strategy && npm run test:pace && npm run test:rivals && npm run test:incidents && npm run test:pit && npm run test:oracle && npm run test:simulator && npm run test:charts && npm run test:stint-hud && npm run test:projection && npm run test:races && npm run test:racefacer && npm run test:pit-auto && npm run test:stint-alerts && npm run test:celebration && npm run test:phases && npm run test:live-strategy && npm run test:pit-time && npm run test:sprint-preset && npm run test:simulator-session && npm run test:copilot && npm run test:race-navigation && npm run test:ui && npm run test:universal && npm run test:traffic && npm run test:archive && npm run test:dashboard && npm run test:traffic-copilot && npm run test:pace-rank && npm run test:race-addons && npm run test:session-ops && npm run test:kart-selection",
     "test:oracle": "node --experimental-strip-types test-oracle.mjs",
     "test:simulator": "node --experimental-strip-types test-simulator.mjs",
     "test:charts": "node --experimental-strip-types test-chart-data.mjs",
@@ -30,7 +30,16 @@
     "test:simulator-session": "node --experimental-strip-types test-simulator-session.mjs",
     "test:copilot": "node --experimental-strip-types test-copilot.mjs",
     "test:race-navigation": "node --experimental-strip-types test-race-navigation.mjs",
-    "test:ui": "node test-racing-ui.mjs"
+    "test:ui": "node test-racing-ui.mjs",
+    "test:universal": "node --experimental-strip-types test-universal.mjs",
+    "test:traffic": "node --experimental-strip-types test-traffic.mjs",
+    "test:archive": "node --experimental-strip-types test-session-archive.mjs",
+    "test:dashboard": "node --experimental-strip-types test-dashboard-layout.mjs",
+    "test:traffic-copilot": "node --experimental-strip-types test-traffic-copilot.mjs",
+    "test:pace-rank": "node --experimental-strip-types test-pace-rank.mjs",
+    "test:race-addons": "node --experimental-strip-types test-race-addons.mjs",
+    "test:session-ops": "node --experimental-strip-types test-session-ops.mjs",
+    "test:kart-selection": "node --experimental-strip-types test-kart-selection.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
