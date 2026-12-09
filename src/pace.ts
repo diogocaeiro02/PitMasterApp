@@ -1,4 +1,3 @@
-/** Pace Intelligence — estimates, not official classification or live GPS data. */
 export type TimedLap = {
   id: string
   kart: string
@@ -76,7 +75,6 @@ export function paceSummary(laps: TimedLap[], myKart: string, sampleSize = 5): P
   return { ownMedianMs, fieldMedianMs, deltaMs: ownMedianMs-fieldMedianMs, trendMs,
     ownChangeMs, fieldChangeMs, sampleKarts: others.length, sampleOwn: latestOwn.length, status }
 }
-/** Compare one completed or projected lap with the latest median lap per rival kart. */
 export function lapPerformance(laps: TimedLap[], myKart: string, partial: { sectors: [string,string,string], checkpoint?: string, lastEvent?: string }, sampleSize = 5): LapRank | null {
   const ours = laps.filter(l => l.kart === myKart && l.durationMs >= 40_000 && l.durationMs <= 240_000)
   const checkpoints = partial.checkpoint || partial.lastEvent

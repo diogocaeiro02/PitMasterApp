@@ -18,10 +18,10 @@ export type MobilePitWallProps={
 export function MobilePitWall(p:MobilePitWallProps){
   const noFeed=p.mode==='empty'||p.mode==='live'&&(!p.liveFresh||!p.karts.length)
   const urgent=p.stintUrgent||p.pendingPenalties.length>0||p.feedPenalties>0
-  const headline=p.stintUrgent?'Preparar entrada na box':p.pendingPenalties.length?'Penalização pendente':p.feedPenalties?'Penalização comunicada':p.action.title
-  const explanation=p.stintUrgent?'Confirma o limite e informa o piloto.':p.pendingPenalties.length?'Verifica como a penalização deve ser cumprida. Uma passagem pela box não confirma o cumprimento.':p.feedPenalties?'O Live Timing comunicou uma penalização. Confirma o seu estado junto do Race Control.':p.action.description
-  const primary=p.stintUrgent?()=>p.onPitAction():p.pendingPenalties.length?()=>p.onOpenPenalties():p.feedPenalties?p.onOpenRaceControl:p.action.kind==='monitor'?p.onOpenRanking:()=>p.onAction(p.action.kind)
-  const primaryText=p.stintUrgent?'Registar pit':p.pendingPenalties.length?'Ver penalização':p.feedPenalties?'Ver Race Control':p.action.kind==='monitor'?'Ver classificação':p.action.button
+  const headline=noFeed?'Aguardar cronometragem':p.stintUrgent?'Preparar entrada na box':p.pendingPenalties.length?'Penalização pendente':p.feedPenalties?'Penalização comunicada':p.action.title
+  const explanation=noFeed?'Liga a cronometragem quando estiver disponível. A prova pode continuar sem regras configuradas.':p.stintUrgent?'Confirma o limite e informa o piloto.':p.pendingPenalties.length?'Verifica como a penalização deve ser cumprida. Uma passagem pela box não confirma o cumprimento.':p.feedPenalties?'O Live Timing comunicou uma penalização. Confirma o seu estado junto do Race Control.':p.action.description
+  const primary=noFeed?p.onOpenSetup:p.stintUrgent?()=>p.onPitAction():p.pendingPenalties.length?()=>p.onOpenPenalties():p.feedPenalties?p.onOpenRaceControl:p.action.kind==='monitor'?p.onOpenRanking:()=>p.onAction(p.action.kind)
+  const primaryText=noFeed?'Configurar timing':p.stintUrgent?'Registar pit':p.pendingPenalties.length?'Ver penalização':p.feedPenalties?'Ver Race Control':p.action.kind==='monitor'?'Ver classificação':p.action.button
   return <section className="mobilePitWall" aria-label="Pit Wall: informação essencial de corrida">
     <header className="mpwHead"><div><span className="mpwEyebrow"><Flag size={14}/> PITMASTER / PIT WALL</span>
       <h1>{p.race||'Nova prova'}</h1><p>{p.team||'Equipa por definir'}{p.kart?` · Kart #${p.kart}`:''}</p></div>
@@ -43,9 +43,17 @@ export function MobilePitWall(p:MobilePitWallProps){
     <div className="mpwInfoRow"><div><span>ÚLTIMA VOLTA</span><strong>{p.lastLap||'—'}</strong></div><div><span>PILOTO ATUAL</span><strong>{p.currentDriver||'Por definir'}</strong></div></div>
     {(p.stintRemaining!==null||p.pitActive)&&<div className="mpwPit"><Timer size={19}/><div><span>{p.pitActive?'TEMPO EM BOX': 'ATÉ AO LIMITE DE STINT'}</span><strong>{p.pitActive?p.pitTime:p.stintRemaining}</strong></div></div>}
     {p.warnings>0&&<div className="mpwWarnings"><ShieldAlert size={18}/>{p.warnings} warning(s) no Live Timing — consultar Race Control</div>}
-    <div className="mpwActions"><button type="button" disabled={p.mode==='sim'&&!p.kart} onClick={p.onPitAction}><Timer size={17}/>{p.pitActive?'Saída da box':'Entrada na box'}</button><button type="button" onClick={p.onOpenPenalties}><ShieldAlert size={17}/>Penalizações</button><button type="button" onClick={p.onOpenArchives}><Archive size={17}/>Histórico</button><button type="button" onClick={p.onOpenSetup}><Settings2 size={17}/>Preparar</button></div>
-    <details className="mpwMoreLinks"><summary>Outras áreas da prova</summary><div><button type="button" onClick={p.onOpenRanking}>Classificação</button><button type="button" onClick={p.onOpenQualification}>Qualificação</button><button type="button" onClick={p.onOpenStrategy}>Estratégia</button></div></details>
-    <button className="mpwDetailsToggle" type="button" aria-expanded={p.advancedOpen} onClick={p.onShowMore}><Activity size={18}/>{p.advancedOpen?'Ocultar painel completo':'Ver painel completo'}<ArrowRight size={17}/></button>
+    <details className="mpwTools"><summary>Mais opções e operações <ArrowRight size={16}/></summary><div className="mpwActions">
+      <button type="button" disabled={p.mode==='sim'&&!p.kart} onClick={p.onPitAction}><Timer size={17}/>{p.pitActive?'Registar saída':'Registar entrada'}</button>
+      <button type="button" onClick={p.onOpenPenalties}><ShieldAlert size={17}/>Penalizações</button>
+      <button type="button" onClick={p.onOpenRanking}><Flag size={17}/>Classificação</button>
+      <button type="button" onClick={p.onOpenStrategy}><Activity size={17}/>Estratégia</button>
+      <button type="button" onClick={p.onOpenArchives}><Archive size={17}/>Histórico</button>
+      <button type="button" onClick={p.onOpenSetup}><Settings2 size={17}/>Configuração</button>
+      <button type="button" onClick={p.onOpenQualification}><Gauge size={17}/>Qualificação</button>
+      <button type="button" onClick={p.onOpenRaceControl}><ShieldAlert size={17}/>Race Control</button>
+      <button type="button" onClick={p.onShowMore}><Activity size={17}/>{p.advancedOpen?'Ocultar vista técnica':'Vista técnica'}</button>
+    </div></details>
     {p.mode==='empty'&&<button className="mpwSimButton" onClick={p.onSimulation}><Radio size={16}/> Experimentar com dados simulados</button>}
   </section>
 }

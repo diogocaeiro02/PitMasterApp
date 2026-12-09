@@ -1,6 +1,3 @@
-/** Single source of truth for the persistent stint countdown.
- * It never invents a pit target when neither the current plan nor the race limit is configured.
- */
 export type StintHudInput = {
   driver: string | null
   elapsedMs: number

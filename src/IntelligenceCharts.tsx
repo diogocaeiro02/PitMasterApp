@@ -12,7 +12,6 @@ function GraphEmpty({ children }: {children:ReactNode}) { return <div className=
 
 type Series = {key:string,label:string,color:string}
 type Point = {label:string,[name:string]:string|number|null}
-/** Plain SVG, keyboard-friendly, no extra chart dependency; lower times/ranks are shown higher. */
 export function LineGraph({ points, series, unit, minPoints = 2, domainMin, domainMax }: {
   points: Point[], series: Series[], unit:string, minPoints?:number, domainMin?:number, domainMax?:number
 }) {

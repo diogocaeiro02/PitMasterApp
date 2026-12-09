@@ -1,6 +1,3 @@
-/** All pit durations are displayed as minutes:seconds:milliseconds (m:ss:SSS).
- * Store canonical numeric seconds in the regulation/plan and milliseconds for real visits.
- */
 export function formatPitDurationMs(milliseconds: number | null | undefined): string {
   if (milliseconds == null || !Number.isFinite(milliseconds)) return '—:——:———'
   const total = Math.max(0, Math.round(milliseconds))
@@ -12,9 +9,6 @@ export function formatPitDurationMs(milliseconds: number | null | undefined): st
 export function formatPitDurationSeconds(seconds: number | null | undefined): string {
   return formatPitDurationMs(seconds == null ? null : seconds * 1000)
 }
-/** Accept m:ss:SSS, m:ss, m:ss.SSS or legacy plain seconds.
- * Returns null for blank and NaN for invalid input, so callers can distinguish them.
- */
 export function parsePitDurationSeconds(input: string): number | null {
   const value = input.trim()
   if (!value) return null

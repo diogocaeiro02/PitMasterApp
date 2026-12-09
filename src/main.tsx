@@ -31,11 +31,12 @@ import { comparePitWindows } from './oracle'
 import { PaceTrendGraph, LapRankTrendGraph, StintPaceGraph, RivalBarGraph, PitDurationGraph, OracleWindowGraph } from './IntelligenceCharts'
 import { computeStintHud } from './stintHud'
 import { StintHUD } from './PersistentStintBar'
-import { buildProjection, neighboringProjected, projectedGap, type ProjectionSettings } from './projection'
+import { buildProjection, neighboringProjected, categoryProjectedNeighbors, projectedGap, type ProjectionSettings } from './projection'
 import { VirtualRivals } from './VirtualRivals'
 import { parseLapTime } from './pace'
 import {QualificationPanel} from './QualificationPanel'
 import {readPhases,PHASES,type PhaseConfig, type RacePhase} from './racePhases'
+import {activeRacePhase,qualifyingSnapshotPhase} from './sessionPhase'
 import { palmelaSprintRules, palmelaSprintPhases } from './sprintPreset'
 import {medianRaceLap,stintAlertStage,stintStagePriority,type StintAlertStage} from './stintAlerts'
 import {pitTransition,type PitObservation} from './pitAutomation'
@@ -43,9 +44,13 @@ import {shouldCelebrate} from './finishCelebration'
 import {resumeAfterSimulation, type SessionOrigin} from './simulatorSession'
 import {buildCopilot, type CopilotActionKind} from './copilot'
 import {analyzeTraffic} from './traffic'
-import {archiveSession, type ArchivePayload} from './sessionArchive'
+import {archiveSession,removeArchivedRace, type ArchivePayload} from './sessionArchive'
 import {calculatePaceRank} from './paceRank'
 import {MobilePitWall} from './MobilePitWall'
+import {CloudPanel} from './cloud/CloudPanel'
+import type {SharedSnapshot} from './cloud/snapshot'
+import {RaceControlDesktop} from './RaceControlDesktop'
+import {makeLocalBackup,restoreLocalBackup,saveBackupFile} from './localBackup'
 import {RaceExtrasPanel} from './RaceExtrasPanel'
 import {addonsKey,restoreAddons,categoryRank,type RaceAddons} from './raceAddons'
 import {sessionOpsKey,restoreSessionOps,makeSessionOps,SESSION_OPS_PREFIX} from './sessionOps'
@@ -56,13 +61,7 @@ import {RaceLibrary} from './RaceLibrary'
 import {RaceCalendar} from './RaceCalendar'
 import {isRacePage,type AppPage} from './raceNavigation'
 import {UNIVERSAL_PREFIX,restoreUniversalRace,addSession,editSession,activateSession,effectiveSessionKind,type UniversalSession} from './domain/universalRace'
-import './style.css'
-import './visual-system.css'
-import './workflow.css'
-import './pitmaster-v20.css'
-import './racing-v21.css'
-import './racing-v23.css'
-import './racing-v24.css'
+import './pitmaster.css'
 
 type Turn = { driver: string; startedAt: number; endedAt?: number }
 type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null }
@@ -71,7 +70,7 @@ const PROJECTION_STORE = 'pitmaster-projection-race-'
 const PHASES_STORE='pitmaster-phases-'
 const QUAL_SNAPSHOTS_STORE='pitmaster-qual-snapshots-'
 const CELEBRATED_STORE='pitmaster-celebrated-'
-const PHASES_WITH_TIMING:RacePhase[]=['practice','qualifying','superqualifying']
+
 function qualificationKey(raceId:string,sessionId:string|null){return QUAL_SNAPSHOTS_STORE+raceId+(sessionId?':'+sessionId:'')}
 function loadQualificationSnapshots(raceId:string,sessionId:string|null):Partial<Record<RacePhase,TimingState>>{
   try {const value=JSON.parse(localStorage.getItem(qualificationKey(raceId,sessionId))||'{}');return value && typeof value==='object'?value:{}}catch{return {}}
@@ -119,7 +118,9 @@ function App() {
   const [drivers, setDrivers] = useState<DriverData>(() => {
     try { const stored = localStorage.getItem(WORKSPACE_PREFIX + activeRace.id)
       const original=stored ? restoreWorkspace(stored, activeRace.id, activeRace.kart).drivers : newWorkspace(activeRace.id, activeRace.kart).drivers
-      const ops=readRaceSessionOps(activeRace.id);return ops?{...original,turns:ops.turns}:original
+      const ops=readRaceSessionOps(activeRace.id)
+      const u=restoreUniversalRace(localStorage.getItem(UNIVERSAL_PREFIX+activeRace.id),activeRace.id)
+      return ops?{...original,turns:ops.turns}:u.activeSessionId?{...original,turns:[]}:original
     } catch { return newWorkspace(activeRace.id, activeRace.kart).drivers }
   })
   const [now, setNow] = useState(Date.now())
@@ -130,6 +131,8 @@ function App() {
   const [archiveOpen,setArchiveOpen]=useState(false)
   const [extrasOpen,setExtrasOpen]=useState(false)
   const [mobileDetails,setMobileDetails]=useState(false)
+  const advancedDetails=useRef<HTMLDetailsElement|null>(null)
+  useEffect(()=>{if(mobileDetails&&advancedDetails.current)advancedDetails.current.open=true},[mobileDetails])
   const [archiveError,setArchiveError]=useState('')
   const [layoutEditing,setLayoutEditing]=useState(false)
   const [dashboardOrder,setDashboardOrder]=useState(()=>readDashboardOrder(localStorage.getItem(DASHBOARD_LAYOUT_STORE)))
@@ -153,7 +156,9 @@ function App() {
   const [strategy, setStrategy] = useState(() => {
     try { const stored = localStorage.getItem(WORKSPACE_PREFIX + activeRace.id)
       const original=stored ? restoreWorkspace(stored, activeRace.id).strategy : newWorkspace(activeRace.id).strategy
-      const ops=readRaceSessionOps(activeRace.id);return ops?{...original,plan:ops.plan,rules:ops.rules??original.rules}:original
+      const ops=readRaceSessionOps(activeRace.id)
+      const sessionRules=universal.activeSessionId?universal.sessions.find(session=>session.id===universal.activeSessionId)?.rules??{...EMPTY_RULES}:original.rules
+      return {...original,plan:ops?.plan??(universal.activeSessionId?[]:original.plan),rules:ops?.rules??sessionRules}
     } catch { return newWorkspace(activeRace.id).strategy }
   })
   const [focusMode, setFocusMode] = useState(false)
@@ -168,7 +173,10 @@ function App() {
   const [lastMessage, setLastMessage] = useState('')
   const [pitVisits, setPitVisits] = useState(() => {
     try { const stored = localStorage.getItem(WORKSPACE_PREFIX + activeRace.id)
-      return readRaceSessionOps(activeRace.id)?.pits ?? (stored ? restoreWorkspace(stored, activeRace.id).pitVisits : [])
+      const ops=readRaceSessionOps(activeRace.id)
+      if(ops)return ops.pits
+      const u=restoreUniversalRace(localStorage.getItem(UNIVERSAL_PREFIX+activeRace.id),activeRace.id)
+      return u.activeSessionId?[]:(stored ? restoreWorkspace(stored, activeRace.id).pitVisits : [])
     } catch { return [] }
   })
   const [paceOpen, setPaceOpen] = useState(false)
@@ -191,13 +199,13 @@ function App() {
   const raceConnection = useRef<TimingConnection | null>(null)
   const [showRaw, setShowRaw] = useState(false)
   const liveGeneration = useRef(0)
-  // The simulator must be an isolated, reversible preview, never the active race data.
+  // A simulação não altera dados reais.
   const simulationOrigin = useRef<SessionOrigin<TimingState>|null>(null)
 
-  // Navigating between race sections should not strand mobile users halfway down a long page.
+  // Voltar ao topo ao trocar de página.
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' });setMobileDetails(false) }, [view])
 
-  // Keep the track dashboard from scrolling behind a mobile sheet.
+  // Impede scroll atrás das janelas abertas.
   const anyDialogOpen = extrasOpen || archiveOpen || settingsOpen || showSwap || stintsOpen || paceOpen || rivalsOpen ||
     projectionOpen || pitsOpen || oracleOpen || raceControlOpen || pitConfirmOpen || !!celebration
   useEffect(() => {
@@ -227,15 +235,30 @@ function App() {
   }, [mode, simulation])
   useEffect(()=>{try{localStorage.setItem(PHASES_STORE+activeRace.id,JSON.stringify(phases))}catch{/* storage full */}},[phases,activeRace.id])
   useEffect(()=>{try{localStorage.setItem(qualificationKey(activeRace.id,universal.activeSessionId),JSON.stringify(qualSnapshots))}catch{/* storage full */}},[qualSnapshots,activeRace.id,universal.activeSessionId])
-  useEffect(()=>{if(mode==='live'&&data.meta?.sessionId&&PHASES_WITH_TIMING.includes(phases.current))setQualSnapshots(prev=>({...prev,[phases.current]:{...data,lapHistory:data.lapHistory.slice(-250),passages:data.passages.slice(-150)}}))},[mode,data])
   useEffect(()=>{
-    // Do not store simulated annotations as genuine race penalties.
+    if(mode!=='live'||!data.meta?.sessionId)return
+    const session=universal.sessions.find(item=>item.id===universal.activeSessionId)
+    const phase=qualifyingSnapshotPhase(session??null,phases.current,data.meta)
+    if(!phase)return
+    setQualSnapshots(prev=>({...prev,[phase]:{...data,lapHistory:data.lapHistory.slice(-250),passages:data.passages.slice(-150)}}))
+  },[mode,data,universal.activeSessionId,universal.sessions,phases.current])
+  useEffect(()=>{
+    
     if(mode==='sim')return
     try {localStorage.setItem(addonsKey(raceAddons.raceId,raceAddons.sessionId==='unassigned'?null:raceAddons.sessionId),JSON.stringify(raceAddons))}catch{}
   },[raceAddons,mode])
   useEffect(() => {
-    try { localStorage.setItem(UNIVERSAL_PREFIX+universal.raceId, JSON.stringify(universal)) } catch { /* browser quota */ }
+    try { localStorage.setItem(UNIVERSAL_PREFIX+universal.raceId, JSON.stringify(universal)) } catch {}
   }, [universal])
+  useEffect(()=>{
+    const sessionId=universal.activeSessionId
+    if(!sessionId)return
+    setUniversal(current=>{
+      const session=current.sessions.find(item=>item.id===sessionId)
+      if(!session||JSON.stringify(session.rules)===JSON.stringify(strategy.rules))return current
+      return editSession(current,sessionId,{rules:strategy.rules})
+    })
+  },[strategy.rules,universal.activeSessionId,activeRace.id])
   useEffect(() => {
     try { localStorage.setItem(RACES_STORE, JSON.stringify(collection)) } catch { /* browser quota */ }
   }, [collection])
@@ -243,9 +266,9 @@ function App() {
   useEffect(()=>{
     if(mode==='sim')return
     try {localStorage.setItem(sessionOpsKey(activeRace.id,universal.activeSessionId),JSON.stringify(makeSessionOps(activeRace.id,universal.activeSessionId,drivers.turns,pitVisits,strategy.plan,strategy.rules)))}catch{}
-  },[activeRace.id,universal.activeSessionId,drivers.turns,pitVisits,strategy.plan,mode])
+  },[activeRace.id,universal.activeSessionId,drivers.turns,pitVisits,strategy.plan,strategy.rules,mode])
   useEffect(() => {
-    // Never persist sandbox kart selections into the real race workspace.
+    
     if(mode === 'sim') return
     try { localStorage.setItem(WORKSPACE_PREFIX + activeRace.id, JSON.stringify({
       raceId: activeRace.id, drivers, strategy, pitVisits, followedRivals, selectedKart
@@ -256,6 +279,20 @@ function App() {
   useEffect(() => () => { raceConnection.current?.disconnect() }, [])
 
   const selectedSession = universal.sessions.find(s=>s.id===universal.activeSessionId)??null
+  const cloudSnapshot=useMemo<SharedSnapshot>(()=>({schema:1,selectedKart,driverNames:drivers.names,
+    turns:drivers.turns,pits:pitVisits,plan:strategy.plan,rules:strategy.rules,
+    addons:{classes:raceAddons.classes,kartClasses:raceAddons.kartClasses,penalties:raceAddons.penalties}}),
+    [selectedKart,drivers.names,drivers.turns,pitVisits,strategy.plan,strategy.rules,
+     raceAddons.classes,raceAddons.kartClasses,raceAddons.penalties])
+  function receiveCloudSnapshot(snapshot:SharedSnapshot){
+    if(mode==='sim')return
+    setSelectedKart(snapshot.selectedKart)
+    setCollection(c=>updateProfile(c,{...activeRace,kart:snapshot.selectedKart}))
+    setDrivers(d=>({...d,names:snapshot.driverNames,turns:snapshot.turns}))
+    setPitVisits(snapshot.pits)
+    setStrategy(s=>({...s,plan:snapshot.plan,rules:snapshot.rules}))
+    setRaceAddons(a=>({...a,...snapshot.addons}))
+  }
   const sessionKind = effectiveSessionKind(selectedSession, mode==='live' ? data.meta : undefined)
   const sessionKindLabel = {unknown:'Formato por identificar',practice:'Treinos', 'time-attack':'Time Attack',qualifying:'Qualificação',superqualifying:'Superqualificação',sprint:'Sprint',endurance:'Endurance',custom:'Personalizada'}[sessionKind]
   const racers = useMemo(() => [...data.racers].sort((a, b) => (a.position ?? 999) - (b.position ?? 999)), [data.racers])
@@ -268,9 +305,10 @@ function App() {
     mode==='sim' && simulation ? {
       remainingMinutes: Math.max(0.1,(strategy.rules.raceMinutes ?? 420)-simulation.timeMs/60000),
       pitLossSeconds: projectionSettings.pitLossSeconds ?? (strategy.rules.minPitSeconds ?? 60),
-    } : projectionSettings,mode==='sim'
-  ),[data,mode,strategy.rules.minPitStops,strategy.rules.raceMinutes,strategy.rules.minPitSeconds,simulation?.timeMs,projectionSettings])
+    } : projectionSettings,mode==='sim',mode==='sim'?[]:raceAddons.penalties
+  ),[data,mode,strategy.rules.minPitStops,strategy.rules.raceMinutes,strategy.rules.minPitSeconds,simulation?.timeMs,projectionSettings,raceAddons.penalties])
   const projectedNeighbors = neighboringProjected(projection.rows,selectedKart)
+  const projectedCategory = categoryProjectedNeighbors(projection.rows,selectedKart,raceAddons.kartClasses)
   const projectedRivalKarts = projection.rows.flatMap(r=>projectedNeighbors.ours&&Math.abs(r.predictedPosition-projectedNeighbors.ours.predictedPosition)<=2&&r.kart!==selectedKart?[r.kart]:[])
   const previousLap = data.lapHistory.filter(l=>l.kart===selectedKart && l.durationMs>40_000 && l.durationMs<240_000).slice(-2)
   const lastLapDeltaMs = previousLap.length===2? previousLap[1].durationMs-previousLap[0].durationMs : null
@@ -286,7 +324,7 @@ function App() {
   const lapRank = useMemo(() => mine ? lapPerformance(data.lapHistory, selectedKart, mine, 5) : null, [data.lapHistory, selectedKart, mine])
   const frontPace = proximity?.ahead ? rivalPaceText(compareRivalPace(data.lapHistory, selectedKart, proximity.ahead.kart, timingNow), 'ahead') : null
   const rearPace = proximity?.behind ? rivalPaceText(compareRivalPace(data.lapHistory, selectedKart, proximity.behind.kart, timingNow), 'behind') : null
-  // Standings rivals: comparison is based on recent valid laps, never on the official gap.
+  
   const stintHistory = mode === 'sim' && simulation ? simulation.stints : drivers.turns
   const stintDetails = useMemo(() => stintSummaries(stintHistory, data.lapHistory, selectedKart, timingNow), [stintHistory, data.lapHistory, selectedKart, timingNow])
   const pits = pitOverview(mode === 'sim' && simulation ? simulation.pitVisits : pitVisits, mode === 'sim' && simulation ? simulatedNow(simulation) : now, strategy.rules.minPitSeconds, strategy.rules.minPitStops)
@@ -294,8 +332,7 @@ function App() {
   const myNotices = data.raceControl.filter(notice => notice.kart === selectedKart)
   const rivalNotices = data.raceControl.filter(notice => notice.kart !== selectedKart && notice.kart !== null && rivalKarts.includes(notice.kart))
   const shownNotices = raceControlFilter === 'mine' ? myNotices : raceControlFilter === 'rivals' ? rivalNotices : data.raceControl
-  // New notices are handled once across every source (Apex, imported data, simulator).
-  // The initial snapshot is a baseline: historical notices never trigger alarms.
+  // Não repetir alertas de eventos antigos.
   useEffect(() => {
     const {seen,alert:event} = reconcileRaceNotices(knownNotices.current, data.raceControl, selectedKart, rivalKarts)
     knownNotices.current = seen
@@ -321,8 +358,7 @@ function App() {
   const turnWarning = !!active && turnLimitMs !== null && turnLimitMs > 0 && turnRatio >= 90
   const turnExceeded = !!active && turnLimitMs !== null && turnMs > turnLimitMs
   const nextPlanned = strategy.plan[drivers.turns.length]
-  // Read the same persisted turn data on every page. In demo mode the driver clock remains manual.
-  // During simulation use the simulated clock, so the countdown follows pause and acceleration.
+  
   const simulatedTurn = mode === 'sim' && simulation !== null
   const hudDriver = simulatedTurn ? simulation!.driverNames[simulation!.driverIndex] : (active?.driver || null)
   const hudElapsed = simulatedTurn ? Math.max(0, simulation!.timeMs - simulation!.driverStartedMs) : turnMs
@@ -339,7 +375,7 @@ function App() {
   const limitLeft = maxStint === null || !hudDriver ? null : maxStint*60_000 - hudElapsed
   const alertStage=stintAlertStage(limitLeft,referenceLap.ms)
   const waitingPit=[...pitVisits].reverse().find(p=>p.source==='live'&&!p.driverConfirmed)
-  // Simulator-only defaults make the Copilot explorable without writing fictional rules into the real race.
+  
   const copilotRules=mode==='sim'?{
     ...strategy.rules,
     raceMinutes:strategy.rules.raceMinutes??420,
@@ -348,10 +384,10 @@ function App() {
     minPitStops:strategy.rules.minPitStops??6,
     minPitSeconds:strategy.rules.minPitSeconds??60,
   }:strategy.rules
-  // The Copilot is a pure, read-only decision engine. A scenario changes the plan only on explicit approval.
+  
   const copilot = buildCopilot({
     mode, timingFresh:liveFresh, liveAgeMs:lastAge, hasKart:!!mine,
-    phase: mode==='sim'?'race':phases.current, rules:copilotRules,
+    phase: mode==='sim'?'race':activeRacePhase(selectedSession,phases.current,mode==='live'?data.meta:undefined), rules:copilotRules,
     activeDriver:hudDriver, elapsedMs:hudDriver?hudElapsed:null,
     lapMs:referenceLap.ms,
     raceRemainingMs:mode==='sim' && simulation
@@ -365,16 +401,18 @@ function App() {
     now:timingNow, penalties:mode==='sim'?penaltyCount:Math.max(penaltyCount,pendingPenalties.length), warnings:warningCount, pace, traffic,
     projection:projection.rows.length?projection:null, selectedKart,lapConfidence:referenceLap.confidence,
     rivalBattles:projectedNeighbors.ours ? ([
-      ...(projectedNeighbors.ahead?[{side:'ahead' as const,row:projectedNeighbors.ahead}]:[]),
-      ...(projectedNeighbors.behind?[{side:'behind' as const,row:projectedNeighbors.behind}]:[])
-    ].map(entry=>({side:entry.side,name:entry.row.name,kart:entry.row.kart,
+      ...(projectedCategory.ours && projectedCategory.ahead?[{side:'ahead' as const,row:projectedCategory.ahead,category:true}]:[]),
+      ...(projectedCategory.ours && projectedCategory.behind?[{side:'behind' as const,row:projectedCategory.behind,category:true}]:[]),
+      ...(projectedNeighbors.ahead?[{side:'ahead' as const,row:projectedNeighbors.ahead,category:false}]:[]),
+      ...(projectedNeighbors.behind?[{side:'behind' as const,row:projectedNeighbors.behind,category:false}]:[])
+    ].filter((entry,i,list)=>list.findIndex(other=>other.row.kart===entry.row.kart)===i)
+    .map(entry=>({side:entry.side,name:entry.category?`${entry.row.name} (${projectedCategory.category})`:entry.row.name,kart:entry.row.kart,
         position:entry.row.predictedPosition,gap:projectedGap(entry.row,projectedNeighbors.ours!),
         remainingPits:entry.row.remainingPits,
         paceDifferenceMs:compareRivalPace(data.lapHistory,selectedKart,entry.row.kart,timingNow)?.differenceMs??null}))) : []
   })
 
-  // Archive snapshots are THROTTLED, not debounced: a busy race may deliver
-  // timing messages more often than our write interval.
+  // Guarda amostras regularmente, mesmo com mensagens frequentes.
   useEffect(()=>{
     const isTiming=(mode==='live'||mode==='import')&&data.racers.length>0
     const manualActivity=mode==='empty'&&(drivers.turns.length>0||pitVisits.length>0||raceAddons.penalties.length>0)
@@ -399,7 +437,7 @@ function App() {
     return ()=>{window.clearInterval(interval);flush()}
   },[])
 
-  // Start alert when an estimated four laps remain. Each severity sounds at most once per stint.
+  // Cada aviso de stint só toca uma vez.
   useEffect(()=>{
     const key=`${activeRace.id}:${mode}:${simulatedTurn ? simulation?.turnCount : active?.startedAt || 'none'}`
     if(stintNotified.current.key!==key){stintNotified.current={key,priority:0};setStintBanner(null)}
@@ -412,7 +450,7 @@ function App() {
     }
   },[activeRace.id,mode,simulatedTurn,simulation?.turnCount,active?.startedAt,hudDriver,alertStage,pits.active,referenceLap.ms,limitLeft])
 
-  // RaceFacer exposes explicit in_pit boolean. Never infer entry from a pit count alone.
+  // O contador de pits não confirma uma entrada.
   useEffect(()=>{
     if(mode!=='live'||!data.meta?.sessionId||!selectedKart){lastPitObservation.current=null;return}
     const racer=data.racers.find(r=>r.kart===selectedKart)
@@ -437,7 +475,7 @@ function App() {
     }
   },[mode,data,selectedKart,activeRace.id])
 
-  // Celebrate only on the OWN kart's newly observed finish-line passage, with finish status.
+  // Só celebrar quando o nosso kart terminar.
   useEffect(()=>{
     if(!data.meta?.sessionId||!selectedKart)return
     const hasOurFinishPass=data.meta.newFinishKarts?.includes(selectedKart)===true
@@ -570,13 +608,17 @@ function App() {
     if (next.id === activeRace.id) { setView('race'); setFocusMode(false); return }
     persistWorkspace()
     disconnect()
-    const loaded = restoreWorkspace(localStorage.getItem(WORKSPACE_PREFIX + next.id), next.id, next.kart)
+    const loaded=restoreWorkspace(localStorage.getItem(WORKSPACE_PREFIX+next.id),next.id,next.kart)
+    const u=restoreUniversalRace(localStorage.getItem(UNIVERSAL_PREFIX+id),id)
     const ops=readRaceSessionOps(next.id)
-    setDrivers(ops?{...loaded.drivers,turns:ops.turns}:loaded.drivers);setStrategy(ops?{...loaded.strategy,plan:ops.plan,rules:ops.rules??loaded.strategy.rules}:loaded.strategy);setPitVisits(ops?.pits??loaded.pitVisits)
+    const sessionRules=u.activeSessionId?u.sessions.find(session=>session.id===u.activeSessionId)?.rules??{...EMPTY_RULES}:loaded.strategy.rules
+    setDrivers({...loaded.drivers,turns:ops?.turns??(u.activeSessionId?[]:loaded.drivers.turns)})
+    setStrategy({...loaded.strategy,plan:ops?.plan??(u.activeSessionId?[]:loaded.strategy.plan),rules:ops?.rules??sessionRules})
+    setPitVisits(ops?.pits??(u.activeSessionId?[]:loaded.pitVisits))
     setPhases(readPhases(localStorage.getItem(PHASES_STORE+id)))
-    {const u=restoreUniversalRace(localStorage.getItem(UNIVERSAL_PREFIX+id),id);setRaceAddons(restoreAddons(localStorage.getItem(addonsKey(id,u.activeSessionId)),id,u.activeSessionId))}
-    setUniversal(restoreUniversalRace(localStorage.getItem(UNIVERSAL_PREFIX+id),id))
-    setQualSnapshots(loadQualificationSnapshots(id,restoreUniversalRace(localStorage.getItem(UNIVERSAL_PREFIX+id),id).activeSessionId))
+    setRaceAddons(restoreAddons(localStorage.getItem(addonsKey(id,u.activeSessionId)),id,u.activeSessionId))
+    setUniversal(u)
+    setQualSnapshots(loadQualificationSnapshots(id,u.activeSessionId))
     lastPitObservation.current=null;setPitConfirmOpen(false);setCelebration(null)
     setFollowedRivals(loaded.followedRivals); setSelectedKart(loaded.selectedKart || next.kart)
     setProjectionSettings(savedProjection(id))
@@ -607,11 +649,11 @@ function App() {
     simulationOrigin.current=null
     persistWorkspace()
     disconnect()
-    const copy={...activeRace,id:`race-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:`${activeRace.name} · Cópia`,sourceUrl:'',status:'preparation' as const,createdAt:Date.now()}
-    const cloned={...newWorkspace(copy.id),drivers:{...drivers,turns:[]},strategy:{rules:{...strategy.rules},plan:[]},selectedKart:activeRace.kart,followedRivals:[]}
+    const copy={...activeRace,id:`race-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:`${activeRace.name} · Cópia`,sourceUrl:'',kart:'',status:'preparation' as const,createdAt:Date.now()}
+    const cloned={...newWorkspace(copy.id),drivers:{...drivers,turns:[]},strategy:{rules:{...strategy.rules},plan:[]},selectedKart:'',followedRivals:[]}
     try{localStorage.setItem(WORKSPACE_PREFIX+copy.id,JSON.stringify(cloned))}catch{/* quota */}
     setCollection(c=>({activeId:copy.id,races:[...c.races,copy]}))
-    setUniversal({...universal,raceId:copy.id,activeSessionId:universal.activeSessionId,changes:[]})
+    setUniversal({...universal,raceId:copy.id,sessions:universal.sessions.map(session=>({...session,status:'planned',rules:{...session.rules}})),activeSessionId:universal.activeSessionId,changes:[]})
     setRaceAddons({...raceAddons,raceId:copy.id,penalties:[]})
     setDrivers(cloned.drivers);setStrategy(cloned.strategy);setPitVisits([]);setFollowedRivals([]);setPhases(readPhases(null));setQualSnapshots({});lastPitObservation.current=null;setPitConfirmOpen(false);setCelebration(null)
     setSelectedKart(copy.kart);setProjectionSettings({remainingMinutes:null,pitLossSeconds:null})
@@ -621,8 +663,7 @@ function App() {
   function addUniversalSession(){
     const id=`session-${Date.now()}-${Math.random().toString(36).slice(2,7)}`
     if(!universal.activeSessionId){
-      // Moving from the unassigned hub into the first named session starts
-      // a fresh operational log. The unassigned session remains archived.
+      
       if(mode!=='sim')try {localStorage.setItem(sessionOpsKey(activeRace.id,null),JSON.stringify(makeSessionOps(activeRace.id,null,drivers.turns,pitVisits,strategy.plan,strategy.rules)))}catch{}
       setRaceAddons(restoreAddons(null,activeRace.id,id))
       setDrivers(d=>({...d,turns:[]}));setPitVisits([])
@@ -639,7 +680,7 @@ function App() {
     const ops=restoreSessionOps(localStorage.getItem(sessionOpsKey(activeRace.id,id)),activeRace.id,id)
     setDrivers(d=>({...d,turns:ops?.turns??[]}));setPitVisits(ops?.pits??[]);setStrategy(s=>({...s,plan:ops?.plan??[],rules:ops?.rules??universal.sessions.find(session=>session.id===id)?.rules??{...EMPTY_RULES}}))
     setMobileDetails(false)
-    // A session boundary must never display the previous session's live classification.
+    
     disconnect();setSimulation(null);setMode('empty');setData(emptyTiming)
     setLastReceivedAt(null);setConnectionError('')
     setQualSnapshots(loadQualificationSnapshots(activeRace.id,id))
@@ -655,18 +696,21 @@ function App() {
     setUrl(profile.sourceUrl)
     if (profile.kart !== activeRace.kart) setSelectedKart(profile.kart)
   }
-  function removeRace(id: string) {
+  async function removeRace(id: string) {
     simulationOrigin.current=null
-    if (collection.races.length < 2 || !window.confirm('Apagar esta prova e os dados guardados neste dispositivo?')) return
+    if (collection.races.length < 2 || !window.confirm('Apagar esta prova, os registos e o arquivo local de sessões deste dispositivo? Esta operação não pode ser desfeita. Exporta um backup primeiro se precisares dos dados.')) return
     disconnect()
+    archivePending.current=null
+    try { await removeArchivedRace(id) }
+    catch(error){window.alert(`Não foi possível apagar o arquivo local. A prova foi mantida. ${error instanceof Error?error.message:''}`);return}
     const remaining = collection.races.filter(r => r.id !== id)
     const next = remaining[0]
     try {
-      localStorage.removeItem(WORKSPACE_PREFIX + id);localStorage.removeItem(PROJECTION_STORE + id);localStorage.removeItem(UNIVERSAL_PREFIX + id)
-      const addonsPrefix=addonsKey(id,null).split('--')[0]+'--'
-      const opsPrefix=SESSION_OPS_PREFIX+encodeURIComponent(id)+'--'
-      for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key?.startsWith(addonsPrefix)||key?.startsWith(opsPrefix))localStorage.removeItem(key)}
-    } catch { /* local */ }
+      const keys=[WORKSPACE_PREFIX+id,PROJECTION_STORE+id,UNIVERSAL_PREFIX+id,PHASES_STORE+id]
+      keys.forEach(key=>localStorage.removeItem(key))
+      const prefixes=[addonsKey(id,null).split('--')[0]+'--',SESSION_OPS_PREFIX+encodeURIComponent(id)+'--',QUAL_SNAPSHOTS_STORE+id,CELEBRATED_STORE+id]
+      for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&prefixes.some(prefix=>key.startsWith(prefix)))localStorage.removeItem(key)}
+    } catch { /* dados locais */ }
     const loaded = restoreWorkspace(localStorage.getItem(WORKSPACE_PREFIX + next.id), next.id, next.kart)
     setCollection({activeId:next.id,races:remaining});setDrivers(readRaceSessionOps(next.id)?{...loaded.drivers,turns:readRaceSessionOps(next.id)!.turns}:loaded.drivers)
     setStrategy(readRaceSessionOps(next.id)?{...loaded.strategy,plan:readRaceSessionOps(next.id)!.plan,rules:readRaceSessionOps(next.id)!.rules??loaded.strategy.rules}:loaded.strategy);setPitVisits(readRaceSessionOps(next.id)?.pits??loaded.pitVisits);setFollowedRivals(loaded.followedRivals)
@@ -764,6 +808,21 @@ function App() {
     setShowSwap(true)
   }
 
+  async function exportFullBackup(){
+    try { saveBackupFile(await makeLocalBackup(localStorage)) }
+    catch(error){window.alert(error instanceof Error?error.message:'Não foi possível exportar o backup.')}
+  }
+  async function importFullBackup(file:File){
+    if(file.size>60_000_000){window.alert('O backup ultrapassa o limite de 60 MB.');return}
+    try {
+      const raw=JSON.parse(await file.text())
+      if(!window.confirm('Restaurar este backup? As provas com o mesmo identificador serão substituídas neste navegador.'))return
+      disconnect()
+      const result=await restoreLocalBackup(raw,localStorage)
+      window.alert(`Backup importado: ${result.keys} registos e ${result.sessions} sessões. A página será atualizada.`)
+      window.location.reload()
+    } catch(error){window.alert(error instanceof Error?error.message:'Não foi possível restaurar o backup.')}
+  }
   function exportData() {
     const bundle = { version: 'pitmaster-0.24', exportedAt: new Date().toISOString(), race: activeRace,
       drivers, strategy, pitVisits, followedRivals, projectionSettings, phases, universal, qualSnapshots, raceAddons,
@@ -840,16 +899,18 @@ function App() {
       <div className="brand" aria-label="Pitmaster">
         <div className="brandMark"><Flag size={22} strokeWidth={2.8}/><span className="markPulse"/></div>
         <div className="brandType"><strong>PIT<span>MASTER</span><span className="brandPeriod">.</span></strong><small>RACE INTELLIGENCE</small></div>
-        <span className="version">BETA / 0.24</span>
+        <span className="version">BETA / 0.27</span>
       </div>
-      <nav className={`pageNav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label={insideRace ? 'Páginas desta prova' : 'Biblioteca de provas'}>
+      <nav className={`pageNav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label={insideRace ? 'Navegação da prova' : 'Provas'}>
         {insideRace ? <>
           <button className="navReturn" onClick={()=>goToHub('races')}><ArrowLeft size={17}/> Provas</button>
-          <button className={view === 'setup' ? 'selected' : ''} onClick={() => {setView('setup');setFocusMode(false)}}><Settings2 size={17}/> Preparar</button>
-          <button className={view === 'qualifying' ? 'selected' : ''} onClick={() => {setView('qualifying');setFocusMode(false)}}><Flag size={17}/> Qualificação</button>
-          <button className={view === 'race' ? 'selected' : ''} onClick={() => setView('race')}><Gauge size={17}/> Corrida</button>
-          <button className={view === 'ranking' ? 'selected' : ''} onClick={() => {setView('ranking');setFocusMode(false)}}><FlagTriangleRight size={17}/> Classificação</button>
-          <button className={view === 'strategy' ? 'selected' : ''} onClick={() => {setView('strategy');setFocusMode(false)}}><ClipboardList size={17}/> Estratégia</button>
+          <button className={view === 'race' ? 'selected' : ''} onClick={() => setView('race')}><Radio size={17}/> Ao Vivo</button>
+          <button className={view === 'ranking' ? 'selected' : ''} onClick={() => {setView('ranking');setFocusMode(false)}}><BarChart3 size={17}/> Análise</button>
+          <details className="rc25ToolsNav"><summary>Ferramentas <ChevronDown size={15}/></summary><div>
+            <button type="button" onClick={()=>setView('strategy')}><ClipboardList size={16}/> Estratégia</button>
+            <button type="button" onClick={()=>setView('qualifying')}><Flag size={16}/> Qualificação</button>
+            <button type="button" onClick={()=>setView('setup')}><Settings2 size={16}/> Preparar e sessões</button>
+          </div></details>
         </> : <>
           <button className={view === 'races' ? 'selected' : ''} onClick={()=>setView('races')}><Flag size={18}/> Provas</button>
           <button className={view === 'calendar' ? 'selected' : ''} onClick={()=>setView('calendar')}><CalendarDays size={18}/> Calendário</button>
@@ -865,14 +926,17 @@ function App() {
         {mode==='sim'?<button className="navBtn simExitTop" onClick={exitSimulation} title="Sair do simulador e regressar à prova real"><X size={17}/> <span>Sair do simulador</span></button>
           :<button className="navBtn simQuickLaunch" onClick={useSimulation} title="Experimentar com dados fictícios"><Layers3 size={16}/> <span>Simular</span></button>}
         <button className={`iconBtn ${soundOn ? 'soundOn' : 'soundOff'}`} onClick={() => {if(!soundOn)armAudio();setSoundOn(v=>!v)}} title={soundOn?'Desativar som das ocorrências':'Ativar som das ocorrências'} aria-label={soundOn?'Desativar som dos avisos':'Ativar som dos avisos'} aria-pressed={soundOn}>{soundOn?<Volume2 size={20}/>:<VolumeX size={20}/>}</button>
+        <CloudPanel key={`${activeRace.id}:${universal.activeSessionId||'unassigned'}`}
+          raceId={activeRace.id} raceName={activeRace.name} sessionId={universal.activeSessionId||'unassigned'}
+          value={cloudSnapshot} onApply={receiveCloudSnapshot} disabled={mode==='sim'||mode==='demo'}/>
         <button className="iconBtn" onClick={openExtras} title="Categorias e penalizações" aria-label="Categorias e penalizações"><ShieldAlert size={20}/></button>
         <button className="iconBtn" onClick={() => setSettingsOpen(true)} title="Definições"><Settings2 size={21}/></button>
       </div>}
     </header>
     {insideRace && <div className="activeRaceStrip" role="group" aria-label="Prova e etapa atuais">
       <div className="activeRaceName"><span>PROVA SELECIONADA</span><strong>{activeRace.name}</strong><small>{activeRace.teamName ? `${activeRace.teamName} · ${activeRace.track||'Pista por definir'}` : activeRace.track || 'Pista por definir'}</small></div>
-      <div className="activeRaceStage"><span>SESSÃO · {sessionKindLabel}</span><strong>{selectedSession?.name || 'Sem sessão definida'}</strong></div>
-      <button type="button" className="activeRaceConfig" onClick={()=>setView('setup')}><Settings2 size={15}/> Preparar</button>
+      <div className="activeRaceStage"><label htmlFor="rc25-session">SESSÃO · {sessionKindLabel}</label><select id="rc25-session" value={universal.activeSessionId||''} onChange={event=>{if(event.target.value)selectUniversalSession(event.target.value)}} disabled={!universal.sessions.length}><option value="">Sem sessão definida</option>{universal.sessions.map(session=><option key={session.id} value={session.id}>{session.name}</option>)}</select></div>
+      <button type="button" className="activeRaceConfig" onClick={()=>setView('setup')}><Settings2 size={15}/> Configurar</button>
     </div>}
 
     {insideRace&&stintBanner&&hudDriver&&!pits.active&&<div className={`stintWarningRibbon alert-${stintBanner.stage}`} role="alert"><AlertTriangle size={21}/><div><strong>{stintBanner.stage==='limit'?'STINT MÁXIMO ATINGIDO':stintBanner.stage==='one'?'BOX URGENTE':stintBanner.stage==='two'?'BOX IMINENTE':'PREPARAR BOX'}</strong><span>{stintBanner.stage==='limit'?'Confirma a entrada na box.':`~${stintBanner.stage==='four'?4:stintBanner.stage==='two'?2:1} volta(s) até ao limite · ${clock(Math.max(0,limitLeft??0))}`}</span></div><button onClick={()=>setStintBanner(null)} aria-label="Dispensar aviso"><X size={18}/></button></div>}
@@ -888,7 +952,7 @@ function App() {
         onAddDriver={name=>setDrivers(d=>({...d,names:d.names.includes(name)?d.names:[...d.names,name]}))} onRemoveDriver={name=>setDrivers(d=>({...d,names:d.names.filter(n=>n!==name)}))}
         timingConnected={liveFresh}
         onDuplicate={duplicateRace} onCreate={makeRace} onSelect={selectRace} onRemove={removeRace}
-        onUpdate={updateRace} onViewRace={()=>setView('race')} onViewStrategy={()=>setView('strategy')} onViewQualifying={()=>{setView('qualifying');setPhases(p=>({...p,current:'qualifying'}))}} phaseLabel={PHASES.find(p=>p.value===phases.current)?.label||'Preparação'}
+        onUpdate={updateRace} onViewRace={()=>setView('race')} onViewStrategy={()=>setView('strategy')} onViewQualifying={()=>{setView('qualifying');if(!selectedSession)setPhases(p=>({...p,current:'qualifying'}))}} phaseLabel={selectedSession?sessionKindLabel:PHASES.find(p=>p.value===phases.current)?.label||'Preparação'}
         qualifyingMinutes={phases.qualifyingMinutes} onPalmelaSprintPreset={()=>{
           const today=new Date().toLocaleDateString('sv-SE')
           const existing=activeRace
@@ -898,7 +962,9 @@ function App() {
         }}
         onImport={importFile} importMessage={importMessage}/>
       <div className="extrasSetupEntry"><button type="button" onClick={openExtras}><ShieldAlert size={18}/> Gerir categorias e penalizações <ArrowRight size={17}/></button><span>Opcional · AM / PRO, penalizações cumpridas em box e histórico manual</span></div></>
-      : view === 'qualifying' ? <QualificationPanel config={phases} onChange={setPhases} data={qualSnapshots[PHASES_WITH_TIMING.includes(phases.current)?phases.current:'qualifying']||emptyTiming} selectedKart={selectedKart} onRace={()=>{setPhases(p=>({...p,current:'race'}));setView('race')}} activeSource={PROVIDERS[activeRace.provider].label}/>
+      : view === 'qualifying' ? <QualificationPanel config={{...phases,current:activeRacePhase(selectedSession,phases.current,mode==='live'?data.meta:undefined)}}
+        onChange={next=>{setPhases(next);if(selectedSession && ['practice','qualifying','superqualifying'].includes(next.current))updateUniversalSession(selectedSession.id,{kind:next.current as UniversalSession['kind']})}}
+        data={qualSnapshots[qualifyingSnapshotPhase(selectedSession,phases.current,mode==='live'?data.meta:undefined)||'qualifying']||emptyTiming} selectedKart={selectedKart} onRace={()=>{setPhases(p=>({...p,current:'race'}));setView('race')}} activeSource={PROVIDERS[activeRace.provider].label}/>
       : view === 'ranking' ? <RankingPanel categoryAssignments={raceAddons.kartClasses} racers={racers} selectedKart={selectedKart} onSelectKart={watchKart} onBack={()=>setView('race')} source={PROVIDERS[activeRace.provider].label} mode={mode} projection={projection} projectionMode={rankingMode} onProjectionMode={setRankingMode} settings={projectionSettings} onSettings={setProjectionSettings} minPits={strategy.rules.minPitStops} onGoRules={()=>setView('strategy')}/>
       : view === 'race' ? <>
       <MobilePitWall race={activeRace.name} team={activeRace.teamName||''} kart={selectedKart} karts={racers.map(r=>({kart:r.kart,name:r.name,position:r.position}))} onSelectKart={watchKart}
@@ -929,6 +995,13 @@ function App() {
       {connectionError && <div className="alert"><ShieldAlert size={19}/><span>{connectionError}</span><button onClick={() => setConnectionError('')} aria-label="Fechar alerta"><X size={16}/></button></div>}
 
 
+      <RaceControlDesktop racers={racers} kart={selectedKart} pace={paceRank} category={mode==='sim'?null:myCategory} lapRank={lapRank?{rank:lapRank.rank,total:lapRank.total}:null}
+        action={copilot.action} mode={mode} liveFresh={liveFresh} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
+        stintDriver={hudDriver} stintElapsed={hudDriver?clock(hudElapsed):null} stintRemaining={limitLeft===null?null:clock(Math.max(0,limitLeft))}
+        penalties={mode==='sim'?0:pendingPenalties.length} warnings={warningCount} onSelectKart={watchKart} onPace={()=>setPaceOpen(true)} onRanking={()=>setView('ranking')}
+        onStrategy={()=>setView('strategy')} onPit={mode==='sim'?simPit:pits.active?exitPit:enterPit} onCopilot={handleCopilotAction} onPenalties={openExtras}
+        onSetup={()=>setSettingsOpen(true)} onArchive={()=>setArchiveOpen(true)}/>
+      <details ref={advancedDetails} className="rc25Advanced"><summary>Vista avançada e ferramentas de corrida <ChevronDown size={18}/></summary><div className="rc25Legacy">
       {mode === 'empty' || (mode === 'live' && !racers.length) ? <section className="raceAwaiting" aria-label="A aguardar dados desta corrida">
         <div className="raceAwaitingIcon"><Radio size={30}/></div>
         <span className="hubKicker">{mode==='live'?'A AGUARDAR EQUIPAS E TEMPOS DA CRONOMETRAGEM':'ESTA PROVA AINDA NÃO TEM DADOS DE LIVE TIMING'}</span>
@@ -1092,6 +1165,7 @@ function App() {
 
 
       </>}
+      </div></details>
       </> : <StrategyPanel
         strategy={strategy} onChange={setStrategy} drivers={drivers.names}
         turns={drivers.turns} pitVisits={pitVisits} now={now}
@@ -1187,13 +1261,13 @@ function App() {
       <p className="rcDisclaimer">Fonte: comunicados disponíveis no feed. O Pitmaster não assume que uma penalização foi cumprida, cancelada ou aplicada à classificação sem confirmação expressa. Correções são apresentadas separadamente.</p>
     </div></div>}
     {pitConfirmOpen&&waitingPit&&<div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setPitConfirmOpen(false)}}><div className="modal pitQuickConfirm" role="dialog" aria-modal="true" aria-labelledby="pit-confirm-title"><div className="modalHead"><div><div className="overline">LIVE TIMING · PIT AUTOMÁTICO</div><h2 id="pit-confirm-title">Quem entrou no kart?</h2></div><button className="iconBtn" onClick={()=>setPitConfirmOpen(false)} aria-label="Fechar, confirmar depois"><X size={20}/></button></div><div className="pitDetected"><Check size={22}/><div><strong>Pit registado automaticamente · Kart #{selectedKart}</strong><small>{waitingPit.exitedAt?'Saída da box detetada':'Aguardar saída da box'} · Hora de receção do sinal</small></div></div><label className="inputLabel" htmlFor="pit-confirm-driver">PILOTO QUE ENTROU</label><select id="pit-confirm-driver" className="formInput" value={pitConfirmDriver} onChange={e=>setPitConfirmDriver(e.target.value)}><option value="">Escolher piloto…</option>{drivers.names.map(n=><option key={n}>{n}</option>)}</select><button className="solidBtn full" disabled={!pitConfirmDriver} onClick={()=>confirmLivePit(pitConfirmDriver)}><Check size={19}/> CONFIRMAR {pitConfirmDriver.toUpperCase()}</button><p className="hint">A confirmação não altera os timestamps reais guardados. Se fechares esta janela, fica uma ação pendente no ecrã.</p></div></div>}
-    {celebration&&<div className="overlay victoryOverlay"><div className="confettiArea" aria-hidden="true">{Array.from({length:48},(_,i)=><i key={i} style={{left:`${(i*37)%100}%`,background:['#FF6A22','#FFE07A','#36F2E0','#FF4C61'][i%4],animationDelay:`${(i%13)*0.11}s`,animationDuration:`${2+(i%5)*0.31}s`}}/>)}</div><div className="modal victoryModal" role="dialog" aria-modal="true" aria-labelledby="victory-title"><PartyPopper size={48} color="#FF6A22"/><div className="overline">A NOSSA EQUIPA CRUZOU A META</div><h2 id="victory-title">BANDEIRA DE XADREZ!</h2><h3>{celebration.team} · Kart #{selectedKart}</h3><p>Conseguimos, equipa! Mais uma endurance concluída. Grande trabalho de todos os pilotos e de quem ajudou nas boxes.</p><div className="victoryPosition">{celebration.position?`P${celebration.position} · classificação provisória`:'Classificação final por confirmar'}</div><button className="solidBtn full" onClick={()=>{setCelebration(null);setView('ranking')}}>VER RESULTADOS <ArrowRight size={17}/></button><button className="quietBtn full" onClick={()=>setCelebration(null)}>Fechar</button></div></div>}
+    {celebration&&<div className="overlay victoryOverlay"><div className="confettiArea" aria-hidden="true">{Array.from({length:48},(_,i)=><i key={i} style={{left:`${(i*37)%100}%`,background:['#FF6A22','#FFE07A','#36F2E0','#FF4C61'][i%4],animationDelay:`${(i%13)*0.11}s`,animationDuration:`${2+(i%5)*0.31}s`}}/>)}</div><div className="modal victoryModal" role="dialog" aria-modal="true" aria-labelledby="victory-title"><PartyPopper size={48} color="#FF6A22"/><div className="overline">A NOSSA EQUIPA CRUZOU A META</div><h2 id="victory-title">BANDEIRA DE XADREZ!</h2><h3>{celebration.team} · Kart #{selectedKart}</h3><p>Conseguimos, equipa! Grande trabalho em pista e nas boxes. Mais uma sessão concluída.</p><div className="victoryPosition">{celebration.position?`P${celebration.position} · classificação provisória`:'Classificação final por confirmar'}</div><button className="solidBtn full" onClick={()=>{setCelebration(null);setView('ranking')}}>VER RESULTADOS <ArrowRight size={17}/></button><button className="quietBtn full" onClick={()=>setCelebration(null)}>Fechar</button></div></div>}
     {showSwap && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setShowSwap(false) }}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="swap-title"><div className="modalHead"><div><div className="overline">DRIVER CHANGE</div><h2 id="swap-title">{active ? 'Troca de piloto' : 'Iniciar turno'}</h2></div><button className="iconBtn" onClick={() => setShowSwap(false)} aria-label="Fechar"><X size={20}/></button></div><p className="modalCopy">{active ? `Terminar o turno de ${active.driver} e iniciar o do próximo piloto.` : 'Seleciona o piloto que vai começar a conduzir.'}</p><label className="inputLabel" htmlFor="driver-next">PRÓXIMO PILOTO</label><select id="driver-next" className="formInput" value={nextDriver} onChange={event => setNextDriver(event.target.value)}><option value="">Selecionar piloto…</option>{drivers.names.map(name => <option key={name} value={name}>{name}</option>)}</select><button className="solidBtn full" disabled={!nextDriver} onClick={() => changeDriver(nextDriver)}><Check size={18}/> Confirmar {active ? 'troca' : 'início'}<ArrowRight size={17}/></button></div></div>}
     {settingsOpen && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false) }}><div className="modal settingsModal" role="dialog" aria-modal="true" aria-labelledby="settings-title"><div className="modalHead"><div><div className="overline">PITMASTER SYSTEM</div><h2 id="settings-title">Definições</h2></div><button className="iconBtn" onClick={() => setSettingsOpen(false)} aria-label="Fechar"><X size={20}/></button></div>
       <div className="modalSection"><div className="settingsTitle"><Link2 size={19}/> Fonte de cronometragem · {PROVIDERS[activeRace.provider].label}</div><label className="inputLabel" htmlFor="ws-url">{activeRace.provider === 'apex' ? 'ENDEREÇO WEBSOCKET (WSS)' : 'LINK DA PISTA RACEFACER'}</label><input id="ws-url" className="formInput" value={url} onChange={event => {setUrl(event.target.value);setCollection(c=>updateProfile(c,{...activeRace,sourceUrl:event.target.value}))}} placeholder={activeRace.provider === 'apex' ? 'wss://servidor:porta/' : 'https://live.racefacer.com/...'} autoComplete="off"/><p className="hint">{activeRace.provider==='apex'?'O conector Apex é experimental e pode ser recusado pelo servidor. Usa apenas um endereço autorizado.':activeRace.provider==='racefacer'?'Conector Socket.IO experimental baseado em mensagens observadas. A subscrição da pista e o acesso a partir deste navegador ainda não foram validados.':'Utiliza importação de snapshots normalizados.'}</p><div className="modalActions"><button className="solidBtn" disabled={activeRace.provider==='manual'} onClick={connect}><Radio size={17}/> Ligar {PROVIDERS[activeRace.provider].label}</button><button className="quietBtn" onClick={useSimulation}><Layers3 size={17}/> Race Simulator</button>{connected && <button className="quietBtn" onClick={disconnect}><Unplug size={17}/> Desligar</button>}</div><button className="textButton" onClick={() => setShowRaw(s => !s)}>{showRaw ? 'Ocultar' : 'Ver'} última mensagem recebida</button>{showRaw && <pre className="rawBox">{lastMessage || 'Ainda sem mensagens'}</pre>}</div>
       <div className="modalSection"><div className="settingsTitle"><ClipboardList size={19}/> Regulamento e equipa</div><p className="hint">O tempo mínimo e máximo dos stints, o número de paragens, os pilotos e a estratégia definem-se na área Estratégia.</p><button className="quietBtn full" onClick={() => { setSettingsOpen(false); setView('strategy'); setFocusMode(false) }}><ClipboardList size={17}/> Abrir estratégia</button></div>
       <div className="modalSection"><div className="settingsTitle"><Volume2 size={19}/> Alertas sonoros de stint</div><p className="hint">Emite avisos a ~4, 2 e 1 voltas do limite máximo e ao atingir o limite. O navegador pode bloquear áudio sem interação prévia; testa-o neste dispositivo antes da prova.</p><button className="quietBtn full" onClick={()=>{setSoundOn(true);armAudio();window.setTimeout(()=>playSignal('warning'),150)}}><Volume2 size={17}/> Ativar e testar som</button></div>
-      <div className="modalSection"><div className="settingsTitle"><History size={19}/> Cópia dos dados</div><p className="hint">Exporta um JSON com pilotos, estratégia, paragens e histórico de cronometragem recebido. Não sincroniza entre dispositivos nem restaura dados automaticamente.</p><button className="quietBtn full" onClick={exportData}>Exportar registos da corrida (.json)</button></div>
+      <div className="modalSection"><div className="settingsTitle"><History size={19}/> Backup neste dispositivo</div><p className="hint">Exporta provas, sessões, regras, pilotos e arquivo local num único ficheiro. Não existe ainda sincronização entre dispositivos.</p><button className="quietBtn full" onClick={exportFullBackup}>Exportar backup completo (.json)</button><label className="rc25BackupImport">Restaurar backup (.json)<input type="file" accept=".json,application/json" onChange={event=>{const file=event.target.files?.[0];if(file)void importFullBackup(file);event.currentTarget.value=''}}/></label><button className="quietBtn full" onClick={exportData}>Exportar apenas esta corrida (formato antigo)</button></div>
       <button className="quietBtn full" onClick={() => {setSettingsOpen(false);setView('setup')}}>Configurar prova e fonte</button><button className="quietBtn full" onClick={() => setSettingsOpen(false)}>Fechar definições</button>
     </div></div>}
   </div>

@@ -1,7 +1,5 @@
 import type {Strategy,ActualTurn} from './strategy'
 import type {PitVisit} from './pit'
-/** Replan the future without retroactively editing actual stints/pit durations.
- * Estimated total remains a scenario; the official finishing clock is separate. */
 export function liveStrategyBudget(strategy:Strategy, turns:ActualTurn[], pits:PitVisit[], now:number){
   let drivingMs=0,pitMs=0
   let finished=0

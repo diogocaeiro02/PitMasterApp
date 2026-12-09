@@ -1,4 +1,3 @@
-/** Strategy rules are entered by the team manager; null means not configured. */
 export type RaceRules = {
   raceMinutes: number | null
   minStintMinutes: number | null
@@ -90,7 +89,6 @@ export function validateStrategy(strategy: Strategy, drivers: string[]): string[
   return [...new Set(errors)]
 }
 export type GenerateResult = { plan: PlannedStint[]; error: string | null }
-/** Generates a balanced baseline only. It does not account for race pace, cautions or pit windows. */
 export function generatePlan(rules: RaceRules, drivers: string[]): GenerateResult {
   const available = drivers.filter(Boolean)
   if (!available.length) return { plan: [], error: 'Adiciona pelo menos um piloto à equipa.' }
@@ -118,7 +116,6 @@ export function generatePlan(rules: RaceRules, drivers: string[]): GenerateResul
   }
   return { plan: [], error: 'Não existe uma distribuição equilibrada que cumpra todas as regras. Ajusta os limites ou edita os stints manualmente.' }
 }
-/** Actual-driving alerts are independent of whether the planned strategy is valid. */
 export function actualRuleAlerts(turns: ActualTurn[], rules: RaceRules, now: number): string[] {
   const warnings: string[] = []
   turns.forEach((turn, index) => {

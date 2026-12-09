@@ -47,7 +47,6 @@ function noticeFrom(v: Item, index: number): RaceNotice | null {
   return {id: str(v.id) || `import-notice-${index}`, time: str(v.time), kart: v.kart == null ? null : str(v.kart),
     type: v.type as NoticeType, message: v.message}
 }
-/** Accept only the Pitmaster interchange JSON schema, not scraped/guessed RaceFacer formats. */
 export function importTimingJSON(input: unknown): ImportResult {
   if (!obj(input)) throw Error('O ficheiro deve conter um objeto JSON.')
   // The complete Pitmaster backup embeds the snapshot in its `timing` property.

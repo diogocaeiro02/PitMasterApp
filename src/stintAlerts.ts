@@ -1,4 +1,3 @@
-/** Race-sensitive four-lap alert window. All amounts are milliseconds. */
 export function medianRaceLap(values: number[], fallback: number | null): {ms:number|null;confidence:'high'|'low'|'none'} {
   const clean=values.filter(n=>Number.isFinite(n)&&n>=20_000&&n<=240_000).slice(-7).sort((a,b)=>a-b)
   if (clean.length>=3) return {ms:clean.length%2?clean[Math.floor(clean.length/2)]:(clean[clean.length/2-1]+clean[clean.length/2])/2,confidence:'high'}

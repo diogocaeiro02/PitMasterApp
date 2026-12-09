@@ -1,6 +1,4 @@
-/** Offline first session archive (IndexedDB). Scoped to browser and competition;
- * neither a cloud backup nor cross-device synchronization. No demo data persisted.
- */
+// Arquivo local das sessões. Não sincroniza computadores.
 import type { TimingState } from './timing/types'
 import type { TimedLap } from './pace'
 import type { RaceNotice } from './raceControl'
@@ -114,9 +112,49 @@ export async function removeArchivedSession(key:string):Promise<void>{
   const db=await getDB()
   await transaction<undefined>(db,'readwrite',s=>s.delete(key))
 }
+export async function removeArchivedRace(raceId:string):Promise<number>{
+  await writeQueue
+  const db=await getDB()
+  const keys=await transaction<IDBValidKey[]>(db,'readonly',s=>s.index('by-race').getAllKeys(raceId))
+  if(!keys.length)return 0
+  await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction(STORE,'readwrite')
+    const store=tx.objectStore(STORE)
+    for(const key of keys)store.delete(key)
+    tx.oncomplete=()=>resolve()
+    tx.onerror=()=>reject(tx.error??new Error('Não foi possível apagar os arquivos.'))
+    tx.onabort=()=>reject(tx.error??new Error('Eliminação interrompida.'))
+  })
+  return keys.length
+}
+
 export function downloadArchive(record:ArchivedSession):void{
   const text=JSON.stringify({...record,exportedAt:new Date().toISOString(),exportVersion:1},null,2)
   const url=URL.createObjectURL(new Blob([text],{type:'application/json'}))
   const a=document.createElement('a');a.href=url;a.download=`pitmaster-sessao-${record.raceId}-${record.sessionId.replace(/[^\w-]/g,'-')}.json`
   document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1200)
+}
+
+export async function exportAllArchivedSessions():Promise<ArchivedSession[]> {
+  const db=await getDB()
+  return transaction<ArchivedSession[]>(db,'readonly',s=>s.getAll())
+}
+
+export async function restoreArchivedSessions(records:ArchivedSession[]):Promise<void> {
+  const db=await getDB()
+  for(const record of records){
+    if(!record || typeof record.raceId!=='string' || typeof record.sessionId!=='string' ||
+      record.key!==`${record.raceId}:${record.sessionId}` || !Array.isArray(record.lapHistory) ||
+      !Array.isArray(record.passages) || !Array.isArray(record.samples)){
+      throw new Error('Uma sessão do arquivo tem um formato inválido.')
+    }
+  }
+  await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction(STORE,'readwrite')
+    const store=tx.objectStore(STORE)
+    for(const record of records)store.put(record)
+    tx.oncomplete=()=>resolve()
+    tx.onerror=()=>reject(tx.error??new Error('Falha ao restaurar o arquivo.'))
+    tx.onabort=()=>reject(tx.error??new Error('Restauro interrompido.'))
+  })
 }

@@ -1,6 +1,3 @@
-/** Classification of official Apex Race Control messages.
- *  This does not determine whether a penalty was served, applied or rescinded.
- */
 export type NoticeType = 'warning' | 'penalty' | 'correction'
 export type RaceNotice = {
   id: string
@@ -21,7 +18,6 @@ function fingerprint(value: string): string {
   for (const char of value) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
   return (hash >>> 0).toString(36)
 }
-/** HTML from Apex is parsed as inert text; never inserted into the app DOM. */
 export function parseRaceControl(html: string): RaceNotice[] {
   if (!html.trim()) return []
   const doc = new DOMParser().parseFromString(html, 'text/html')

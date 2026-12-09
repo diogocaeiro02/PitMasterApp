@@ -1,7 +1,3 @@
-/** Optional class and penalty configuration, scoped by competition and session.
- * No entry is inferred from a live timing notice. Operators explicitly record
- * when a penalty was served or cancelled; a pit event alone is not proof.
- */
 export type PenaltyType='time'|'stop-go'|'drive-through'|'next-pit'|'laps'|'other'
 export type PenaltyStatus='pending'|'served'|'cancelled'
 export type Penalty={id:string;kart:string;type:PenaltyType;amount:number|null;note:string;

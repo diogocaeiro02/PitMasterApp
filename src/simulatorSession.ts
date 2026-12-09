@@ -1,4 +1,3 @@
-/** A race simulator is a sandbox. Never continue showing a disconnected live feed as if it were current. */
 export type SourceMode = 'demo'|'live'|'import'|'empty'
 export type SessionOrigin<T> = { mode: SourceMode; data: T; kart: string }
 export function resumeAfterSimulation<T>(origin: SessionOrigin<T>|null): {

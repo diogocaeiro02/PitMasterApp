@@ -1,4 +1,3 @@
-/** Per-device dashboard preference. No race data is stored here. */
 export const DASHBOARD_LAYOUT_STORE='pitmaster-dashboard-layout-v1'
 export const DASHBOARD_ITEMS=['lap','timing','copilot','proximity','pits'] as const
 export type DashboardItem=typeof DASHBOARD_ITEMS[number]

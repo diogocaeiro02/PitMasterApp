@@ -1,7 +1,6 @@
 import type { TimedLap } from '../pace'
 import type { RaceNotice } from '../raceControl'
 
-/** Every timing provider is converted into this common, provider-neutral model. */
 export type Racer = {
   id: string; position: number | null; kart: string; name: string
   gap: string; interval: string; lastLap: string; bestLap: string

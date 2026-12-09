@@ -1,7 +1,3 @@
-/** Session-scoped operator state. Keeps manual stints and pit visits from
- * leaking into the next timing session while retaining the pilot roster and
- * competition profile. Local-only; deliberately not a cross-device sync layer.
- */
 import {EMPTY_RULES,type ActualTurn,type PlannedStint,type RaceRules} from './strategy.ts'
 import type {PitVisit} from './pit'
 export type SessionOps={raceId:string;sessionId:string;turns:ActualTurn[];pits:PitVisit[];plan:PlannedStint[];rules?:RaceRules}

@@ -1,7 +1,3 @@
-/** Pitmaster Copilot — auditable deterministic race assistance.
- * No AI services, track GPS, or future race outcomes are claimed.
- * Inputs must come from the selected race only. Recommendations never mutate state.
- */
 import type { Projection } from './projection.ts'
 import type { PaceSummary } from './pace.ts'
 import type { RaceRules, ActualTurn } from './strategy.ts'
@@ -78,7 +74,6 @@ const minutes = (m: number) => `${Number(m.toFixed(1)).toLocaleString('pt-PT')} 
 const seconds = (ms: number) => `${(Math.max(0,ms)/1000).toFixed(1).replace('.',',')} s`
 const action = (kind:CopilotActionKind,severity:CopilotSeverity,title:string,description:string,button:string):CopilotAction => ({kind,severity,title,description,button})
 
-/** A driver recommendation never assumes a competitor is physically ready to enter. */
 export function chooseCopilotDriver(input: Pick<CopilotInput,'driverNames'|'plannedNextDriver'|'activeDriver'|'turns'|'rules'|'now'>):CopilotDriver {
   const names=[...new Set(input.driverNames.map(s=>s.trim()).filter(Boolean))]
   const totals=new Map<string,{minutes:number;stints:number}>()
@@ -108,7 +103,6 @@ export function chooseCopilotDriver(input: Pick<CopilotInput,'driverNames'|'plan
     : 'Alternativa baseada na utilização registada; confirmar disponibilidade'}
 }
 
-/** Examine possible pit windows without inferring traffic, grip or an unverified timing rule. */
 export function evaluatePitWindows(elapsedMs:number|null, lapMs:number|null, rules:Pick<CopilotInput,'rules'>['rules'], paceDeltaMs:number|null):CopilotWindow[] {
   if(!valid(elapsedMs)||!valid(lapMs)||lapMs<20_000 || lapMs>240_000)return []
   return [0,1,2,4].map(laps=>{
@@ -151,7 +145,7 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
   const notes:CopilotAnalysis['notes']=[]
   if(input.lapConfidence==='low' && lap!==null)notes.push({tone:'info',text:'Janela de pit estimada com poucas voltas válidas; confirma o ritmo antes de agir.'})
   if(input.lapConfidence==='none')notes.push({tone:'info',text:'Sem voltas válidas para calcular janelas em voltas; usa o cronómetro.'})
-  // Missing pit requirements are valid in sprint/practice/unconfigured races.
+  // Sem pits obrigatórios definidos, não assumir nenhum.
   if(remainingMandatoryPits!==null)notes.push({tone:'info',text:`Pits obrigatórios por realizar: ${remainingMandatoryPits}.`})
   if(!valid(input.raceRemainingMs)) notes.push({tone:'info',text:'Tempo restante da corrida não confirmado; não avaliamos a viabilidade global do plano.'})
   else if(remainingMandatoryPits!==null && valid(rules.minPitSeconds)){
@@ -194,9 +188,7 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
     ? `Ritmo recente ${input.pace.deltaMs<0?'melhor':'mais lento'} que o pelotão em ${seconds(Math.abs(input.pace.deltaMs))}/volta (medianas, ${input.pace.sampleOwn} voltas nossas e ${input.pace.sampleKarts} adversários).`
     : null
 
-  // An early pit is suggested for SIMULATION only if a compulsory stop still exists,
-  // the current stint has a safe legal window, and LIVE data are fresh.
-  // Never claim that leaving the track will be faster without rejoin/traffic data.
+  // Só sugerir antecipação para simular e quando a regra o permitir.
   const earlyPitCandidate=mode==='live' && input.timingFresh && input.hasKart && active &&
     !input.pitActive && input.traffic?.state==='suspected' && input.traffic.confidence==='moderada' &&
     (input.traffic.estimatedLossTwoLapsMs??0)>=2500 && remainingMandatoryPits!==null && remainingMandatoryPits>0 &&
@@ -229,16 +221,13 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
   else if(active)next=action('details','normal','Corrida sob controlo',`Piloto ${input.activeDriver} · seguinte: ${driver.name}. Consulta janelas quando for necessário.`, 'VER ANÁLISE')
   else next=action('timing','info','Preparar a corrida','Escolhe a prova e liga o Live Timing ou inicia o simulador.', 'CONFIGURAR')
 
-  // Do not mistake a sprint qualifying session for an endurance; no pit strategy is inferred.
+  // Qualificação não implica estratégia de pits.
   if(input.phase!=='race' && input.phase!=='preparation' && mode!=='sim'){
     next=action('timing','info','Fase sem estratégia de pits','O Copilot de endurance fica disponível durante a fase Corrida.', 'VER PROVA')
   }
   return {action:next,windows:scenarios,nextDriver:driver,remainingMandatoryPits,reliability,reliabilityDetail,notes,projectionText,paceText,rivalInsights,traffic:input.traffic??null}
 }
 
-/** A single proposed target is saved only in the PLANNED future, never in actual turns.
- * The next planned stint is shortened/extended equally to keep the total budget unchanged.
- */
 export function proposePitWindowChange(input:{
   rules: RaceRules; plan:{id:string;driver:string;minutes:number;pitSeconds?:number|null}[]
   completedTurns:number; activeDriver:string|null; elapsedMs:number|null; window:CopilotWindow

@@ -1,4 +1,3 @@
-/** Secondary strategy view. Timing and pilot-change data must share the same session clock. */
 import { median, type TimedLap } from './pace.ts'
 export type StintTurn = { driver: string; startedAt: number; endedAt?: number }
 export type StintSummary = {

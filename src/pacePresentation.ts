@@ -1,6 +1,5 @@
 import type { PaceSummary } from './pace'
 
-/** Plain-language presentation of the sign and context of the pace metrics. */
 export type PaceInsight = {
   headline: string
   label: string

@@ -1,5 +1,4 @@
 import type { RaceNotice } from './raceControl'
-/** Only newly received warnings/penalties for our kart or watched rivals may flash. */
 export function reconcileRaceNotices(
   previous: Set<string> | null,
   incoming: RaceNotice[],

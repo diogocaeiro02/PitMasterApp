@@ -12,7 +12,6 @@ export type OracleWindow = {
 }
 export type OracleComparison = { now: OracleWindow; later: OracleWindow; advantageSeconds: number; recommendation: string }
 
-/** Fictional traffic model based on simulated lap phases. It is NOT a prediction from Apex data. */
 export function comparePitWindows(sim: Simulation, pitSeconds = 55, delayLaps = 2): OracleComparison | null {
   const own = sim.participants.find(p => p.kart === sim.selectedKart)
   if (!own || sim.participants.length < 3 || own.pitUntilMs !== null) return null

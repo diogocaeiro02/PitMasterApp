@@ -3,7 +3,6 @@ import type { TimedLap } from './pace'
 import type { RaceNotice } from './raceControl'
 import type { PitVisit } from './pit'
 
-/** An entirely local, deterministic race simulator. Never opens a network connection. */
 export type SimulationScenario = 'normal' | 'slow-track' | 'slow-us' | 'push'
 export type SimulationSpeed = 1 | 5 | 20 | 60
 export type SimLog = { id: string; atMs: number; kind: 'lap' | 'pit' | 'incident' | 'system'; text: string }
@@ -102,7 +101,6 @@ function startInternal(racers:Racer[],selectedKart:string,drivers:string[],epoch
     driverNames:drivers.length?drivers:['Piloto 1','Piloto 2','Piloto 3'],driverIndex:0,driverStartedMs:0,turnCount:1,stints:[{driver:(drivers.length?drivers[0]:'Piloto 1'),startedAt:epochMs}],log:[],eventNo:0}
   return sim
 }
-/** Starts with 12 fictional minutes already elapsed, providing a useful pace sample. */
 export function createSimulation(racers:Racer[],selectedKart:string,drivers:string[],epochMs=Date.now()):Simulation {
   const warmingMs=12*60_000
   const sim=startInternal(racers,selectedKart,drivers,epochMs-warmingMs)

@@ -1,9 +1,7 @@
-/** Rival pace is a recent-lap comparison, NOT an exact on-track gap or passing prediction. */
 import { median, type TimedLap } from './pace.ts'
 export type RivalPace = {
   rivalMedianMs: number
   ownMedianMs: number
-  /** Positive = rival slower, negative = rival faster. */
   differenceMs: number
   status: 'faster' | 'slower' | 'similar'
   rivalSamples: number

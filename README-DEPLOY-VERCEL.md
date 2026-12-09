@@ -1,58 +1,48 @@
-## V0.24 — pré-requisitos para deploy
+> Para ativar a sincronização Supabase na V0.27, consulta `CLOUD-SETUP.md`.
 
-Antes do `git push`, instalar as dependências e executar **`npm test && npm run build`** numa máquina com acesso ao npm. O código foi validado estaticamente e por testes de domínio, mas o build com dependências reais não pôde ser concluído no ambiente de criação. **Não publicar como produção sem passar o build.**
+# Pitmaster V0.25 — GitHub e Vercel
 
----
+## Antes de publicar
 
-# V0.23 — checklist antes de publicar
-
-> **Importante**: `npm run build` não foi possível neste ambiente por falta de acesso às dependências. Executa-o no Mac antes do GitHub e da Vercel. Nenhum recurso novo precisa de variáveis de ambiente na Vercel. O histórico é local ao navegador, não existe servidor para sincronizar PCs.
-
-# Pitmaster V0.21 — GitHub e Vercel
-
-Repositório existente: `diogocaeiro02/PitMasterApp`. Projeto Vercel: `pitmaster-app.vercel.app`, conforme a configuração anterior. Não é necessário criar outro repositório.
-
-## 1. Atualizar o repositório
-
-Faz backup da pasta atual. Extrai o novo ZIP, coloca **os ficheiros da raiz do projeto** (contendo `package.json`, `src/`, `public/`, etc.) na raiz do repositório, **sem criar uma subpasta** e sem apagar `.git`.
+Na pasta extraída, que contém `package.json`:
 
 ```bash
 npm install
 npm test
 npm run build
+npm run dev
 ```
 
-**Só continuar se o build passar.**
+Verifica no navegador a criação de prova sem campos, seleção explícita do kart, fases, Race Control desktop, mobile, simulador e backup. A V0.25 não foi certificada com build/QA visual no ambiente de criação porque o npm não estava acessível.
 
-A captura anterior do GitHub mostrava `node_modules/` rastreada. Se ainda estiver no Git, retira-a do índice sem apagar os ficheiros locais:
+## Atualizar o repositório existente
+
+Copia **o conteúdo** da pasta do ZIP para a raiz do teu repositório, mantendo `.git`. Apaga ficheiros antigos da aplicação que não existem nesta versão, especialmente CSS antigo, mas nunca apagues `.git`.
+
+A `.gitignore` exclui `node_modules/`, `dist/` e `.env*`. Se `node_modules` ainda estiver a ser seguido pelo Git, retira-o do índice:
 
 ```bash
 git rm -r --cached node_modules
 ```
 
-Se este comando disser que o caminho não corresponde a ficheiros rastreados, não há nada a remover. `.gitignore` já impede novas adições. Executar então:
+Ignora o erro deste comando se a pasta não estiver a ser seguida. Depois:
 
 ```bash
 git add -A
-git commit -m "Pitmaster V0.21 - Racing UI"
+git commit -m "Pitmaster V0.25 - UX Reset"
 git push origin main
 ```
 
-## 2. Definições Vercel
+## Vercel
 
-- Framework: **Vite**
-- Build Command: **npm run build**
-- Output Directory: **dist**
-- Root Directory: **./** (desde que `package.json` esteja na raiz)
-- Deploy via branch: **main**
+Framework **Vite**; build `npm run build`; output `dist`; root `./`. Confirma a branch `main` e verifica o resultado do deployment.
 
-Se o deployment falhar, abrir o detalhe do build na Vercel e copiar o primeiro erro real.
+## Notas
 
-## 3. Cuidados operacionais
+Esta versão não precisa de chaves de Supabase porque **não implementa sincronização cloud**. Não publiques credenciais de Apex ou RaceFacer. O GitHub Actions existente executa testes e build, mas convém executar também um teste real num telemóvel e computador antes de usar em pista.
 
-- Apex e RaceFacer são integrações experimentais; confirmar ligação na pista.
-- Cada navegador guarda os seus próprios pilotos, provas e estratégia em `localStorage`; os dispositivos não sincronizam.
-- Alertas sonoros exigem ativação e não são garantia com o ecrã bloqueado.
-- Utilizar cronómetro/folha de prova como alternativa em caso de falha.
-- O simulador apresenta dados fictícios isolados de provas reais.
-- Não publicar tokens, cookies ou credenciais de cronometragem.
+## V0.26 — verificação e cloud opcional
+
+Executa `npm install && npm test && npm run build` antes de publicar. O workflow `.github/workflows/check.yml` faz os mesmos testes quando o projeto é enviado para `main`.
+
+A sincronização cloud só fica ativa se configurares as variáveis públicas de frontend `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` na Vercel e executares o SQL incluído em `supabase/001_pitmaster_rooms.sql`. Ver `CLOUD-SETUP.md`. Nunca incluas chaves `service_role` no repositório, no browser ou nas variáveis `VITE_`.

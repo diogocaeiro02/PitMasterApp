@@ -1,7 +1,6 @@
 import type { TimingState, Racer } from './types'
 import type { TimedLap } from '../pace'
 
-/** Untrusted public RaceFacer frame; we only accept timing snapshots for the requested slug. */
 type RawRun = Record<string, unknown>
 type RawData = Record<string, unknown>
 export type RaceFacerFrame = { slug: string; data: RawData; type: string }
@@ -31,7 +30,6 @@ export function raceFacerUrl(input: string): {slug: string; websocket: string} {
   return {slug, websocket:'wss://live.racefacer.com/socket.io/?EIO=4&transport=websocket'}
 }
 
-/** Only one authoritative stream per session; never mix lap histories from different sessions. */
 export class RaceFacerParser {
   private session = ''
   private last = new Map<string, {laps: number | null; passing: number | null}>()

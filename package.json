@@ -1,6 +1,6 @@
 {
   "name": "pitmaster",
-  "version": "0.24.1",
+  "version": "0.28.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
     "test:incidents": "node --experimental-strip-types test-incident-signals.mjs",
     "test:rivals": "node --experimental-strip-types test-rival-pace.mjs",
     "test:pit": "node --experimental-strip-types test-pit.mjs",
-    "test": "npm run test:strategy && npm run test:pace && npm run test:rivals && npm run test:incidents && npm run test:pit && npm run test:oracle && npm run test:simulator && npm run test:charts && npm run test:stint-hud && npm run test:projection && npm run test:races && npm run test:racefacer && npm run test:pit-auto && npm run test:stint-alerts && npm run test:celebration && npm run test:phases && npm run test:live-strategy && npm run test:pit-time && npm run test:sprint-preset && npm run test:simulator-session && npm run test:copilot && npm run test:race-navigation && npm run test:ui && npm run test:universal && npm run test:traffic && npm run test:archive && npm run test:dashboard && npm run test:traffic-copilot && npm run test:pace-rank && npm run test:race-addons && npm run test:session-ops && npm run test:kart-selection",
+    "test": "npm run test:strategy && npm run test:pace && npm run test:rivals && npm run test:incidents && npm run test:pit && npm run test:oracle && npm run test:simulator && npm run test:charts && npm run test:stint-hud && npm run test:projection && npm run test:races && npm run test:racefacer && npm run test:pit-auto && npm run test:stint-alerts && npm run test:celebration && npm run test:phases && npm run test:live-strategy && npm run test:pit-time && npm run test:sprint-preset && npm run test:simulator-session && npm run test:copilot && npm run test:race-navigation && npm run test:ui && npm run test:universal && npm run test:traffic && npm run test:archive && npm run test:dashboard && npm run test:traffic-copilot && npm run test:pace-rank && npm run test:race-addons && npm run test:session-ops && npm run test:kart-selection && npm run test:race-control-focus && npm run test:race-control-prefs && npm run test:local-backup && npm run test:ux-v25 && npm run test:architecture && npm run test:auth",
     "test:oracle": "node --experimental-strip-types test-oracle.mjs",
     "test:simulator": "node --experimental-strip-types test-simulator.mjs",
     "test:charts": "node --experimental-strip-types test-chart-data.mjs",
@@ -39,7 +39,13 @@
     "test:pace-rank": "node --experimental-strip-types test-pace-rank.mjs",
     "test:race-addons": "node --experimental-strip-types test-race-addons.mjs",
     "test:session-ops": "node --experimental-strip-types test-session-ops.mjs",
-    "test:kart-selection": "node --experimental-strip-types test-kart-selection.mjs"
+    "test:kart-selection": "node --experimental-strip-types test-kart-selection.mjs",
+    "test:race-control-focus": "node --experimental-strip-types test-race-control-focus.mjs",
+    "test:local-backup": "node --experimental-strip-types test-local-backup.mjs",
+    "test:race-control-prefs": "node --experimental-strip-types test-race-control-prefs.mjs",
+    "test:ux-v25": "node test-ux-v25.mjs",
+    "test:architecture": "node --experimental-strip-types test-v026.mjs && node --experimental-strip-types test-cloud-v027.mjs",
+    "test:auth": "node --experimental-strip-types test-auth-v028.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

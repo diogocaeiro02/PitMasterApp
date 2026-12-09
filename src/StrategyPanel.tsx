@@ -42,7 +42,6 @@ function raceClock(minutes: number) {
   const wholeSeconds = Math.round(minutes * 60)
   return `${String(Math.floor(wholeSeconds / 3600)).padStart(2,'0')}:${String(Math.floor(wholeSeconds / 60) % 60).padStart(2,'0')}`
 }
-/** Edit milliseconds without rounding or replacing partial text while a pilot types. */
 function PitTimeInput({seconds, onCommit, disabled=false, label, minimum=0}: {
   seconds:number|null|undefined; onCommit:(seconds:number|null)=>void; disabled?:boolean; label:string; minimum?:number
 }) {

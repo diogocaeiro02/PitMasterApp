@@ -1,8 +1,3 @@
-/** Pitmaster Universal / schema v2.
- * Pure, provider-agnostic competition model. A competition may have ZERO sessions,
- * and no session attribute or rule is required to open its live timing hub.
- * Kept alongside legacy v1 keys to migrate without rewriting historical records.
- */
 import type { RaceRules } from '../strategy'
 import { EMPTY_RULES } from '../strategy.ts'
 import type { TimingState } from '../timing/types'
@@ -108,7 +103,7 @@ export function deleteSession(data:UniversalRace,id:string,now=Date.now()):Unive
 export function detectSessionKind(meta:TimingState['meta']):SessionKind {
   if(!meta)return 'unknown'
   if(meta.isEndurance)return 'endurance'
-  // by_time is a ranking method, NOT proof of a qualifying session.
+  // Ranking por tempo não identifica, por si só, a sessão.
   if(meta.rankingKey==='by_time')return 'time-attack'
   if(meta.rankingKey==='by_laps' || meta.rankingKey==='by_position')return 'sprint'
   return 'unknown'

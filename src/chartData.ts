@@ -1,4 +1,3 @@
-/** Data preparation for optional visualisations. Never fabricate missing laps or opponents. */
 import { median, type TimedLap } from './pace.ts'
 import type { StintSummary } from './stintAnalysis.ts'
 
@@ -6,7 +5,6 @@ export type PacePoint = { label: string; own: number; field: number | null }
 export type RankPoint = { label: string; rank: number; total: number }
 const valid = (lap: TimedLap) => Number.isFinite(lap.durationMs) && lap.durationMs >= 40_000 && lap.durationMs <= 240_000 && Number.isFinite(lap.receivedAt)
 
-/** Field estimate at each OWN crossing: median of each rival's last five valid laps in the preceding 5 minutes. */
 export function buildPaceSeries(laps: TimedLap[], myKart: string, maxPoints = 14): PacePoint[] {
   const sorted = laps.filter(valid).sort((a,b) => a.receivedAt-b.receivedAt)
   const ours = sorted.filter(l => l.kart === myKart).slice(-maxPoints)
@@ -24,7 +22,6 @@ export function buildPaceSeries(laps: TimedLap[], myKart: string, maxPoints = 14
   })
 }
 
-/** Completed lap's placement versus rivals' recent medians available AT that lap's crossing. */
 export function buildLapRankSeries(laps: TimedLap[], myKart: string, maxPoints = 12): RankPoint[] {
   const sorted = laps.filter(valid).sort((a,b) => a.receivedAt-b.receivedAt)
   return sorted.filter(l=>l.kart === myKart).slice(-maxPoints).flatMap((lap,index) => {

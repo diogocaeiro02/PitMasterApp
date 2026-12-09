@@ -1,6 +1,3 @@
-/** Race traffic detector: provisional timing-based hints, NOT GPS or a causal diagnosis.
- * It never authorises a pit or claims to know that a kart is physically blocked.
- */
 import type { TimedLap } from './pace.ts'
 import { median } from './pace.ts'
 import type { Passage } from './timing/types.ts'
@@ -34,8 +31,7 @@ export function analyzeTraffic(input:{
   if(own.length<7)return {...noData('Precisamos de pelo menos sete voltas válidas para comparar ritmo anterior e recente.'),sampleOwn:own.length}
   const recent=own.slice(-3), baseline=own.slice(-7,-3)
   const nowReference=recent.at(-1)!.receivedAt
-  // Compare each rival's recent window with its own preceding laps; do not
-  // interpret a global track slowdown as a traffic jam affecting our kart only.
+  // Comparar cada kart consigo próprio para não confundir pista lenta com tráfego.
   const byKart=new Map<string,TimedLap[]>()
   for(const lap of laps){if(lap.kart===input.kart)continue;const a=byKart.get(lap.kart)??[];a.push(lap);byKart.set(lap.kart,a)}
   const peerChanges:number[]=[]
@@ -49,8 +45,7 @@ export function analyzeTraffic(input:{
   const relativeLoss=peerChanges.length>=2?Math.max(0,ownChange-med(peerChanges)):null
   const ownBase=med(baseline.map(l=>l.durationMs))
 
-  // These are NOT GPS coordinates. Require same checkpoint, near-synchronous
-  // passage and lap parity to reduce false physical-neighbour claims.
+  // As passagens não são posições GPS.
   const ourPass=[...input.passages].reverse().find(p=>p.kart===input.kart&&['META','S1','S2'].includes(p.marker)&&input.now-p.receivedAt<=120_000)
   const aheadKarts:string[]=[]
   if(ourPass){

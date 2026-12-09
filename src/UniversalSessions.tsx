@@ -8,7 +8,6 @@ type Props = {
   onUpdate: (id:string, patch:Partial<Pick<UniversalSession,'name'|'kind'|'status'>>) => void
 }
 
-/** Session management never blocks the live timing hub. A blank competition is valid. */
 export function UniversalSessions({data,onAdd,onSelect,onUpdate}:Props){
   const active=data.sessions.find(s=>s.id===data.activeSessionId)??null
   return <section className="universalSessions" aria-labelledby="universal-title">
@@ -31,7 +30,7 @@ export function UniversalSessions({data,onAdd,onSelect,onUpdate}:Props){
           <option value="planned">Planeada</option><option value="live">Em curso</option><option value="finished">Terminada</option>
         </select></label>
       </div>}
-      <details className="universalSessionsInfo"><summary><SlidersHorizontal size={15}/> Como funcionam as regras por sessão? <ChevronDown size={16}/></summary><p>Cada sessão possui uma configuração própria, com campos opcionais. Esta primeira fase cria e guarda essa estrutura sem substituir ainda o motor de estratégia existente. Os dados e regulamentos antigos continuam preservados.</p></details>
+      <details className="universalSessionsInfo"><summary><SlidersHorizontal size={15}/> Como funcionam as regras por sessão? <ChevronDown size={16}/></summary><p>Cada sessão possui uma configuração própria, com campos opcionais. As regras e os registos operacionais pertencem à sessão selecionada. Se não definires limites, o Pitmaster não assume obrigações.</p></details>
       </>}
   </section>
 }
