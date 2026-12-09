@@ -1,3 +1,5 @@
+> **NOVO V0.37:** fotos de piloto, Team Lineup da equipa e menus separados. Ver [RELEASE-NOTES-V0.37.md](RELEASE-NOTES-V0.37.md) e [QA-V0.37.md](QA-V0.37.md).
+
 > **Atualização V0.34 — CONTROL TOWER:** consultar [CHANGELOG-V0.34.md](CHANGELOG-V0.34.md), [UX-DESIGN-V0.34.md](UX-DESIGN-V0.34.md), [QA-V0.34.md](QA-V0.34.md). Pré-visualização ilustrativa: [PREVIEW-UI-V034.html](PREVIEW-UI-V034.html).
 
 ## Pitmaster V0.31 — provas, convites e usernames de piloto

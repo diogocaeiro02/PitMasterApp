@@ -52,6 +52,7 @@ import {calculatePaceRank} from './paceRank'
 import {MobilePitWall} from './MobilePitWall'
 import {CloudPanel} from './cloud/CloudPanel'
 import {TeamHub} from './cloud/TeamHub'
+import {TeamLineup} from './cloud/TeamLineup'
 import {TeamSync,type TeamPayload} from './cloud/TeamSync'
 import {TEAM_SELECTED_PREFIX,listTeams,listTeamRaces,createTeam,addTeamMember,createTeamRace,removeTeamRace,canManageTeam,uploadTeamLogo,removeTeamLogo,signedTeamLogoUrl,type Team,type TeamMembership,type TeamPilot,type TeamRole} from './cloud/team'
 import {AuthShell} from './cloud/AuthShell'
@@ -74,6 +75,7 @@ import './pitmaster.css'
 import './pitmaster-v034.css'
 import './pitmaster-v035.css'
 import './pitmaster-v036.css'
+import './pitmaster-v037.css'
 
 type Turn = { driver: string; startedAt: number; endedAt?: number }
 type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null }
@@ -111,7 +113,7 @@ function value(v?: string | number | null) { return v === null || v === undefine
 function shortTeam(name: string, max = 24) { return name.length > max ? name.slice(0, max - 1) + '…' : name }
 function rankText(rank?: number | null) { return rank ? `${rank}º` : '—' }
 
-function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onProfileOpen:()=>void;onProfileClose:()=>void;profileOpen:boolean;displayName:string;userId:string}) {
+function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profileAvatarUrl}:{onProfileOpen:()=>void;onProfileClose:()=>void;profileOpen:boolean;displayName:string;userId:string;profileAvatarUrl:string|null}) {
   const [collection, setCollection] = useState(() => {
     try { return restoreRaces(localStorage.getItem(RACES_STORE)) } catch { return restoreRaces(null) }
   })
@@ -181,6 +183,11 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
     })
   }
   useEffect(()=>{
+    const onChanged=()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro a atualizar fotografias.'))}
+    window.addEventListener('pitmaster:avatar-changed',onChanged)
+    return ()=>window.removeEventListener('pitmaster:avatar-changed',onChanged)
+  },[userId])
+  useEffect(()=>{
     let live=true
     const load=()=>{void refreshTeamWorkspace().catch(e=>{if(live)setTeamError(e instanceof Error?e.message:'Não foi possível carregar as equipas.')})}
     load();const timer=window.setInterval(load,12000)
@@ -225,12 +232,19 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
   const [showSwap, setShowSwap] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [toolsOpen,setToolsOpen]=useState(false)
+  const [raceOptionsOpen,setRaceOptionsOpen]=useState(false)
   useEffect(()=>{
     if(!toolsOpen)return
     const onEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setToolsOpen(false)}
     window.addEventListener('keydown',onEscape)
     return ()=>window.removeEventListener('keydown',onEscape)
   },[toolsOpen])
+  useEffect(()=>{
+    if(!raceOptionsOpen)return
+    const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setRaceOptionsOpen(false)}
+    document.addEventListener('keydown',close)
+    return ()=>document.removeEventListener('keydown',close)
+  },[raceOptionsOpen])
   const [archiveOpen,setArchiveOpen]=useState(false)
   const [extrasOpen,setExtrasOpen]=useState(false)
   const [mobileDetails,setMobileDetails]=useState(false)
@@ -319,7 +333,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
   const simulationOrigin = useRef<SessionOrigin<TimingState>|null>(null)
 
   // Voltar ao topo ao trocar de página.
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' });setMobileDetails(false);setToolsOpen(false) }, [view])
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' });setMobileDetails(false);setToolsOpen(false);setRaceOptionsOpen(false) }, [view])
 
   // Ferramentas: escape must always dismiss the sheet without changing the race.
   useEffect(()=>{
@@ -331,7 +345,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
 
   // Impede scroll atrás das janelas abertas.
   const anyDialogOpen = extrasOpen || archiveOpen || settingsOpen || showSwap || stintsOpen || paceOpen || rivalsOpen ||
-    projectionOpen || pitsOpen || oracleOpen || raceControlOpen || pitConfirmOpen || !!celebration || toolsOpen
+    projectionOpen || pitsOpen || oracleOpen || raceControlOpen || pitConfirmOpen || !!celebration || toolsOpen || raceOptionsOpen
   useEffect(() => {
     if (!anyDialogOpen) return
     const previous = document.body.style.overflow
@@ -1117,7 +1131,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
       <div className="brand" aria-label="Pitmaster">
         <div className="brandMark"><Flag size={22} strokeWidth={2.8}/><span className="markPulse"/></div>
         <div className="brandType"><strong>PIT<span>MASTER</span><span className="brandPeriod">.</span></strong><small>RACE INTELLIGENCE</small></div>
-        <span className="version">BETA / 0.36</span>
+        <span className="version">BETA / 0.37</span>
       </div>
       <nav className={`pageNav pm34Nav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label="Navegação principal">
         <button type="button" className={view==='races'?'selected':''} onClick={()=>goToHub('races')}><Flag size={17}/> Provas</button>
@@ -1128,7 +1142,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
           <button type="button" className={view==='strategy'?'selected':''} onClick={()=>setView('strategy')}><ClipboardList size={17}/> Estratégia</button>
           <button type="button" className={view==='ranking'?'selected':''} onClick={()=>setView('ranking')}><BarChart3 size={17}/> Análise</button>
         </>}
-        <button type="button" className={toolsOpen?'selected':''} onClick={()=>setToolsOpen(open=>!open)} aria-expanded={toolsOpen} aria-controls="pm34-tools-panel"><Menu size={17}/> Mais</button>
+        <button type="button" className={(insideRace?raceOptionsOpen:toolsOpen)?'selected':''} onClick={()=>insideRace?setRaceOptionsOpen(open=>!open):setToolsOpen(open=>!open)} aria-expanded={insideRace?raceOptionsOpen:toolsOpen} aria-controls={insideRace?'pm37-race-options-panel':'pm34-tools-panel'}><Menu size={17}/> Mais</button>
       </nav>
       {insideRace && <div className="topright">
         <span className={`connectionBadge ${mode !== 'live' ? 'isDemo' : liveFresh ? 'isConnected' : 'isOffline'}`}>
@@ -1145,7 +1159,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
         <button className="iconBtn" onClick={openExtras} title="Categorias e penalizações" aria-label="Categorias e penalizações"><ShieldAlert size={20}/></button>
         <button className="iconBtn" onClick={() => setSettingsOpen(true)} title="Ligação ao Live Timing" aria-label="Ligação ao Live Timing"><Radio size={21}/></button>
       </div>}
-      <button type="button" className="pm29AccountButton" aria-label="Abrir perfil de utilizador" title={`Perfil · ${displayName}`} onClick={onProfileOpen}><UserRound size={20}/><span>{displayName}</span></button>
+      <button type="button" className="pm29AccountButton pm37AccountButton" aria-label="Abrir perfil de utilizador" title={`Perfil · ${displayName}`} onClick={onProfileOpen}>{profileAvatarUrl?<img src={profileAvatarUrl} alt=""/>:<UserRound size={20}/>}<span>{displayName}</span></button>
     </header>
     {activeRace.teamId&&insideRace&&<TeamSync key={activeRace.id} profile={activeRace} payload={teamPayload}
       canEdit={canEditActiveRace} disabled={mode==='sim'} onApply={applyTeamPayload}/>}
@@ -1158,28 +1172,19 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
       </> : <>
         <button type="button" className={view==='races'?'isActive':''} onClick={()=>goToHub('races')}><Flag size={19}/><span>Provas</span></button>
         <button type="button" className={view==='calendar'?'isActive':''} onClick={()=>setView('calendar')}><CalendarDays size={19}/><span>Calendário</span></button>
-        <button type="button" onClick={onProfileOpen}><Users size={19}/><span>Equipa</span></button>
+        <button type="button" className={view==='teams'?'isActive':''} onClick={()=>setView('teams')}><Users size={19}/><span>Equipa</span></button>
         <button type="button" onClick={()=>setView('ranking')}><BarChart3 size={19}/><span>Análise</span></button>
       </>}
-      <button type="button" className={toolsOpen?'isActive':''} onClick={()=>setToolsOpen(open=>!open)} aria-expanded={toolsOpen} aria-controls="pm34-tools-panel"><Menu size={19}/><span>Mais</span></button>
+      <button type="button" className={(insideRace?raceOptionsOpen:toolsOpen)?'isActive':''} onClick={()=>insideRace?setRaceOptionsOpen(open=>!open):setToolsOpen(open=>!open)} aria-expanded={insideRace?raceOptionsOpen:toolsOpen} aria-controls={insideRace?'pm37-race-options-panel':'pm34-tools-panel'}><Menu size={19}/><span>Mais</span></button>
     </nav>
     {toolsOpen&&<div className="pm29ToolsOverlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setToolsOpen(false)}}>
       <section id="pm34-tools-panel" className="pm29ToolsSheet" role="dialog" aria-modal="true" aria-label="Ferramentas da Pitmaster">
         <header><div><span>MENU</span><h2>Ferramentas</h2></div><button type="button" aria-label="Fechar ferramentas" onClick={()=>setToolsOpen(false)}><X size={21}/></button></header>
-        <div className="pm29ToolsGrid">
-          {insideRace&&<button type="button" onClick={()=>{setToolsOpen(false);mode==='sim'?simPit():pits.active?exitPit():enterPit()}}><Timer size={19}/><span>{pits.active?'Registar saída da box':'Registar entrada na box'} <small>Registo rápido de pit stop</small></span><ArrowRight size={17}/></button>}
-          {insideRace&&<button type="button" onClick={()=>{setToolsOpen(false);setRaceControlFilter('mine');setRaceControlOpen(true)}}><ShieldAlert size={19}/><span>Race Control <small>Alertas e decisões da direção</small></span><ArrowRight size={17}/></button>}
-          {insideRace&&<button type="button" onClick={()=>{setToolsOpen(false);setMobileDetails(v=>!v)}}><Activity size={19}/><span>{mobileDetails?'Ocultar vista técnica':'Vista técnica'} <small>Indicadores avançados</small></span><ArrowRight size={17}/></button>}
-          {insideRace&&<button type="button" onClick={()=>{setToolsOpen(false);mode==='sim'?exitSimulation():useSimulation()}}><Layers3 size={19}/><span>{mode==='sim'?'Sair do simulador':'Simulador'} <small>Treino com dados fictícios</small></span><ArrowRight size={17}/></button>}
-          <button type="button" onClick={()=>{setToolsOpen(false);setView('setup')}}><Settings2 size={19}/><span>Preparar prova <small>Configuração e sessões</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);setView('strategy')}}><ClipboardList size={19}/><span>Estratégia <small>Pilotos e stints</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);setView('qualifying')}}><FlagTriangleRight size={19}/><span>Qualificação <small>Treinos e sessões</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);setArchiveOpen(true)}}><Archive size={19}/><span>Histórico <small>Sessões guardadas</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);openExtras()}}><ShieldAlert size={19}/><span>Penalizações <small>Race Control</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);setSettingsOpen(true)}}><Settings2 size={19}/><span>Ligação ao Live Timing <small>Fonte de cronometragem da prova</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);setView('calendar')}}><CalendarDays size={19}/><span>Calendário <small>Provas da equipa e próximas datas</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);setView('teams')}}><Users size={19}/><span>Gestão de equipas <small>Logótipos, membros e permissões</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);onProfileOpen()}}><UserRound size={19}/><span>Perfil e definições <small>Conta, som, visual e backups</small></span><ArrowRight size={17}/></button>
+        <div className="pm29ToolsGrid pm37GlobalMenu">
+          <button type="button" onClick={()=>{setToolsOpen(false);goToHub('races')}}><Flag size={19}/><span>Provas <small>Calendário de corridas e preparação</small></span><ArrowRight size={17}/></button>
+          <button type="button" onClick={()=>{setToolsOpen(false);setView('calendar')}}><CalendarDays size={19}/><span>Calendário <small>Próximas provas da equipa</small></span><ArrowRight size={17}/></button>
+          <button type="button" onClick={()=>{setToolsOpen(false);setView('teams')}}><Users size={19}/><span>Gestão de equipas <small>Logótipos, pilotos e permissões</small></span><ArrowRight size={17}/></button>
+          <button type="button" onClick={()=>{setToolsOpen(false);onProfileOpen()}}><UserRound size={19}/><span>Perfil e definições <small>Conta, fotografia, som e backups</small></span><ArrowRight size={17}/></button>
         </div>
       </section>
     </div>}
@@ -1187,15 +1192,32 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
       <div className="activeRaceName"><span>PROVA SELECIONADA</span><strong>{activeRace.name}</strong><small>{activeRace.teamName ? `${activeRace.teamName} · ${activeRace.track||'Pista por definir'}` : activeRace.track || 'Pista por definir'}</small></div>
       <div className="activeRaceStage"><label htmlFor="rc25-session">SESSÃO · {sessionKindLabel}</label><select id="rc25-session" value={universal.activeSessionId||''} onChange={event=>{if(event.target.value)selectUniversalSession(event.target.value)}} disabled={!universal.sessions.length}><option value="">Sem sessão definida</option>{universal.sessions.map(session=><option key={session.id} value={session.id}>{session.name}</option>)}</select></div>
       <button type="button" className="activeRaceConfig" onClick={()=>setView('setup')}><Settings2 size={15}/> Configurar</button>
+      <button type="button" className="pm37RaceOptionsLaunch" aria-expanded={raceOptionsOpen} onClick={()=>setRaceOptionsOpen(true)}><Menu size={16}/> Opções da corrida</button>
     </div>}
 
+    {raceOptionsOpen&&createPortal(<div className="pm37RaceOptionsOverlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setRaceOptionsOpen(false)}}>
+      <section id="pm37-race-options-panel" className="pm37RaceOptionsSheet" role="dialog" aria-modal="true" aria-label="Opções da corrida">
+        <header><div><span>PROVA · {activeRace.name}</span><h2>Opções da corrida</h2></div><button type="button" aria-label="Fechar opções da corrida" onClick={()=>setRaceOptionsOpen(false)}><X size={20}/></button></header>
+        <div className="pm37RaceOptionsItems">
+          <button onClick={()=>{setRaceOptionsOpen(false);setView('setup')}}><Settings2 size={18}/><span>Preparação da prova <small>Regulamento, pilotos e sessões</small></span><ArrowRight size={16}/></button>
+          <button onClick={()=>{setRaceOptionsOpen(false);setView('strategy')}}><ClipboardList size={18}/><span>Estratégia <small>Plano de stints e pits</small></span><ArrowRight size={16}/></button>
+          <button onClick={()=>{setRaceOptionsOpen(false);setView('qualifying')}}><FlagTriangleRight size={18}/><span>Qualificação <small>Treinos e sessões</small></span><ArrowRight size={16}/></button>
+          <button onClick={()=>{setRaceOptionsOpen(false);setArchiveOpen(true)}}><Archive size={18}/><span>Histórico <small>Sessões guardadas da prova</small></span><ArrowRight size={16}/></button>
+          <button onClick={()=>{setRaceOptionsOpen(false);openExtras()}}><ShieldAlert size={18}/><span>Penalizações <small>Race Control</small></span><ArrowRight size={16}/></button>
+          <button onClick={()=>{setRaceOptionsOpen(false);setSettingsOpen(true)}}><Radio size={18}/><span>Live Timing <small>Fonte de cronometragem da prova</small></span><ArrowRight size={16}/></button>
+          <button onClick={()=>{setRaceOptionsOpen(false);setMobileDetails(v=>!v)}}><Activity size={18}/><span>{mobileDetails?'Ocultar indicadores técnicos':'Vista técnica'} <small>Indicadores avançados</small></span><ArrowRight size={16}/></button>
+        </div>
+      </section>
+    </div>,document.body)}
     {insideRace&&stintBanner&&hudDriver&&!pits.active&&<div className={`stintWarningRibbon alert-${stintBanner.stage}`} role="alert"><AlertTriangle size={21}/><div><strong>{stintBanner.stage==='limit'?'STINT MÁXIMO ATINGIDO':stintBanner.stage==='one'?'BOX URGENTE':stintBanner.stage==='two'?'BOX IMINENTE':'PREPARAR BOX'}</strong><span>{stintBanner.stage==='limit'?'Confirma a entrada na box.':`~${stintBanner.stage==='four'?4:stintBanner.stage==='two'?2:1} volta(s) até ao limite · ${clock(Math.max(0,limitLeft??0))}`}</span></div><button onClick={()=>setStintBanner(null)} aria-label="Dispensar aviso"><X size={18}/></button></div>}
     {insideRace&&pendingManualPitStartAt!==null&&!showSwap&&<button className="pitConfirmNudge" onClick={()=>setShowSwap(true)}><LockKeyhole size={17}/> Confirmar o piloto que saiu das boxes <ArrowRight size={15}/></button>}
     {insideRace&&waitingPit&&!pitConfirmOpen&&<button className="pitConfirmNudge" onClick={()=>{setPitConfirmDriver(waitingPit.driverConfirmed||strategy.plan[drivers.turns.length-1]?.driver||drivers.names[0]||'');setPitConfirmOpen(true)}}><LockKeyhole size={17}/> Confirmar o piloto que entrou no pit <ArrowRight size={15}/></button>}
     {insideRace && (view==='race'||view==='strategy') && !!hudDriver && <StintHUD driver={hudDriver} result={hudResult} simulated={simulatedTurn} paused={simulatedTurn && !simulation!.running} onManage={openStintFromHud}/>}
 
     <main key={view} className={`workspace workspace--${view}`}>
-      {view === 'races' ? <><TeamHub userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onOpenSettings={()=>{setToolsOpen(false);setView('teams')}} onCalendar={()=>setView('calendar')} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/><RaceLibrary collection={visibleRaces} onCreate={()=>{void makeRace()}} onOpen={openRace} onDelete={id=>{void removeRace(id)}} onCalendar={()=>setView('calendar')} canCreate={canEditTeam} canDelete={canEditTeam} shared={selectedTeam!=='personal'}/></>
+      {view === 'races' ? <><TeamHub userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onOpenSettings={()=>{setToolsOpen(false);setView('teams')}} onCalendar={()=>setView('calendar')} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/>
+        {selectedTeam!=='personal'&&teams.some(team=>team.id===selectedTeam)&&<TeamLineup key={selectedTeam} team={teams.find(team=>team.id===selectedTeam)!} memberships={teamMembers} pilots={teamPilots} logoUrl={teamLogoUrl} userId={userId} onManage={()=>setView('teams')} onOpenProfile={onProfileOpen}/>}
+        <RaceLibrary collection={visibleRaces} onCreate={()=>{void makeRace()}} onOpen={openRace} onDelete={id=>{void removeRace(id)}} onCalendar={()=>setView('calendar')} canCreate={canEditTeam} canDelete={canEditTeam} shared={selectedTeam!=='personal'}/></>
       : view === 'teams' ? <div className="pm36TeamPage"><div className="pm36TeamPageTop"><div><span className="hubKicker"><Users size={15}/> ESPAÇO DA EQUIPA</span><h1>Gestão de equipas<span>.</span></h1><p>Identidade, membros e permissões, num espaço próprio. As provas ficam na área Provas.</p></div><button type="button" className="quietBtn" onClick={()=>setView('races')}><ArrowLeft size={17}/> Voltar às provas</button></div><TeamHub managementOnly userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={value=>selectTeam(value,false)} onCreate={doCreateTeam} onAddMember={doAddMember} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}} /></div>
       : view === 'calendar' ? <RaceCalendar collection={visibleRaces} onOpen={openRace} onCreate={()=>{void makeRace()}}/>
       : view === 'setup' ? <><RaceSetup collection={collection} active={activeRace}
@@ -1541,4 +1563,4 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<AuthShell>{(openProfile,displayName,userId,profileOpen,closeProfile)=><App onProfileOpen={openProfile} onProfileClose={closeProfile} profileOpen={profileOpen} displayName={displayName} userId={userId}/>}</AuthShell>)
+createRoot(document.getElementById('root')!).render(<AuthShell>{(openProfile,displayName,userId,profileOpen,closeProfile,avatarUrl)=><App onProfileOpen={openProfile} onProfileClose={closeProfile} profileOpen={profileOpen} displayName={displayName} userId={userId} profileAvatarUrl={avatarUrl}/>}</AuthShell>)

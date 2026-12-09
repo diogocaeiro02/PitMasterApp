@@ -1,0 +1,142 @@
+/* PITMASTER V0.37 — human team identity, intuitive navigation, private portraits. */
+:root {--pm37-line:#344b5a;--pm37-muted:#a1b7c5;--pm37-surface:#15222e;--pm37-orange:#ff965b}
+.app .workspace--races{min-width:0}
+.app .pm37Lineup{position:relative;isolation:isolate;overflow:hidden;min-width:0;border:1px solid #3b5866;border-radius:20px;background:linear-gradient(112deg,#192b35 0%,#14232d 47%,#112029 100%);box-shadow:inset 0 1px #ffffff0d;display:block;margin:11px 0 22px}
+.app .pm37LineupWatermark{position:absolute;inset:-25% -5% -45% 28%;z-index:-1;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.app .pm37LineupWatermark img{display:block;width:min(70%,490px);height:160%;max-width:100%;object-fit:contain;opacity:.19;filter:saturate(.85) contrast(1.05);transform:rotate(-8deg)}
+.app .pm37LineupContent{position:relative;z-index:1;display:grid;gap:15px;padding:clamp(16px,2.1vw,24px)}
+.app .pm37LineupHeading{display:flex;gap:15px;justify-content:space-between;align-items:center;min-width:0}
+.app .pm37LineupHeading>div{min-width:0}
+.app .pm37Eyebrow{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:850;letter-spacing:.13em;color:#90d0cb}
+.app .pm37LineupHeading h2{color:#f7fbfd;font:900 clamp(22px,3vw,34px)/1.07 var(--r-head,system-ui);letter-spacing:.02em;margin:7px 0 5px;max-width:100%;overflow-wrap:anywhere}
+.app .pm37LineupHeading p{margin:0;color:#a8c0c9;font-size:12px;line-height:1.45}
+.app .pm37LineupManage{display:inline-flex;align-items:center;gap:7px;justify-content:center;white-space:nowrap;min-height:41px;border-radius:10px;border:1px solid #456374;color:#e3eef1;background:#1f303c;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer}
+.app .pm37LineupManage:hover{border-color:#f8ad80}
+.app .pm37LineupPeople{display:flex;flex-wrap:wrap;gap:16px 21px;align-items:flex-start;max-width:100%}
+.app .pm37LineupPerson,.app .pm37LineupMore{display:flex;flex-direction:column;align-items:center;gap:5px;width:86px;min-width:0;border:1px solid transparent;border-radius:13px;background:#1527339c;color:#f1f8fb;padding:8px 4px;cursor:pointer;transition:background .15s,border-color .15s}
+.app .pm37LineupPerson:hover,.app .pm37LineupPerson:focus-visible,.app .pm37LineupMore:hover{background:#263e4d;border-color:#587181}
+.app .pm37LineupPortrait{width:63px;height:63px;max-width:100%;aspect-ratio:1;border:2px solid #7693a2;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,#3b6570,#334257);color:#eafafa;font-size:23px;font-weight:900;flex:none;box-shadow:0 6px 15px #0005}
+.app .pm37LineupPortrait img{width:100%;height:100%;object-fit:cover;display:block!important;max-width:100%!important;max-height:100%!important;border-radius:50%;position:static!important;padding:0!important;filter:none!important;opacity:1!important;mix-blend-mode:normal!important}
+.app .pm37LineupPerson strong{font-size:11px;font-weight:850;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .pm37LineupPerson small,.app .pm37LineupMore small{font-size:10px;color:#b1c6d0;line-height:1.15;max-width:100%;white-space:nowrap}
+.app .pm37LineupMore{min-height:105px;justify-content:center;background:#28404a99;border:1px dashed #5e7783}
+.app .pm37LineupMore>strong{font:900 23px/1 var(--r-head,system-ui)}
+.app .pm37LineupEmpty{font-size:12px;color:#9eb8c2;padding:10px}
+.app .pm37LineupDetail{display:flex;align-items:center;gap:14px;background:#203440;border:1px solid #587888;border-radius:13px;padding:12px;min-width:0}
+.app .pm37LineupDetail>.pm37LineupPortrait{height:48px;width:48px;font-size:19px}
+.app .pm37LineupDetail>div{flex:1;display:grid;gap:3px;min-width:0}
+.app .pm37LineupDetail>div strong{color:#f1f7fc;font-weight:850;font-size:13px;overflow-wrap:anywhere}
+.app .pm37LineupDetail>div span,.app .pm37LineupDetail>div small{display:flex;align-items:center;gap:4px;color:#a9c5d0;font-size:11px}
+.app .pm37LineupDetail>button{flex:none;display:grid;place-items:center;width:34px;height:34px;background:#304453;border:1px solid #526c7c;color:#fff;border-radius:8px;cursor:pointer}
+
+/* Compact team switch, real logo and photo filling their frames without distortion. */
+.app .pm35TeamCompact{padding:10px 14px!important;border-radius:14px!important;max-width:100%!important;overflow:hidden!important}
+.app .pm35TeamSwitch{grid-template-columns:58px minmax(0,1fr) 42px 42px;align-items:center;gap:10px}
+.app .pm35TeamSwitch>.pm35TeamAvatar{width:55px!important;height:55px!important;max-width:55px!important;min-width:55px!important;border-radius:11px!important;display:grid;place-items:center;background:#263743;overflow:hidden;flex-shrink:0}
+.app .pm35TeamSwitch>.pm35TeamAvatar img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;padding:2px!important;filter:none!important;opacity:1!important;position:static!important;mix-blend-mode:normal!important}
+.app .pm35TeamSwitch>div:nth-child(2){min-width:0;max-width:100%}
+.app .pm35TeamSwitch>div:nth-child(2) select{min-width:0;max-width:100%;width:100%}
+.app .pm36LogoPreview>img{object-fit:contain!important;padding:2px!important}
+.app .pm34TeamBackdrop img{width:min(87vw,1050px)!important;height:min(90vh,920px)!important;opacity:.11!important;filter:saturate(.85) contrast(1.03)!important;mix-blend-mode:screen}
+
+/* Personal profile: wide, calm, scannable instead of one tall stack. */
+.authModalBackdrop{padding:20px!important}
+.authProfile{box-sizing:border-box!important;width:min(860px,calc(100vw - 28px))!important;max-width:860px!important;max-height:min(93dvh,960px)!important;padding:clamp(18px,2.8vw,30px)!important;border-radius:19px!important;min-width:0!important}
+.authProfileHeader h2{margin-bottom:15px!important;font-size:clamp(25px,3vw,33px)!important}
+.pm37ProfileIdentity{display:flex;align-items:center;gap:18px;padding:14px 16px;background:#1a2a36;border:1px solid #385366;border-radius:14px;min-width:0;margin-bottom:18px}
+.pm37ProfileIdentityInfo{min-width:0;display:grid;gap:7px;align-content:center}
+.authProfile .pm37Avatar{width:92px!important;height:92px!important;min-width:92px!important;margin:0!important;border-radius:50%!important;font-size:32px!important;overflow:hidden!important}
+.authProfile .pm37Avatar img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;max-width:100%!important;max-height:100%!important;position:static!important;filter:none!important;padding:0!important;opacity:1!important}
+.authProfile .pm37ProfileIdentity .authPilotTag{margin:0!important;display:grid;gap:2px}
+.authProfile .pm37ProfileIdentity .authPilotTag strong{font-size:19px!important}
+.authProfile .pm37ProfileIdentity .authRole{margin:2px 0!important}
+.pm37PhotoActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:3px}
+.pm37PhotoUpload,.pm37PhotoActions>button{position:relative;display:inline-flex;align-items:center;gap:7px;background:#263d4b;border:1px solid #5b7788;border-radius:9px;color:#eff8fc;cursor:pointer;min-height:38px;padding:8px 11px;font-size:11px;font-weight:800;box-sizing:border-box}
+.pm37PhotoUpload>input{position:absolute!important;inset:0!important;opacity:0!important;cursor:pointer;width:100%!important;height:100%!important;padding:0!important;min-height:0!important;z-index:1}
+.pm37PhotoUpload:focus-within{outline:2px solid #ffab7b;outline-offset:3px}
+.pm37PhotoActions>button{background:transparent;color:#ffc6cb;border-color:#73565e}
+.pm37PhotoHint{font-size:10px;line-height:1.4;color:#a4b9c9}
+.pm37ProfileForm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:13px;row-gap:12px}
+.pm37ProfileForm>.authNameFields{grid-column:1/-1}
+.pm37ProfileForm>.authUsernamePreview{grid-column:1/-1;margin:0!important;padding:10px 13px!important}
+.pm37ProfileForm>.authUsernamePreview small{max-width:570px}
+.pm37ProfileForm>label{grid-column:1}
+.pm37ProfileForm>.authSubmit{grid-column:2;min-width:154px;padding:10px 17px}
+.pm37ProfileTwoColumns,.pm37ProfileAccountBottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:16px;align-items:start}
+.pm37ProfileTwoColumns>.authTeams,.pm37ProfileTwoColumns>.authGeneral,.pm37ProfileAccountBottom>.authInvite,.pm37ProfileAccountBottom>.authPassword{box-sizing:border-box;margin:0!important;min-width:0;padding:16px!important;background:#152530;border:1px solid #344d5c;border-radius:13px}
+.pm37ProfileTwoColumns .pm36ProfileTeamLink{padding:0!important;border:0!important}
+.pm37ProfileTwoColumns .pm36ProfileTeamLink>button{max-width:100%;font-size:12px}
+.pm37ProfileTwoColumns>.authGeneral>p{margin-top:5px!important}
+.pm37ProfileAccountBottom .authNameFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pm37ProfileAccountBottom section h3{margin-top:0;font-size:15px}
+.authProfile .authLogout{max-width:300px;margin-left:auto;margin-right:auto}
+.authProfile .authFuture{background:transparent;border:0;padding:7px;margin:12px 0}
+.authProfile input{min-width:0;max-width:100%;box-sizing:border-box}
+.app .pm37AccountButton{padding:0!important;overflow:hidden}
+.app .pm37AccountButton>img{width:100%!important;height:100%!important;object-fit:cover;display:block;border-radius:8px}
+
+/* Global actions and per-race actions no longer compete in the same list. */
+.app .pm37GlobalMenu{display:grid;gap:0}
+.app .pm37RaceOptionsLaunch{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;min-height:37px;padding:7px 12px;border:1px solid #4b6879;background:#21323e;border-radius:9px;color:#e4f0f7;cursor:pointer;font-size:11px;font-weight:850}
+.pm37RaceOptionsOverlay{position:fixed;inset:0;z-index:65000;background:#03070bc9;display:flex;justify-content:flex-end;align-items:stretch;padding:0;backdrop-filter:blur(7px)}
+.pm37RaceOptionsSheet{box-sizing:border-box;width:min(440px,100%);max-height:100dvh;background:#14212b;border-left:1px solid #496273;display:flex;flex-direction:column;overflow:hidden;box-shadow:-14px 0 44px #0008}
+.pm37RaceOptionsSheet>header{display:flex;align-items:center;justify-content:space-between;padding:23px 20px 17px;gap:10px;border-bottom:1px solid #324a59}
+.pm37RaceOptionsSheet>header span{font-size:10px;letter-spacing:.11em;color:#9fbbc8;font-weight:850}
+.pm37RaceOptionsSheet>header h2{margin:6px 0 0;color:#eff9fc;font:900 26px/1.1 var(--r-head,system-ui)}
+.pm37RaceOptionsSheet>header button{width:39px;height:39px;min-width:39px;border:1px solid #4c6676;background:#293b47;color:#f4f8fa;border-radius:9px;display:grid;place-items:center;cursor:pointer}
+.pm37RaceOptionsItems{overflow-y:auto;overscroll-behavior:contain;padding:7px 18px 30px;flex:1}
+.pm37RaceOptionsItems>button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:transparent;color:#e2eef5;border:0;border-bottom:1px solid #344855;padding:15px 7px;min-height:66px;cursor:pointer}
+.pm37RaceOptionsItems>button>span{display:grid;flex:1;gap:5px;min-width:0;font-size:13px;font-weight:850}
+.pm37RaceOptionsItems>button small{font-size:11px;color:#97acb9;font-weight:500;line-height:1.35}
+.pm37RaceOptionsItems>button:hover,.pm37RaceOptionsItems>button:focus-visible{background:#263c49}
+@media (max-width:760px){
+ .app .pm37Lineup{margin:10px 0 15px;border-radius:16px}
+ .app .pm37LineupContent{padding:16px 13px;gap:12px}
+ .app .pm37LineupWatermark{inset:-20% -43% -38% 30%}
+ .app .pm37LineupWatermark img{opacity:.15;width:100%;max-width:550px;height:150%}
+ .app .pm37LineupHeading h2{font-size:23px}
+ .app .pm37LineupManage{font-size:0;min-width:40px;width:40px;padding:0;flex-shrink:0}
+ .app .pm37LineupManage svg{width:19px;height:19px}
+ .app .pm37LineupPeople{gap:7px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:3px;scroll-snap-type:x proximity}
+ .app .pm37LineupPerson,.app .pm37LineupMore{flex:0 0 74px;width:74px;padding:7px 2px;scroll-snap-align:start}
+ .app .pm37LineupPortrait{height:53px;width:53px;font-size:20px}
+ .app .pm37LineupPerson strong{font-size:10px}
+ .app .pm37LineupDetail{gap:9px}
+ .app .pm35TeamSwitch{grid-template-columns:43px minmax(0,1fr) 36px 36px;gap:7px}
+ .app .pm35TeamSwitch>.pm35TeamAvatar{width:43px!important;height:43px!important;min-width:43px!important;max-width:43px!important}
+ .app .pm35TeamSwitch>button{width:36px!important;min-width:36px!important;max-width:36px!important;height:39px!important}
+ .app .pm35TeamMeta{margin-left:0!important}
+ .app .pm34TeamBackdrop img{width:min(115vw,600px)!important;height:74vh!important;opacity:.077!important}
+ .authModalBackdrop{padding:8px!important;align-items:center}
+ .authProfile{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;padding:17px!important;border-radius:14px!important}
+ .authProfileHeader h2{font-size:26px!important}
+ .authProfile .pm37Avatar{width:70px!important;height:70px!important;min-width:70px!important}
+ .pm37ProfileIdentity{padding:12px;gap:11px;align-items:flex-start}
+ .pm37ProfileIdentity .authRole{font-size:10px}
+ .pm37PhotoActions{gap:6px}
+ .pm37PhotoUpload,.pm37PhotoActions>button{min-height:37px;font-size:10px;padding:7px 9px}
+ .pm37ProfileForm{grid-template-columns:1fr}
+ .pm37ProfileForm>label,.pm37ProfileForm>.authSubmit{grid-column:1;width:100%}
+ .pm37ProfileTwoColumns,.pm37ProfileAccountBottom{grid-template-columns:1fr;gap:11px;margin-top:11px}
+ .pm37ProfileTwoColumns>.authTeams,.pm37ProfileTwoColumns>.authGeneral,.pm37ProfileAccountBottom>.authInvite,.pm37ProfileAccountBottom>.authPassword{padding:14px!important}
+ .pm37RaceOptionsOverlay{align-items:flex-end}
+ .pm37RaceOptionsSheet{width:100%;height:min(84dvh,730px);border-left:0;border-top:1px solid #547083;border-radius:18px 18px 0 0}
+ .pm37RaceOptionsItems{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ .app .pm37RaceOptionsLaunch{font-size:10px;padding:6px 8px}
+}
+@media(prefers-reduced-motion:reduce){.app .pm37LineupPerson{transition:none}}
+/* Native, accessible collapsible advanced settings keep the profile short. */
+.pm37ProfileTwoColumns>.authGeneral{padding:0!important;overflow:hidden}
+.pm37ProfileDisclosure{min-width:0}
+.pm37ProfileDisclosure>summary{display:flex;align-items:center;gap:12px;list-style:none;padding:17px;color:#ebf5fa;cursor:pointer;min-height:60px;box-sizing:border-box}
+.pm37ProfileDisclosure>summary::-webkit-details-marker{display:none}
+.pm37ProfileDisclosure>summary>span{display:grid;flex:1;gap:5px;font-weight:850;font-size:14px}
+.pm37ProfileDisclosure>summary small{font-weight:550;color:#a6bbc9;font-size:11px}
+.pm37ProfileDisclosure>summary>svg:last-child{transition:transform .15s}
+.pm37ProfileDisclosure[open]>summary>svg:last-child{transform:rotate(180deg)}
+.pm37ProfileDisclosure>p,.pm37ProfileDisclosure>.pm33GeneralSettings{margin:0 16px 15px!important}
+.pm37ProfileAccountBottom>.pm37AccountDisclosure{box-sizing:border-box;min-width:0;background:#152530;border:1px solid #344d5c;border-radius:13px}
+.pm37AccountDisclosure>section{padding:0 16px 16px!important;margin:0!important;background:transparent!important;border:0!important}
+.pm37AccountDisclosure>section>h3{display:none}
+.pm37ProfileDisclosure:focus-within>summary{outline-color:#ffb27b}
+@media (max-width:760px){.app .pm37RaceOptionsLaunch{display:none!important}}

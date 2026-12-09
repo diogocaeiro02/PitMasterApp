@@ -33,7 +33,7 @@ assert.match(library,/onClick=\{\(\)=>\{setMenuFor\(null\);onDelete\(r.id\)\}\}/
 assert.doesNotMatch(library,/className="hubRaceDelete"/,'No permanent destructive action in race cards')
 assert.match(css,/\.pm36RaceMenu\{/)
 assert.match(css,/\.hubRaceCardShell:has\(\.pm36RaceMenu\)\{z-index:15\}/)
-assert.match(read('./package.json'),/"version": "0.36.0"/)
+assert.match(read('./package.json'),/"version": "0\.(?:3[6-9]|[4-9][0-9])\.\d+"/)
 // Parse entire modified TSX using global TypeScript; this catches JSX/TS syntax errors
 // without pretending to verify the React/Vite bundle, which needs npm dependencies.
 const require=createRequire(import.meta.url)

@@ -1,7 +1,7 @@
 import type {CloudConfig,CloudSession} from './room.ts'
 
 export type Account={id:string;email:string;firstName?:string;lastName?:string}
-export type AccountProfile={id:string;display_name:string;first_name:string|null;last_name:string|null;pilot_username:string|null}
+export type AccountProfile={id:string;display_name:string;first_name:string|null;last_name:string|null;pilot_username:string|null;avatar_path:string|null}
 
 async function call<T>(config:CloudConfig,session:CloudSession,path:string,init:RequestInit={}):Promise<T>{
   const response=await fetch(config.url+path,{...init,headers:{apikey:config.key,Authorization:`Bearer ${session.accessToken}`,
@@ -19,7 +19,7 @@ export async function fetchAccount(config:CloudConfig,session:CloudSession):Prom
   return {id:result.id,email:result.email,firstName:typeof result.user_metadata?.first_name==='string'?result.user_metadata.first_name:undefined,lastName:typeof result.user_metadata?.last_name==='string'?result.user_metadata.last_name:undefined}
 }
 export async function fetchProfile(config:CloudConfig,session:CloudSession,id:string):Promise<AccountProfile|null>{
-  const result=await call<AccountProfile[]>(config,session,`/rest/v1/pitmaster_profiles?id=eq.${encodeURIComponent(id)}&select=id,display_name,first_name,last_name,pilot_username&limit=1`)
+  const result=await call<AccountProfile[]>(config,session,`/rest/v1/pitmaster_profiles?id=eq.${encodeURIComponent(id)}&select=id,display_name,first_name,last_name,pilot_username,avatar_path&limit=1`)
   return result[0]??null
 }
 export async function saveProfile(config:CloudConfig,session:CloudSession,id:string,displayName:string):Promise<AccountProfile>{

@@ -5,7 +5,7 @@ export type TeamRole='owner'|'manager'|'pilot'|'viewer'
 export type Team={id:string;name:string;created_by:string;created_at:string;logo_path:string|null}
 export type TeamMembership={team_id:string;user_id:string;role:TeamRole}
 export type TeamRace={id:string;team_id:string;created_by:string;meta:RaceProfile;snapshot:Record<string,unknown>;version:number;updated_at:string}
-export type TeamPilot={id:string;display_name:string;pilot_username:string|null}
+export type TeamPilot={id:string;display_name:string;pilot_username:string|null;avatar_path:string|null}
 export const TEAM_SELECTED_PREFIX='pm32:team:'
 
 const env=(import.meta as ImportMeta&{env?:Record<string,string|undefined>}).env??{}
@@ -28,7 +28,7 @@ export async function listTeams():Promise<{teams:Team[];memberships:TeamMembersh
  const [teams,memberships,pilots]=await Promise.all([
   call<Team[]>('/rest/v1/pitmaster_teams?select=id,name,created_by,created_at,logo_path&order=created_at.asc&limit=100'),
   call<TeamMembership[]>('/rest/v1/pitmaster_team_members?select=team_id,user_id,role&limit=1000'),
-  call<TeamPilot[]>('/rest/v1/pitmaster_profiles?select=id,display_name,pilot_username&limit=1000')
+  call<TeamPilot[]>('/rest/v1/pitmaster_profiles?select=id,display_name,pilot_username,avatar_path&limit=1000')
  ])
  return {teams,memberships,pilots}
 }

@@ -1,9 +1,10 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from 'react'
-import {ArrowRight,CheckCircle2,Cloud,Flag,KeyRound,LockKeyhole,LogIn,LogOut,Mail,ShieldCheck,UserPlus,UserRound,Settings2,X} from 'lucide-react'
+import {ArrowRight,CheckCircle2,Cloud,Flag,KeyRound,LockKeyhole,LogIn,LogOut,Mail,ShieldCheck,UserPlus,UserRound,Settings2,X,Camera,Trash2,ChevronDown} from 'lucide-react'
 import {authFromRedirect,cloudConfig,refreshCloudSession,sendLoginLink,signInWithPassword,storeCloudSession,verifyEmailCode,
   type CloudSession} from './room.ts'
 import {changeAccountPassword,fetchAccount,fetchIsAdmin,fetchProfile,inviteUserEmail,saveProfile,savePilotProfile,type Account,type AccountProfile} from './account.ts'
 import {pilotUsername} from './pilotUsername.ts'
+import {uploadPilotAvatar,removePilotAvatar,signedPilotAvatarUrl,pilotAvatarPath} from './avatar.ts'
 import {activateWorkspace,deactivateWorkspace} from './workspaceScope.ts'
 import {exportAllArchivedSessions,restoreArchivedSessions,setArchiveAccount} from '../sessionArchive.ts'
 
@@ -11,7 +12,7 @@ const env=(import.meta as ImportMeta&{env?:Record<string,string|undefined>}).env
 const config=cloudConfig(env)
 
 type AuthState={user:Account;profile:AccountProfile;session:CloudSession;isAdmin:boolean}
-export function AuthShell({children}: {children:(openProfile:()=>void,displayName:string,userId:string,profileOpen:boolean,closeProfile:()=>void)=>ReactNode}){
+export function AuthShell({children}: {children:(openProfile:()=>void,displayName:string,userId:string,profileOpen:boolean,closeProfile:()=>void,avatarUrl:string|null)=>ReactNode}){
   const [status,setStatus]=useState<'loading'|'guest'|'ready'|'config'>('loading')
   const [identity,setIdentity]=useState<AuthState|null>(null)
   const [mode,setMode]=useState<'login'|'magic'>('login')
@@ -27,6 +28,9 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
   const [inviteFirstName,setInviteFirstName]=useState('')
   const [inviteLastName,setInviteLastName]=useState('')
   const [newPassword,setNewPassword]=useState('')
+  const [avatarUrl,setAvatarUrl]=useState<string|null>(null)
+  const [avatarBusy,setAvatarBusy]=useState(false)
+  const [avatarRevision,setAvatarRevision]=useState(0)
   const [inviteMessage,setInviteMessage]=useState('')
   const [passwordMessage,setPasswordMessage]=useState('')
 
@@ -72,6 +76,39 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
     void boot()
     return ()=>{cancelled=true}
   },[])
+  useEffect(()=>{
+    let mounted=true
+    const path=identity?.profile.avatar_path||null
+    setAvatarUrl(null)
+    if(path)void signedPilotAvatarUrl(path).then(url=>{if(mounted)setAvatarUrl(url)}).catch(()=>{})
+    const timer=window.setInterval(()=>{if(path)void signedPilotAvatarUrl(path).then(url=>{if(mounted)setAvatarUrl(url)}).catch(()=>{})},25*60*1000)
+    return ()=>{mounted=false;window.clearInterval(timer)}
+  },[identity?.user.id,identity?.profile.avatar_path,avatarRevision])
+  async function changeAvatar(file:File){
+    if(!identity)return
+    setAvatarBusy(true);setMessage('')
+    try{
+      await uploadPilotAvatar(identity.user.id,file)
+      setIdentity(old=>old?{...old,profile:{...old.profile,avatar_path:pilotAvatarPath(old.user.id)}}:old)
+      setAvatarRevision(v=>v+1)
+      window.dispatchEvent(new Event('pitmaster:avatar-changed'))
+      setMessage('Fotografia de perfil atualizada.')
+    }catch(error){setMessage(error instanceof Error?error.message:'Erro ao guardar fotografia.')}
+    finally{setAvatarBusy(false)}
+  }
+  async function clearAvatar(){
+    if(!identity)return
+    setAvatarBusy(true);setMessage('')
+    try{
+      await removePilotAvatar(identity.user.id)
+      setIdentity(old=>old?{...old,profile:{...old.profile,avatar_path:null}}:old)
+      setAvatarUrl(null)
+      setAvatarRevision(v=>v+1)
+      window.dispatchEvent(new Event('pitmaster:avatar-changed'))
+      setMessage('Fotografia removida.')
+    }catch(error){setMessage(error instanceof Error?error.message:'Erro ao remover fotografia.')}
+    finally{setAvatarBusy(false)}
+  }
   async function submit(event:FormEvent){
     event.preventDefault()
     if(!config)return
@@ -161,14 +198,23 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
     </div>
   </main>
   return <>
-    {children(()=>{setProfileOpen(true);setMessage('');setInviteMessage('')},identity.profile.pilot_username||identity.profile.display_name,identity.user.id,profileOpen,()=>setProfileOpen(false))}
+    {children(()=>{setProfileOpen(true);setMessage('');setInviteMessage('')},identity.profile.pilot_username||identity.profile.display_name,identity.user.id,profileOpen,()=>setProfileOpen(false),avatarUrl)}
     {profileOpen&&<div className="authModalBackdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false)}}>
       <section className="authProfile" role="dialog" aria-modal="true" aria-label="O meu perfil">
         <div className="authProfileHeader"><div><span className="authEyebrow"><UserRound size={15}/> A MINHA CONTA</span><h2>Perfil de utilizador</h2></div><button className="authClose" onClick={()=>setProfileOpen(false)} aria-label="Fechar perfil"><X size={21}/></button></div>
-        <div className="authAvatar">{(identity.profile.first_name||identity.profile.display_name).slice(0,1).toUpperCase()}</div>
-        <p className="authPilotTag"><strong>{identity.profile.pilot_username||'USERNAME POR DEFINIR'}</strong><span>Identificador de piloto</span></p>
-        <div className="authRole"><ShieldCheck size={16}/> {identity.isAdmin?'Administrador da Pitmaster':'Utilizador convidado'}</div>
-        <form className="authForm" onSubmit={updateName}>
+        <div className="pm37ProfileIdentity">
+          <div className="authAvatar pm37Avatar">{avatarUrl?<img src={avatarUrl} alt="A tua fotografia de perfil"/>:(identity.profile.first_name||identity.profile.display_name).slice(0,1).toUpperCase()}</div>
+          <div className="pm37ProfileIdentityInfo">
+            <p className="authPilotTag"><strong>{identity.profile.pilot_username||'USERNAME POR DEFINIR'}</strong><span>Identificador de piloto</span></p>
+            <div className="authRole"><ShieldCheck size={16}/> {identity.isAdmin?'Administrador da Pitmaster':'Utilizador convidado'}</div>
+            <div className="pm37PhotoActions">
+              <label className="pm37PhotoUpload"><Camera size={16}/> {avatarBusy?'A guardar fotografia…':avatarUrl?'Trocar fotografia':'Adicionar fotografia'}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" disabled={avatarBusy} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void changeAvatar(file)}}/></label>
+              {identity.profile.avatar_path&&<button type="button" disabled={avatarBusy} onClick={()=>void clearAvatar()}><Trash2 size={15}/> Remover</button>}
+            </div>
+            <small className="pm37PhotoHint">Visível aos membros das tuas equipas. JPG, PNG ou HEIC · até 8 MB.</small>
+          </div>
+        </div>
+        <form className="authForm pm37ProfileForm" onSubmit={updateName}>
           <div className="authNameFields">
             <label>First Name · Nome<input value={firstName} onChange={event=>setFirstName(event.target.value)} minLength={1} maxLength={40} autoComplete="given-name" placeholder="Ex.: Diogo" required/></label>
             <label>Surname · Apelido<input value={lastName} onChange={event=>setLastName(event.target.value)} minLength={1} maxLength={60} autoComplete="family-name" placeholder="Ex.: Caeiro" required/></label>
@@ -177,15 +223,16 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
           <label>Email<input value={identity.user.email} readOnly/></label>
           <button className="authSubmit" type="submit" disabled={busy}><CheckCircle2 size={17}/> {busy?'A guardar…':'Guardar perfil'}</button>
         </form>
-        <section className="authTeams" aria-label="Gestão de equipas">
+        <div className="pm37ProfileTwoColumns"><section className="authTeams" aria-label="Gestão de equipas">
           <div id="pitmaster-profile-teams-entry" />
         </section>
         <section className="authGeneral" aria-label="Definições gerais da aplicação">
-          <h3><Settings2 size={19}/> Definições da aplicação</h3>
-          <p>Som, aspeto e cópias de segurança deste dispositivo. A configuração da prova e do Live Timing permanece em cada corrida.</p>
-          <div id="pitmaster-profile-settings" />
-        </section>
-        {identity.isAdmin&&<section className="authInvite" aria-label="Administração de convites">
+          <details className="pm37ProfileDisclosure"><summary><Settings2 size={19}/><span>Definições da aplicação<small>Som, aspeto e backups</small></span><ChevronDown size={18}/></summary>
+            <p>Preferências deste dispositivo. A configuração da prova e do Live Timing permanece dentro de cada corrida.</p>
+            <div id="pitmaster-profile-settings" />
+          </details>
+        </section></div>
+        <div className="pm37ProfileAccountBottom">{identity.isAdmin&&<details className="pm37ProfileDisclosure pm37AccountDisclosure"><summary><UserPlus size={19}/><span>Convidar piloto<small>Acesso exclusivo por convite</small></span><ChevronDown size={18}/></summary><section className="authInvite" aria-label="Administração de convites">
           <h3><UserPlus size={19}/> Convidar utilizador</h3>
           <p>Envia um convite pessoal para permitir o acesso à Pitmaster. Apenas o administrador pode criar novas contas.</p>
           <form onSubmit={sendInvitation} className="authForm">
@@ -198,8 +245,8 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
             <button type="submit" className="authSubmit" disabled={busy||!inviteEmail.trim()||!pilotUsername(inviteFirstName,inviteLastName)}><Mail size={17}/> {busy?'A enviar…':'Enviar convite'}</button>
           </form>
           {inviteMessage&&<p role="status" className="authMessage">{inviteMessage}</p>}
-        </section>}
-        <section className="authPassword" aria-label="Segurança da conta">
+        </section></details>}
+        <details className="pm37ProfileDisclosure pm37AccountDisclosure"><summary><KeyRound size={19}/><span>Segurança da conta<small>Alterar palavra-passe</small></span><ChevronDown size={18}/></summary><section className="authPassword" aria-label="Segurança da conta">
           <h3><KeyRound size={19}/> Palavra-passe</h3>
           <p>Define ou altera a tua palavra-passe. Se acabaste de aceitar um convite, faz este passo antes de sair.</p>
           <form onSubmit={changePassword} className="authForm">
@@ -207,8 +254,8 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
             <button type="submit" className="authSecondarySubmit" disabled={busy||newPassword.length<10}>Guardar palavra-passe</button>
           </form>
           {passwordMessage&&<p role="status" className="authMessage">{passwordMessage}</p>}
-        </section>
-        <div className="authFuture"><Cloud size={18}/><span>As provas partilhadas utilizam salas privadas. Os perfis individuais dos pilotos e as estatísticas de cada um serão adicionados numa fase futura.</span></div>
+        </section></details>
+        </div><div className="authFuture"><Cloud size={18}/><span>As provas partilhadas utilizam salas privadas. Os perfis individuais dos pilotos e as estatísticas de cada um serão adicionados numa fase futura.</span></div>
         {message&&<p className="authMessage" role="status">{message}</p>}
         <button className="authLogout" type="button" onClick={logOut}><LogOut size={18}/> Terminar sessão</button>
       </section>
