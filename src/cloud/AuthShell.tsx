@@ -177,6 +177,9 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
           <label>Email<input value={identity.user.email} readOnly/></label>
           <button className="authSubmit" type="submit" disabled={busy}><CheckCircle2 size={17}/> {busy?'A guardar…':'Guardar perfil'}</button>
         </form>
+        <section className="authTeams" aria-label="Gestão de equipas">
+          <div id="pitmaster-profile-teams-entry" />
+        </section>
         <section className="authGeneral" aria-label="Definições gerais da aplicação">
           <h3><Settings2 size={19}/> Definições da aplicação</h3>
           <p>Som, aspeto e cópias de segurança deste dispositivo. A configuração da prova e do Live Timing permanece em cada corrida.</p>

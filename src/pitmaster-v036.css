@@ -1,0 +1,118 @@
+/* PITMASTER V0.36 — focused team management, stable selector, safe race actions.
+   No team branding watermark on profiles or management forms. */
+:root {--pm36-line:#304552;--pm36-muted:#a6bbc9;--pm36-page:#111d28;--pm36-orange:#ffa36b}
+
+/* The V0.35 selector grew into an empty block because every direct div had flex:1.
+   Fix the logo slot and give the actual select the remaining width. */
+.app .pm35TeamCompact{padding:9px 13px!important;border-radius:12px!important;background:#121e28!important}
+.app .pm35TeamSwitch{display:grid!important;grid-template-columns:42px minmax(0,1fr) 40px 40px;align-items:center;gap:10px}
+.app .pm35TeamSwitch>.pm35TeamAvatar{width:42px!important;max-width:42px!important;min-width:42px!important;height:42px!important;flex:0 0 42px!important;overflow:hidden!important;background:#1a2934}
+.app .pm35TeamSwitch>.pm35TeamAvatar img{width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;display:block;padding:4px}
+.app .pm35TeamSwitch>div:nth-child(2){min-width:0!important;width:100%;flex:1 1 auto}
+.app .pm35TeamSwitch>div:nth-child(2) label{display:block;max-width:100%}
+.app .pm35TeamSwitch>div:nth-child(2) select{box-sizing:border-box!important;max-width:100%!important;width:100%!important;min-width:0!important;text-overflow:ellipsis}
+.app .pm35TeamSwitch>button{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;flex:none!important}
+.app .pm35TeamMeta{margin:5px 0 0 52px!important;min-width:0;gap:8px;line-height:1.35;flex-wrap:wrap}
+.app .pm35TeamMeta button{padding:3px 4px;white-space:nowrap;min-height:30px}
+
+/* Separate teams area: a real page, not another settings section. */
+.app .workspace--teams{width:100%;max-width:1516px;padding:24px clamp(16px,3vw,48px) 55px!important}
+.app .pm36TeamPage{display:grid;gap:22px;max-width:1050px;margin:0 auto;width:100%;min-width:0;position:relative;z-index:1}
+.app .pm36TeamPageTop{display:flex;justify-content:space-between;align-items:flex-end;gap:15px;min-width:0}
+.app .pm36TeamPageTop>div{min-width:0}
+.app .pm36TeamPageTop .hubKicker{display:flex;align-items:center;gap:7px}
+.app .pm36TeamPageTop h1{font:900 clamp(34px,4.7vw,60px)/1.02 var(--r-head);margin:7px 0 8px;letter-spacing:-.02em;color:#eff4f7}
+.app .pm36TeamPageTop h1 span{color:var(--pm36-orange)}
+.app .pm36TeamPageTop p{margin:0;color:var(--pm36-muted);font-size:13px;line-height:1.5}
+.app .pm36TeamPageTop button{white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.app .pm36TeamManager{min-width:0;max-width:100%;display:grid;gap:15px}
+.app .pm36TeamManager :is(input,select,button){box-sizing:border-box;min-width:0;font:inherit}
+.app .pm36TeamManagerIntro{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 1px 5px}
+.app .pm36TeamManagerIntro h2{color:#f3f7fa;font-size:17px;font-weight:850;margin:0 0 5px}
+.app .pm36TeamManagerIntro p{font-size:12px;color:#a6bbc9;max-width:650px;line-height:1.5;margin:0}
+.app .pm36IconAction{display:inline-flex;gap:8px;align-items:center;justify-content:center;flex-shrink:0;border:1px solid #3c5260;background:#1b2b37;color:#d9e7ef;padding:10px 12px;border-radius:10px;min-height:40px;cursor:pointer;font-size:12px!important;font-weight:750!important}
+.app .pm36TeamSelection{display:grid;gap:8px;background:#121f2b;border:1px solid var(--pm36-line);border-radius:14px;padding:15px}
+.app .pm36TeamSelection label,.app .pm36TeamManager form label{display:grid;gap:8px;font-size:11px;font-weight:750;color:#c5d5df;min-width:0}
+.app .pm36TeamSelection select,.app .pm36TeamManager input,.app .pm36TeamManager select{width:100%;max-width:100%;min-height:45px;padding:10px 12px;border:1px solid #405667;background:#192936;color:#f6fafc;border-radius:10px;font-size:14px}
+.app .pm36TeamSelection select{font-weight:750}
+.app .pm36TeamSection{min-width:0;background:#121e29;border:1px solid var(--pm36-line);border-radius:16px;padding:clamp(15px,2.1vw,22px);display:grid;gap:17px;overflow:hidden}
+.app .pm36SectionHeading{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;min-width:0}
+.app .pm36SectionHeading>div{min-width:0}
+.app .pm36SectionHeading span{display:block;color:#86c9d5;font-size:10px;font-weight:900;letter-spacing:.13em;margin-bottom:7px}
+.app .pm36SectionHeading h3{margin:0;font-size:19px;font-weight:850;color:#f3f6fa;line-height:1.15}
+.app .pm36SectionHeading small{color:#9bb2c1;font-size:11px;line-height:1.4;text-align:right}
+.app .pm36BrandRow{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:18px;min-width:0}
+.app .pm36LogoPreview{width:86px;height:86px;border:1px solid #49606d;border-radius:14px;background:#1a2a36;display:grid;place-items:center;overflow:hidden;flex-shrink:0;box-sizing:border-box}
+.app .pm36LogoPreview>img{display:block!important;box-sizing:border-box!important;width:100%!important;height:100%!important;max-width:86px!important;max-height:86px!important;object-fit:contain!important;padding:8px!important;position:static!important;filter:none!important;opacity:1!important;mix-blend-mode:normal!important}
+.app .pm36BrandCopy{min-width:0;display:grid;gap:9px;overflow-wrap:anywhere}
+.app .pm36BrandCopy>strong{font-family:var(--r-head);font-weight:850;font-size:clamp(22px,2vw,27px);line-height:1.1;color:#f4f8fa}
+.app .pm36BrandCopy>p{margin:0;color:var(--pm36-muted);line-height:1.5;font-size:12px;max-width:460px}
+.app .pm36BrandActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.app .pm36LogoButton,.app .pm36RemoveLogo{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 13px;border:1px solid #456173;border-radius:9px;color:#e5f1f8;background:#223646;cursor:pointer;font-size:12px;font-weight:750;overflow:hidden}
+.app .pm36LogoButton input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer;z-index:1}
+.app .pm36LogoButton:focus-within{outline:2px solid #ffbc87;outline-offset:3px}
+.app .pm36RemoveLogo{background:transparent;color:#f0b4b8;border-color:#78575b}
+.app .pm36Members{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.app .pm36Members li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:48px;box-sizing:border-box;background:#192936;border:1px solid #2e4657;border-radius:10px;padding:9px 12px}
+.app .pm36MemberIcon{height:27px;width:27px;display:grid;place-items:center;color:#a4d5e0;background:#27404d;border-radius:7px}
+.app .pm36Members strong{font-size:13px;font-weight:850;color:#eff5fa;flex:1;min-width:0;overflow-wrap:anywhere}
+.app .pm36Members small{font-size:11px;color:#a4c4d2;white-space:nowrap}
+.app .pm36AddMember{display:grid;gap:12px;border-top:1px solid #334956;padding-top:17px;min-width:0}
+.app .pm36AddMember>div:first-child>strong{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#edf6fb}
+.app .pm36AddMember>div:first-child>p{margin:6px 0 0;font-size:12px;color:#a7bac8;line-height:1.5}
+.app .pm36AddFields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:9px;align-items:end;min-width:0}
+.app .pm36AddFields>button,.app .pm36CreateTeam form>button{min-height:45px;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:9px 16px;white-space:nowrap;border:1px solid #e8a47a;background:var(--pm36-orange);color:#18202a;border-radius:10px;cursor:pointer;font-size:12px;font-weight:900}
+.app .pm36TeamManager button:disabled,.app .pm36TeamManager label:has(input:disabled){opacity:.55;cursor:not-allowed}
+.app .pm36CreateTeam{margin-top:5px}
+.app .pm36CreateTeam form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.app .pm36ProfileTeamLink{display:grid;gap:10px;padding:14px 0;border-bottom:1px solid #314451}
+.app .pm36ProfileTeamLink>div{display:grid;gap:5px;min-width:0}
+.app .pm36ProfileTeamLink strong{display:flex;align-items:center;gap:7px;font-size:14px;color:#edf5f8}
+.app .pm36ProfileTeamLink small{display:block;color:#a6bac6;font-size:12px;line-height:1.45}
+.app .pm36ProfileTeamLink>button{max-width:max-content;display:inline-flex;gap:9px;align-items:center;justify-content:center;padding:11px 15px;min-height:44px;border-radius:10px}
+
+/* Race actions: predictable ellipsis instead of permanent destructive CTA. */
+.app .hubRaceCardShell{position:relative;overflow:visible!important;border-radius:15px;isolation:isolate}
+.app .hubRaceCardShell:focus-within{z-index:10}
+.app .hubRaceCardShell:has(.pm36RaceMenu){z-index:15}
+.app .hubRaceCardShell>.hubRaceCard{box-sizing:border-box;width:100%;height:100%;border-radius:15px!important;padding:19px 19px 17px!important;min-height:199px!important}
+.app .hubRaceCardTop{padding-right:40px;margin-bottom:21px}
+.app .hubRaceCardShell .hubRaceEnter{display:inline-flex;align-items:center;gap:7px;margin-top:auto;padding-top:10px}
+.app .pm36RaceActions{position:absolute;z-index:20;right:11px;top:10px}
+.app .pm36RaceMenuTrigger{border:1px solid transparent!important;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;background:#233340!important;color:#d6e5ed!important;border-radius:9px!important;cursor:pointer}
+.app .pm36RaceMenuTrigger:hover,.app .pm36RaceMenuTrigger[aria-expanded=true]{border-color:#688295!important;background:#2c4453!important;color:#fff!important}
+.app .pm36RaceMenu{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:190px;padding:5px;background:#1a2b38;border:1px solid #506576;border-radius:12px;box-shadow:0 16px 32px #000b;display:grid;gap:3px;max-width:calc(100vw - 42px)}
+.app .pm36RaceMenu>button{display:flex;align-items:center;gap:10px;text-align:left;white-space:nowrap;background:transparent;border:0;border-radius:8px;min-height:41px;padding:10px 11px;color:#e8f2f8;font-size:12px;font-weight:750;cursor:pointer}
+.app .pm36RaceMenu>button:hover,.app .pm36RaceMenu>button:focus-visible{background:#324756}
+.app .pm36RaceMenu>button.pm36Danger{border-top:1px solid #40505e;border-radius:0 0 8px 8px;color:#ffaab3}
+.app .pm36RaceMenu>button.pm36Danger:hover{background:#4b2835}
+.app .hubRaceCardShell:hover{transform:none!important}
+
+@media(max-width:760px){
+ .app .pm35TeamSwitch{grid-template-columns:36px minmax(0,1fr) 39px 39px;gap:7px}
+ .app .pm35TeamSwitch>.pm35TeamAvatar{width:36px!important;max-width:36px!important;min-width:36px!important;height:36px!important;flex:0 0 36px!important}
+ .app .pm35TeamSwitch>button{width:39px!important;height:39px!important;max-width:39px!important;min-width:39px!important}
+ .app .pm35TeamMeta{margin-left:43px!important}
+ .app .pm36TeamPageTop{align-items:flex-start;flex-direction:column}
+ .app .pm36TeamPageTop>button{min-height:40px}
+ .app .workspace--teams{padding:17px 12px 120px!important}
+ .app .pm36TeamPage{gap:16px}
+ .app .pm36TeamManager{gap:12px}
+ .app .pm36TeamSection{padding:15px}
+ .app .pm36TeamSection .pm36SectionHeading{align-items:flex-start;flex-wrap:wrap}
+ .app .pm36TeamManagerIntro{align-items:flex-start}
+ .app .pm36IconAction{min-width:41px!important;width:41px!important;padding:0!important}
+ .app .pm36IconAction>span{display:none}
+ .app .pm36BrandRow{grid-template-columns:68px minmax(0,1fr);gap:12px;align-items:start}
+ .app .pm36LogoPreview{width:68px;height:68px}
+ .app .pm36LogoPreview>img{max-width:68px!important;max-height:68px!important}
+ .app .pm36BrandActions{grid-column:span 2}
+ .app .pm36AddFields{grid-template-columns:minmax(0,1fr)}
+ .app .pm36AddFields>button{width:100%}
+ .app .pm36CreateTeam form{grid-template-columns:minmax(0,1fr)}
+ .app .pm36CreateTeam form button{width:100%}
+ .app .pm36TeamManager input,.app .pm36TeamManager select{font-size:16px!important}
+ .app .hubRaceCardShell>.hubRaceCard{min-height:184px!important;padding:17px!important}
+}
+@media (max-width:380px){.app .pm35TeamMeta{margin-left:0!important}.app .pm36BrandRow{grid-template-columns:1fr}.app .pm36LogoPreview{width:72px;height:72px}}
+@media(prefers-reduced-motion:reduce){.app .pm36RaceMenuTrigger,.app .hubRaceCardShell{transition:none!important}}

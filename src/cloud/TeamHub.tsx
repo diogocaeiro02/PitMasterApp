@@ -31,32 +31,43 @@ export function TeamHub({userId,teams,memberships,pilots,selected,busy,error,log
      <button type="button" onClick={onOpenSettings}><Settings2 size={14}/> Gerir equipa <ChevronRight size={13}/></button></div>
    {error&&<p className="pmTeamError" role="alert">{error}</p>}
  </section>
- return <section className="pm35TeamManager" aria-label="Gestão de equipas">
-   <h3>Gestão de equipas</h3>
-   <p className="pmTeamInfo">As alterações ao logo e aos membros são partilhadas. As provas privadas não são alteradas.</p>
-   <label className="pm35TeamTitle" htmlFor="pm-team-manage">Equipa a gerir</label>
-   <select id="pm-team-manage" className="formInput" value={selected} onChange={e=>onSelect(e.target.value)}>
-     <option value="personal">Provas privadas</option>{teams.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
-   </select>
-   <div className="pmTeamFirst">
-     <form onSubmit={create}><input required minLength={3} maxLength={80} aria-label="Nome da nova equipa" value={name} onChange={e=>setName(e.target.value)} placeholder="Nome de uma nova equipa"/>
-      <button disabled={busy} type="submit"><Plus size={16}/> Criar equipa</button></form>
+ return <section className="pm36TeamManager" aria-label="Gestão de equipas">
+   <div className="pm36TeamManagerIntro">
+     <div><h2>As tuas equipas</h2><p>Seleciona uma equipa para gerir a identidade e os acessos. Só os responsáveis e gestores podem alterar membros e logótipos.</p></div>
+     <button type="button" className="pm36IconAction" title="Atualizar equipas" onClick={onRefresh} disabled={busy}><RefreshCw size={17}/><span>Atualizar</span></button>
+   </div>
+   <div className="pm36TeamSelection">
+     <label htmlFor="pm-team-manage">Equipa a gerir</label>
+     <select id="pm-team-manage" value={selected} onChange={event=>onSelect(event.target.value)}>
+       <option value="personal">Selecionar equipa…</option>
+       {teams.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
+     </select>
    </div>
    {selectedTeam&&<>
-     <section className="pm34TeamBrand" aria-label="Identidade visual da equipa">
-       <div className="pm34TeamAvatar">{logoUrl?<img src={logoUrl} alt={`Logo da equipa ${selectedTeam.name}`}/>:<Users size={24}/>}</div>
-       <div className="pm34TeamBrandInfo"><strong>{selectedTeam.name}</strong><span>Identidade partilhada com os membros</span></div>
-       {canManage&&<div className="pm34TeamBrandActions"><label className="pm34TeamLogoUpload"><ImagePlus size={16}/> {logoUrl?'Trocar logo':'Adicionar logo'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event=>{const file=event.target.files?.[0];if(file)void onUploadLogo(file);event.currentTarget.value=''}}/></label>{logoUrl&&<button type="button" className="pm34TeamLogoRemove" disabled={busy} onClick={()=>{if(window.confirm('Remover o logo da equipa para todos os membros?'))void onRemoveLogo()}}><Trash2 size={16}/> Remover</button>}</div>}
+     <section className="pm36TeamSection pm36Identity" aria-label="Identidade da equipa">
+       <div className="pm36SectionHeading"><div><span>IDENTIDADE</span><h3>Imagem da equipa</h3></div><small>Visível apenas aos membros autorizados</small></div>
+       <div className="pm36BrandRow">
+         <div className="pm36LogoPreview" aria-label={logoUrl?`Logo da equipa ${selectedTeam.name}`:'Equipa sem logótipo'}>
+           {logoUrl?<img src={logoUrl} alt={`Logo da equipa ${selectedTeam.name}`}/>:<Users size={27}/>}
+         </div>
+         <div className="pm36BrandCopy"><strong>{selectedTeam.name}</strong><p>O logótipo identifica esta equipa na Pitmaster e pode aparecer discretamente no cockpit.</p>
+           {canManage&&<div className="pm36BrandActions">
+             <label className="pm36LogoButton"><ImagePlus size={16}/>{logoUrl?'Trocar logótipo':'Adicionar logótipo'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event=>{const file=event.target.files?.[0];if(file)void onUploadLogo(file);event.currentTarget.value=''}}/></label>
+             {logoUrl&&<button type="button" className="pm36RemoveLogo" disabled={busy} onClick={()=>{if(window.confirm('Remover o logótipo da equipa para todos os membros?'))void onRemoveLogo()}}><Trash2 size={16}/> Remover</button>}
+           </div>}
+         </div>
+       </div>
      </section>
-     <div className="pmTeamMembers"><strong><Users size={17}/> Membros ({currentMembers.length})</strong><ul>{currentMembers.map(m=><li key={m.user_id}><span>{pilots.find(p=>p.id===m.user_id)?.pilot_username||pilots.find(p=>p.id===m.user_id)?.display_name||'Membro'}</span><small>{m.role==='owner'?'Responsável':m.role==='manager'?'Gestor':m.role==='pilot'?'Piloto':'Leitor'}</small></li>)}</ul>
-       {canManage&&<form onSubmit={add} className="pmTeamAddMember"><strong><UserPlus size={16}/> Adicionar conta existente</strong>
-        <input type="email" required placeholder="email@exemplo.pt" value={email} onChange={e=>setEmail(e.target.value)}/>
-        <select aria-label="Permissão do membro" value={role} onChange={e=>setRole(e.target.value as TeamRole)}><option value="pilot">Piloto (consulta)</option><option value="manager">Gestor (pode editar)</option><option value="viewer">Leitor</option></select>
-        <button disabled={busy} type="submit"><ShieldCheck size={16}/> Adicionar à equipa</button>
-        <small>É necessário aceitar primeiro um convite de conta Pitmaster. Adicionar à equipa não cria contas.</small>
-       </form>}
-     </div>
+     <section className="pm36TeamSection" aria-label="Membros da equipa">
+       <div className="pm36SectionHeading"><div><span>ACESSOS</span><h3>Membros da equipa</h3></div><small>{currentMembers.length} membro(s)</small></div>
+       <ul className="pm36Members">{currentMembers.map(member=><li key={member.user_id}><span className="pm36MemberIcon"><Users size={16}/></span><strong>{pilots.find(p=>p.id===member.user_id)?.pilot_username||pilots.find(p=>p.id===member.user_id)?.display_name||'Membro'}</strong><small>{member.role==='owner'?'Responsável':member.role==='manager'?'Gestor':member.role==='pilot'?'Piloto · consulta':'Leitor'}</small></li>)}</ul>
+       {canManage&&<form onSubmit={add} className="pm36AddMember"><div><strong><UserPlus size={17}/> Adicionar utilizador</strong><p>O utilizador precisa de ter aceite primeiro um convite de acesso à Pitmaster.</p></div><div className="pm36AddFields"><label>Email<input type="email" required placeholder="piloto@exemplo.pt" value={email} onChange={event=>setEmail(event.target.value)}/></label><label>Permissão<select aria-label="Permissão do membro" value={role} onChange={event=>setRole(event.target.value as TeamRole)}><option value="pilot">Piloto (consulta)</option><option value="manager">Gestor (pode editar)</option><option value="viewer">Leitor</option></select></label><button disabled={busy} type="submit"><ShieldCheck size={17}/> Adicionar</button></div></form>}
+     </section>
    </>}
+   <section className="pm36TeamSection pm36CreateTeam" aria-label="Criar equipa">
+     <div className="pm36SectionHeading"><div><span>NOVA EQUIPA</span><h3>Criar equipa</h3></div></div>
+     <form onSubmit={create}><label>Nome da nova equipa<input required minLength={3} maxLength={80} value={name} onChange={event=>setName(event.target.value)} placeholder="Ex.: VERTIS AM"/></label><button disabled={busy} type="submit"><Plus size={17}/> Criar equipa</button></form>
+   </section>
    {error&&<p className="pmTeamError" role="alert">{error}</p>}
  </section>
 }
