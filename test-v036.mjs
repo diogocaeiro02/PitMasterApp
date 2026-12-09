@@ -18,7 +18,7 @@ assert.match(main,/profileOpen&&profileTeamsTarget&&createPortal/,'Separate prof
 assert.match(read('./src/cloud/AuthShell.tsx'),/id="pitmaster-profile-teams-entry"/)
 assert.match(main,/teamLogoUrl&&brandWatermark&&insideRace&&!profileOpen/,'No huge background behind admin forms')
 assert.match(main,/selectTeam\(value:string, goToRaces=true\)/,'Separate editing context should not redirect to races')
-assert.match(team,/if \(!managementOnly\) return <section className="pmTeamHub pm35TeamCompact"/)
+assert.match(team,/if \(!managementOnly\) return <section className="pmTeamHub pm35TeamCompact pm38TeamHeader"/)
 assert.match(team,/return <section className="pm36TeamManager"/)
 assert.match(team,/className="pm36LogoPreview"/)
 assert.match(team,/className="pm36Members"/)

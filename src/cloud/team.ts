@@ -1,3 +1,4 @@
+import {preparePicture} from './image.ts'
 import {cloudConfig,refreshCloudSession,type CloudSession,type CloudConfig} from './room.ts'
 import type {RaceProfile} from '../races.ts'
 
@@ -81,31 +82,14 @@ export function canManageTeam(roles:TeamMembership[],teamId:string,userId:string
    supplied links are deliberately not accepted as image URLs. */
 const TEAM_LOGO_BUCKET='pitmaster-team-logos'
 const TEAM_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-function teamPath(id:string){if(!TEAM_ID.test(id))throw new Error('Equipa inválida.');return `${id}/logo.webp`}
-async function logoBlob(file:File):Promise<Blob>{
- if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Escolhe um PNG, JPG ou WebP.')
- if(file.size>5*1024*1024)throw new Error('O ficheiro original não pode ultrapassar 5 MB.')
- const bitmap=await createImageBitmap(file).catch(()=>{throw new Error('Não foi possível ler esta imagem.')})
- try{
-  const canvas=document.createElement('canvas')
-  canvas.width=640;canvas.height=640
-  const ctx=canvas.getContext('2d')
-  if(!ctx)throw new Error('Este navegador não suporta o processamento da imagem.')
-  const factor=Math.min(560/bitmap.width,560/bitmap.height)
-  const width=bitmap.width*factor,height=bitmap.height*factor
-  ctx.clearRect(0,0,640,640)
-  ctx.drawImage(bitmap,(640-width)/2,(640-height)/2,width,height)
-  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(result=>result?resolve(result):reject(new Error('Não foi possível converter o logo.')),'image/webp',.88))
-  if(blob.type!=='image/webp'||blob.size>1572864)throw new Error('Não foi possível otimizar o logo. Experimenta um ficheiro mais pequeno.')
-  return blob
- }finally{bitmap.close()}
-}
+function teamPath(id:string,extension:'webp'|'png'='webp'){if(!TEAM_ID.test(id))throw new Error('Equipa inválida.');return `${id}/logo.${extension}`}
 export async function uploadTeamLogo(teamId:string,file:File):Promise<void>{
- const path=teamPath(teamId)
- const blob=await logoBlob(file)
+ const prepared=await preparePicture(file,'logo')
+ const path=teamPath(teamId,prepared.extension==='png'?'png':'webp')
+ const blob=prepared.blob
  const {config,session}=await authorized()
  const response=await fetch(`${config.url}/storage/v1/object/${TEAM_LOGO_BUCKET}/${path}`,{
-  method:'POST',headers:{apikey:config.key,Authorization:`Bearer ${session.accessToken}`,'Content-Type':'image/webp','x-upsert':'true','cache-control':'3600'},body:blob
+  method:'POST',headers:{apikey:config.key,Authorization:`Bearer ${session.accessToken}`,'Content-Type':prepared.mime,'x-upsert':'true','cache-control':'3600'},body:blob
  })
  if(!response.ok){const detail=await response.json().catch(()=>({})) as {message?:string;error?:string}
   throw new Error(detail.message||detail.error||`O logo não foi carregado (${response.status}).`)}
@@ -121,18 +105,20 @@ export async function removeTeamLogo(teamId:string):Promise<void>{
  })
  if(!changed[0])throw new Error('Não foi possível remover o logo das definições da equipa.')
  const {config,session}=await authorized()
- const response=await fetch(`${config.url}/storage/v1/object/${TEAM_LOGO_BUCKET}/${teamPath(teamId)}`,{
+ for(const path of [teamPath(teamId,'webp'),teamPath(teamId,'png')]){
+ const response=await fetch(`${config.url}/storage/v1/object/${TEAM_LOGO_BUCKET}/${path}`,{
   method:'DELETE',headers:{apikey:config.key,Authorization:`Bearer ${session.accessToken}`}
  })
  if(!response.ok&&response.status!==404){
   // O logo deixa de ser mostrado aos membros mesmo que a remoção física falhe.
   throw new Error('O logo deixou de ser apresentado, mas a limpeza do ficheiro não ficou confirmada.')
  }
+ }
 }
 export async function signedTeamLogoUrl(path:string|null|undefined):Promise<string|null>{
  if(!path)return null
  const teamId=path.split('/')[0]
- if(path!==teamPath(teamId))return null
+ if(path!==teamPath(teamId,'webp')&&path!==teamPath(teamId,'png'))return null
  const {config,session}=await authorized()
  const response=await fetch(`${config.url}/storage/v1/object/sign/${TEAM_LOGO_BUCKET}/${path}`,{
   method:'POST',headers:{apikey:config.key,Authorization:`Bearer ${session.accessToken}`,'Content-Type':'application/json'},

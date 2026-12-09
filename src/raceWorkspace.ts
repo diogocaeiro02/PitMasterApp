@@ -2,7 +2,7 @@ import { restoreStrategy, type Strategy } from './strategy.ts'
 import { restorePits, type PitVisit } from './pit.ts'
 
 export type DriverTurn = {driver: string; startedAt: number; endedAt?: number}
-export type DriverData = { names: string[]; turns: DriverTurn[]; maxMinutes: number | null }
+export type DriverData = { names: string[]; turns: DriverTurn[]; maxMinutes: number | null; accountLinks?: Record<string,string> }
 export type RaceWorkspace = {
   raceId: string; drivers: DriverData; strategy: Strategy; pitVisits: PitVisit[];
   followedRivals: string[]; selectedKart: string
@@ -25,7 +25,7 @@ export function restoreWorkspace(raw: string | null, raceId: string, kart = ''):
     const maxMinutes = typeof w.drivers?.maxMinutes === 'number' && w.drivers.maxMinutes > 0 ? w.drivers.maxMinutes : null
     return {
       raceId, selectedKart: typeof w.selectedKart === 'string' ? w.selectedKart : kart,
-      drivers: {names, turns, maxMinutes},
+      drivers: {names, turns, maxMinutes,accountLinks: typeof w.drivers?.accountLinks==='object'&&w.drivers.accountLinks!==null&&!Array.isArray(w.drivers.accountLinks)?Object.fromEntries(Object.entries(w.drivers.accountLinks).filter(([name,id])=>names.includes(name)&&typeof id==='string'&&/^[0-9a-f-]{36}$/i.test(id)).slice(0,35)):{}},
       strategy: restoreStrategy(JSON.stringify(w.strategy || null)),
       pitVisits: restorePits(JSON.stringify(w.pitVisits || [])),
       followedRivals: Array.isArray(w.followedRivals) ? w.followedRivals.filter((n):n is string=>typeof n==='string').slice(0,30) : []

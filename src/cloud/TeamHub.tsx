@@ -1,13 +1,13 @@
 import {useState,type FormEvent} from 'react'
-import {Users,UserPlus,Plus,RefreshCw,ShieldCheck,ImagePlus,Trash2,Settings2,ChevronRight,CalendarDays} from 'lucide-react'
+import {Users,UserPlus,Plus,RefreshCw,ShieldCheck,ImagePlus,Trash2,Settings2,CalendarDays,Flag} from 'lucide-react'
 import type {Team,TeamMembership,TeamPilot,TeamRole} from './team.ts'
 import {canManageTeam} from './team.ts'
 
 type Props={userId:string;teams:Team[];memberships:TeamMembership[];pilots:TeamPilot[];selected:string;busy:boolean;error:string;
  logoUrl:string|null;onUploadLogo:(file:File)=>Promise<void>;onRemoveLogo:()=>Promise<void>;
  onSelect:(teamId:string)=>void;onCreate:(name:string)=>Promise<void>;onAddMember:(email:string,role:TeamRole)=>Promise<void>;onRefresh:()=>void;
- onOpenSettings?:()=>void;onCalendar?:()=>void;managementOnly?:boolean}
-export function TeamHub({userId,teams,memberships,pilots,selected,busy,error,logoUrl,onUploadLogo,onRemoveLogo,onSelect,onCreate,onAddMember,onRefresh,onOpenSettings,onCalendar,managementOnly=false}:Props){
+ onOpenSettings?:()=>void;onCalendar?:()=>void;managementOnly?:boolean;nextRaceName?:string}
+export function TeamHub({userId,teams,memberships,pilots,selected,busy,error,logoUrl,onUploadLogo,onRemoveLogo,onSelect,onCreate,onAddMember,onRefresh,onOpenSettings,onCalendar,managementOnly=false,nextRaceName}:Props){
  const [name,setName]=useState('')
  const [email,setEmail]=useState('')
  const [role,setRole]=useState<TeamRole>('pilot')
@@ -16,19 +16,21 @@ export function TeamHub({userId,teams,memberships,pilots,selected,busy,error,log
  const currentMembers=memberships.filter(m=>m.team_id===selected)
  async function create(event:FormEvent){event.preventDefault();if(!name.trim())return;await onCreate(name.trim());setName('')}
  async function add(event:FormEvent){event.preventDefault();if(!selectedTeam||!email.trim())return;await onAddMember(email.trim(),role);setEmail('')}
- if (!managementOnly) return <section className="pmTeamHub pm35TeamCompact" aria-label="Equipa ativa">
-   <div className="pm35TeamSwitch">
-    <div className="pm35TeamAvatar" aria-hidden="true">{selectedTeam&&logoUrl?<img src={logoUrl} alt=""/>:<Users size={20}/>}</div>
-    <div><label className="pm35TeamTitle" htmlFor="pm-team-select">EQUIPA / PROVAS</label>
-      <select id="pm-team-select" value={selected} onChange={event=>onSelect(event.target.value)}>
-       <option value="personal">As minhas provas privadas</option>{teams.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
-      </select>
+ if (!managementOnly) return <section className="pmTeamHub pm35TeamCompact pm38TeamHeader" aria-label="Equipa ativa">
+   <div className="pm38TeamHeaderMain">
+    {selectedTeam&&logoUrl&&<img className="pm38TeamHeaderWatermark" src={logoUrl} alt="" aria-hidden="true"/>}
+    <div className="pm38TeamBrand">
+      <div className="pm38TeamBrandIcon" aria-hidden="true">{selectedTeam&&logoUrl?<img src={logoUrl} alt=""/>:<Users size={25}/>}</div>
+      <div className="pm38TeamTitleArea"><span>ESPAÇO DA EQUIPA</span><strong>{selectedTeam?.name||'Provas privadas'}</strong><small>{selectedTeam?`${currentMembers.length} ${currentMembers.length===1?'membro':'membros'} · Área partilhada`:'Apenas na tua conta'}</small></div>
     </div>
-    <button type="button" title="Atualizar provas da equipa" aria-label="Atualizar provas" onClick={onRefresh} disabled={busy}><RefreshCw size={17}/></button>
-    <button type="button" title="Calendário da equipa" aria-label="Calendário da equipa" onClick={onCalendar}><CalendarDays size={18}/></button>
+    <div className="pm38TeamControls">
+       <label className="pm38TeamPicker"><span>TROCAR EQUIPA</span><select id="pm-team-select" value={selected} onChange={event=>onSelect(event.target.value)}><option value="personal">As minhas provas privadas</option>{teams.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}</select></label>
+       <button type="button" title="Atualizar provas da equipa" aria-label="Atualizar provas da equipa" onClick={onRefresh} disabled={busy}><RefreshCw size={17}/></button>
+       <button type="button" title="Calendário" aria-label="Calendário" onClick={onCalendar}><CalendarDays size={18}/></button>
+       <button type="button" className="pm38ManageTeam" onClick={onOpenSettings} aria-label="Gerir equipa"><Settings2 size={17}/><span>Gerir</span></button>
+    </div>
    </div>
-   <div className="pm35TeamMeta"><span>{selectedTeam?`${currentMembers.length} membro(s) · provas partilhadas`:'Provas apenas desta conta'}</span>
-     <button type="button" onClick={onOpenSettings}><Settings2 size={14}/> Gerir equipa <ChevronRight size={13}/></button></div>
+   {nextRaceName&&<div className="pm38TeamNext"><Flag size={14}/><span>EM PREPARAÇÃO</span><strong>{nextRaceName}</strong></div>}
    {error&&<p className="pmTeamError" role="alert">{error}</p>}
  </section>
  return <section className="pm36TeamManager" aria-label="Gestão de equipas">
@@ -52,7 +54,7 @@ export function TeamHub({userId,teams,memberships,pilots,selected,busy,error,log
          </div>
          <div className="pm36BrandCopy"><strong>{selectedTeam.name}</strong><p>O logótipo identifica esta equipa na Pitmaster e pode aparecer discretamente no cockpit.</p>
            {canManage&&<div className="pm36BrandActions">
-             <label className="pm36LogoButton"><ImagePlus size={16}/>{logoUrl?'Trocar logótipo':'Adicionar logótipo'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event=>{const file=event.target.files?.[0];if(file)void onUploadLogo(file);event.currentTarget.value=''}}/></label>
+             <label className="pm36LogoButton"><ImagePlus size={16}/>{logoUrl?'Trocar logótipo':'Adicionar logótipo'}<input type="file" accept="image/*,.heic,.heif" disabled={busy} onChange={event=>{const file=event.target.files?.[0];if(file)void onUploadLogo(file);event.currentTarget.value=''}}/></label>
              {logoUrl&&<button type="button" className="pm36RemoveLogo" disabled={busy} onClick={()=>{if(window.confirm('Remover o logótipo da equipa para todos os membros?'))void onRemoveLogo()}}><Trash2 size={16}/> Remover</button>}
            </div>}
          </div>

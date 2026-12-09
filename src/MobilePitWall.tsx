@@ -2,6 +2,9 @@ import {useRef} from 'react'
 import {Activity,AlertTriangle,ArrowRight,BarChart3,CheckCircle2,Flag,FlagTriangleRight,Gauge,Layers3,Radio,Settings2,ShieldAlert,Timer,WifiOff} from 'lucide-react'
 import type {PaceRank} from './paceRank'
 import type {LapOverview} from './lapOverview'
+import type {Racer} from './timing/types.ts'
+import type {RivalPace} from './rivalPace.ts'
+import type {passageNeighbors} from './trackProximity.ts'
 import type {Penalty} from './raceAddons'
 import type {CopilotAction,CopilotActionKind} from './copilot'
 import {raceDecision,type DecisionAction} from './raceDecision'
@@ -9,7 +12,7 @@ import {raceDecision,type DecisionAction} from './raceDecision'
 type Kart={kart:string;name:string;position:number|null}
 type Category={category:string;rank:number|null;total:number}|null
 export type MobilePitWallProps={
- race:string;team:string;kart:string;logoUrl:string|null;lapSummary:LapOverview;karts:Kart[];onSelectKart:(kart:string)=>void;
+ race:string;team:string;kart:string;logoUrl:string|null;lapSummary:LapOverview;karts:Kart[];racers:Racer[];proximity:ReturnType<typeof passageNeighbors>;paceAhead:RivalPace|null;paceBehind:RivalPace|null;onSelectKart:(kart:string)=>void;
  mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;
  rank:PaceRank;position:number|null;category:Category;
  lastLap:string|null;currentDriver:string|null;pitActive:boolean;pitTime:string;pitCount:number;pitMinimum:number|null;
@@ -51,6 +54,10 @@ export function MobilePitWall(p:MobilePitWallProps){
    <div className="pm34mDriver"><div><span>PILOTO ATUAL</span><strong>{p.currentDriver||'Ainda não definido'}</strong></div><div><span>PITS REGISTADOS</span><strong>{p.pitCount}{p.pitMinimum!==null?` / ${p.pitMinimum}`:''}</strong><small>{remainingPits===null?'Mínimo por definir':remainingPits===0?'Mínimo registado':`${remainingPits} por realizar`}</small></div></div>
    <div className="pm34mQuickActions"><button type="button" className={p.pitActive?'isPit':''} onClick={p.onPitAction}><FlagTriangleRight size={18}/>{p.pitActive?'Registar saída':'Registar pit'}</button><button type="button" onClick={p.onOpenStrategy}><Activity size={18}/> Estratégia</button></div>
    <section className="pm34mLaps" aria-label="Quatro referências de tempo de volta"><div className="pm34mSectionHead"><div><span>02 / TEMPOS DE VOLTA</span><small>Kart #{p.kart||'—'}</small></div><button type="button" onClick={p.onOpenRanking}>Classificação <ArrowRight size={14}/></button></div><div className="pm34mLapsGrid">{laps.map(([label,number])=><div key={label}><span>{label}</span><strong>{number||'—'}</strong></div>)}</div><p>{p.currentDriver?`${p.lapSummary.stintLaps} voltas do stint de ${p.currentDriver}`:'Os tempos do stint só aparecem depois de registares o piloto.'}</p></section>
+   <section className="pm38MobileContext" aria-label="Karts à frente e atrás em pista"><div className="pm34mSectionHead"><div><span>04 / CONTEXTO EM PISTA</span><small>Proximidade por passagens · não GPS</small></div><button type="button" onClick={p.onOpenRanking}>Classificação <ArrowRight size={14}/></button></div>
+    {(['ahead','behind'] as const).map(where=>{const peer=where==='ahead'?p.proximity?.ahead:p.proximity?.behind;const racer=p.racers.find(r=>r.kart===peer?.kart);const pace=where==='ahead'?p.paceAhead:p.paceBehind;return <details key={where} className="pm38MobileNeighbor"><summary><span>{where==='ahead'?'↑ À TUA FRENTE':'↓ ATRÁS DE TI'}</span><strong>{peer?`#${peer.kart} · ${racer?.name||peer.name}`:'Sem passagem comparável'}</strong><em>{peer?`${peer.seconds.toFixed(3)} s`:'—'}</em></summary><div className="pm38MobileNeighborBody"><span>Intervalo estimado no ponto <b>{p.proximity?.mine.marker||'—'}</b></span><span>Ritmo: <b>{pace?pace.differenceMs>150?`Nós ${(pace.differenceMs/1000).toFixed(2)} s/volta mais rápidos`:pace.differenceMs < -150?`Rival ${(-pace.differenceMs/1000).toFixed(2)} s/volta mais rápido`:'Semelhante':'Aguarda voltas'}</b></span><span>Posição oficial: <b>{racer?.position?`P${racer.position}`:'—'}</b> · Última volta: <b>{racer?.lastLap||'—'}</b></span><span>Pits registados: <b>{racer?.pitCount??(racer?.pits||'—')}</b></span></div></details>})}
+    <small className="pm38MobileContextFoot">{p.mode==='sim'?'Dados simulados.':'A leitura só mostra karts com passagens recentes comparáveis.'} Um intervalo por passagens não mede a distância física.</small>
+   </section>
    <div className="pm34mSignal"><div><ShieldAlert size={18}/><span>{p.feedPenalties+p.pendingPenalties.length>0?`${p.feedPenalties+p.pendingPenalties.length} penalização(ões) a verificar`:p.warnings>0?`${p.warnings} aviso(s) comunicado(s)`:'Sem ocorrências prioritárias'}</span></div><button type="button" onClick={p.onOpenRaceControl}>Ver <ArrowRight size={15}/></button></div>
    <div className="pm34mSecondary"><button type="button" onClick={p.onOpenRanking}><BarChart3 size={17}/> Análise</button><button type="button" onClick={p.onShowMore}><Gauge size={17}/>{p.advancedOpen?'Ocultar detalhes':'Vista técnica'}</button><button type="button" onClick={p.onOpenSetup}><Settings2 size={17}/> Preparar</button></div>
    {p.mode==='empty'&&<button type="button" className="pm34mDemo" onClick={p.onSimulation}><Layers3 size={17}/> Experimentar com dados simulados</button>}

@@ -7,7 +7,8 @@ import {
   Link2, Pause, Play, Radio, Settings2, ShieldAlert, Timer, Unplug,
   X, Zap, Layers3, AlertTriangle, Volume2, BarChart3, PartyPopper, LockKeyhole, SlidersHorizontal, UserRound, Users, Menu
 } from 'lucide-react'
-import { emptyTiming, passageNeighbors, type TimingState } from './apex'
+import { emptyTiming, type TimingState } from './apex'
+import {passageNeighbors} from './trackProximity'
 import { paceSummary, lapPerformance } from './pace'
 import { paceInsight } from './pacePresentation'
 import { compareRivalPace, rivalPaceText } from './rivalPace'
@@ -53,6 +54,8 @@ import {MobilePitWall} from './MobilePitWall'
 import {CloudPanel} from './cloud/CloudPanel'
 import {TeamHub} from './cloud/TeamHub'
 import {TeamLineup} from './cloud/TeamLineup'
+import {TrackLibrary} from './TrackLibrary'
+import {listTracks,type TrackCatalogEntry} from './cloud/tracks'
 import {TeamSync,type TeamPayload} from './cloud/TeamSync'
 import {TEAM_SELECTED_PREFIX,listTeams,listTeamRaces,createTeam,addTeamMember,createTeamRace,removeTeamRace,canManageTeam,uploadTeamLogo,removeTeamLogo,signedTeamLogoUrl,type Team,type TeamMembership,type TeamPilot,type TeamRole} from './cloud/team'
 import {AuthShell} from './cloud/AuthShell'
@@ -76,9 +79,10 @@ import './pitmaster-v034.css'
 import './pitmaster-v035.css'
 import './pitmaster-v036.css'
 import './pitmaster-v037.css'
+import './pitmaster-v038.css'
 
 type Turn = { driver: string; startedAt: number; endedAt?: number }
-type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null }
+type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null; accountLinks?: Record<string,string> }
 type RaceFlash = { id: string; type: 'warning' | 'penalty'; message: string; kart: string; ours: boolean }
 const PROJECTION_STORE = 'pitmaster-projection-race-'
 const PHASES_STORE='pitmaster-phases-'
@@ -113,7 +117,7 @@ function value(v?: string | number | null) { return v === null || v === undefine
 function shortTeam(name: string, max = 24) { return name.length > max ? name.slice(0, max - 1) + '…' : name }
 function rankText(rank?: number | null) { return rank ? `${rank}º` : '—' }
 
-function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profileAvatarUrl}:{onProfileOpen:()=>void;onProfileClose:()=>void;profileOpen:boolean;displayName:string;userId:string;profileAvatarUrl:string|null}) {
+function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profileAvatarUrl,isAdmin}:{onProfileOpen:()=>void;onProfileClose:()=>void;profileOpen:boolean;displayName:string;userId:string;profileAvatarUrl:string|null;isAdmin:boolean}) {
   const [collection, setCollection] = useState(() => {
     try { return restoreRaces(localStorage.getItem(RACES_STORE)) } catch { return restoreRaces(null) }
   })
@@ -126,6 +130,11 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const [teamError,setTeamError]=useState('')
   const [teamLogoUrl,setTeamLogoUrl]=useState<string|null>(null)
   const [teamLogoVersion,setTeamLogoVersion]=useState(0)
+  const [tracks,setTracks]=useState<TrackCatalogEntry[]>([])
+  const [tracksError,setTracksError]=useState('')
+  const [trackReturn,setTrackReturn]=useState<'races'|'setup'>('races')
+  async function reloadTracks(){try{setTracks(await listTracks());setTracksError('')}catch(e){setTracksError(e instanceof Error?e.message:'A biblioteca de pistas não está disponível.')}}
+  useEffect(()=>{void reloadTracks();const timer=window.setInterval(()=>{void reloadTracks()},60000);return ()=>window.clearInterval(timer)},[userId])
   const [brandWatermark,setBrandWatermark]=useState(()=>localStorage.getItem('pitmaster:brand:watermark')!=='off')
   const [raceControlPrefs,setRaceControlPrefs]=useState(()=>readRaceControlPrefs(localStorage.getItem(RACE_CONTROL_PREFS_KEY)))
   useEffect(()=>{try{localStorage.setItem('pitmaster:brand:watermark',brandWatermark?'on':'off')}catch{}},[brandWatermark])
@@ -453,16 +462,16 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   useEffect(() => () => { raceConnection.current?.disconnect() }, [])
 
   const selectedSession = universal.sessions.find(s=>s.id===universal.activeSessionId)??null
-  const cloudSnapshot=useMemo<SharedSnapshot>(()=>({schema:1,selectedKart,driverNames:drivers.names,
+  const cloudSnapshot=useMemo<SharedSnapshot>(()=>({schema:1,selectedKart,driverNames:drivers.names,driverAccounts:drivers.accountLinks||{},
     turns:drivers.turns,pits:pitVisits,plan:strategy.plan,rules:strategy.rules,
     addons:{classes:raceAddons.classes,kartClasses:raceAddons.kartClasses,penalties:raceAddons.penalties}}),
-    [selectedKart,drivers.names,drivers.turns,pitVisits,strategy.plan,strategy.rules,
+    [selectedKart,drivers.names,drivers.accountLinks,drivers.turns,pitVisits,strategy.plan,strategy.rules,
      raceAddons.classes,raceAddons.kartClasses,raceAddons.penalties])
   function receiveCloudSnapshot(snapshot:SharedSnapshot){
     if(mode==='sim')return
     setSelectedKart(snapshot.selectedKart)
     setCollection(c=>updateProfile(c,{...activeRace,kart:snapshot.selectedKart}))
-    setDrivers(d=>({...d,names:snapshot.driverNames,turns:snapshot.turns}))
+    setDrivers(d=>({...d,names:snapshot.driverNames,turns:snapshot.turns,accountLinks:snapshot.driverAccounts||{}}))
     setPitVisits(snapshot.pits)
     setStrategy(s=>({...s,plan:snapshot.plan,rules:snapshot.rules}))
     setRaceAddons(a=>({...a,...snapshot.addons}))
@@ -1131,7 +1140,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       <div className="brand" aria-label="Pitmaster">
         <div className="brandMark"><Flag size={22} strokeWidth={2.8}/><span className="markPulse"/></div>
         <div className="brandType"><strong>PIT<span>MASTER</span><span className="brandPeriod">.</span></strong><small>RACE INTELLIGENCE</small></div>
-        <span className="version">BETA / 0.37</span>
+        <span className="version">BETA / 0.38</span>
       </div>
       <nav className={`pageNav pm34Nav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label="Navegação principal">
         <button type="button" className={view==='races'?'selected':''} onClick={()=>goToHub('races')}><Flag size={17}/> Provas</button>
@@ -1184,6 +1193,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
           <button type="button" onClick={()=>{setToolsOpen(false);goToHub('races')}}><Flag size={19}/><span>Provas <small>Calendário de corridas e preparação</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);setView('calendar')}}><CalendarDays size={19}/><span>Calendário <small>Próximas provas da equipa</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);setView('teams')}}><Users size={19}/><span>Gestão de equipas <small>Logótipos, pilotos e permissões</small></span><ArrowRight size={17}/></button>
+          <button type="button" onClick={()=>{setToolsOpen(false);setTrackReturn('races');setView('tracks')}}><FlagTriangleRight size={19}/><span>Biblioteca de pistas <small>Traçados e ligações conhecidas</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);onProfileOpen()}}><UserRound size={19}/><span>Perfil e definições <small>Conta, fotografia, som e backups</small></span><ArrowRight size={17}/></button>
         </div>
       </section>
@@ -1215,15 +1225,16 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     {insideRace && (view==='race'||view==='strategy') && !!hudDriver && <StintHUD driver={hudDriver} result={hudResult} simulated={simulatedTurn} paused={simulatedTurn && !simulation!.running} onManage={openStintFromHud}/>}
 
     <main key={view} className={`workspace workspace--${view}`}>
-      {view === 'races' ? <><TeamHub userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onOpenSettings={()=>{setToolsOpen(false);setView('teams')}} onCalendar={()=>setView('calendar')} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/>
+      {view === 'races' ? <><TeamHub nextRaceName={visibleRaces.races.find(r=>r.status==='preparation'&&r.name!=='Nova prova')?.name} userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onOpenSettings={()=>{setToolsOpen(false);setView('teams')}} onCalendar={()=>setView('calendar')} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/>
         {selectedTeam!=='personal'&&teams.some(team=>team.id===selectedTeam)&&<TeamLineup key={selectedTeam} team={teams.find(team=>team.id===selectedTeam)!} memberships={teamMembers} pilots={teamPilots} logoUrl={teamLogoUrl} userId={userId} onManage={()=>setView('teams')} onOpenProfile={onProfileOpen}/>}
         <RaceLibrary collection={visibleRaces} onCreate={()=>{void makeRace()}} onOpen={openRace} onDelete={id=>{void removeRace(id)}} onCalendar={()=>setView('calendar')} canCreate={canEditTeam} canDelete={canEditTeam} shared={selectedTeam!=='personal'}/></>
       : view === 'teams' ? <div className="pm36TeamPage"><div className="pm36TeamPageTop"><div><span className="hubKicker"><Users size={15}/> ESPAÇO DA EQUIPA</span><h1>Gestão de equipas<span>.</span></h1><p>Identidade, membros e permissões, num espaço próprio. As provas ficam na área Provas.</p></div><button type="button" className="quietBtn" onClick={()=>setView('races')}><ArrowLeft size={17}/> Voltar às provas</button></div><TeamHub managementOnly userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={value=>selectTeam(value,false)} onCreate={doCreateTeam} onAddMember={doAddMember} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}} /></div>
+      : view === 'tracks' ? <>{tracksError&&<p className="pmTeamError" role="alert">{tracksError}</p>}<TrackLibrary tracks={tracks} isAdmin={isAdmin} userId={userId} onClose={()=>setView(trackReturn)} onSaved={()=>{void reloadTracks()}} onChoose={trackReturn==='setup'?(track=>{updateRace({...activeRace,trackId:track.id,track:track.name,provider:track.provider,sourceUrl:track.source_url});setView('setup')}):undefined}/></>
       : view === 'calendar' ? <RaceCalendar collection={visibleRaces} onOpen={openRace} onCreate={()=>{void makeRace()}}/>
       : view === 'setup' ? <><RaceSetup collection={collection} active={activeRace}
         universal={universal} onSessionAdd={addUniversalSession} onSessionSelect={selectUniversalSession} onSessionUpdate={updateUniversalSession}
-        drivers={drivers.names} planCount={strategy.plan.length} rules={strategy.rules} onRulesChange={rules=>setStrategy(s=>({...s,rules}))}
-        onAddDriver={name=>setDrivers(d=>({...d,names:d.names.includes(name)?d.names:[...d.names,name]}))} onRemoveDriver={name=>setDrivers(d=>({...d,names:d.names.filter(n=>n!==name)}))}
+        drivers={drivers.names} planCount={strategy.plan.length} tracks={tracks} onOpenTrackLibrary={()=>{setTrackReturn('setup');setView('tracks')}} eligiblePilots={teamPilots.filter(p=>p.id===userId||(activeRace.teamId&&teamMembers.some(m=>m.team_id===activeRace.teamId&&m.user_id===p.id)))} driverAccounts={drivers.accountLinks||{}} onLinkDriver={(name,id)=>setDrivers(d=>{const links={...d.accountLinks};if(id&&Object.entries(links).some(([driver,account])=>driver!==name&&account===id))return d;if(id)links[name]=id;else delete links[name];return {...d,accountLinks:links}})} rules={strategy.rules} onRulesChange={rules=>setStrategy(s=>({...s,rules}))}
+        onAddDriver={name=>setDrivers(d=>({...d,names:d.names.includes(name)?d.names:[...d.names,name]}))} onRemoveDriver={name=>setDrivers(d=>({...d,names:d.names.filter(n=>n!==name),accountLinks:Object.fromEntries(Object.entries(d.accountLinks||{}).filter(([driver])=>driver!==name))}))}
         timingConnected={liveFresh}
         onDuplicate={duplicateRace} onCreate={makeRace} onSelect={selectRace} onRemove={removeRace}
         onUpdate={updateRace} onViewRace={()=>setView('race')} onViewStrategy={()=>setView('strategy')} onViewQualifying={()=>{setView('qualifying');if(!selectedSession)setPhases(p=>({...p,current:'qualifying'}))}} phaseLabel={selectedSession?sessionKindLabel:PHASES.find(p=>p.value===phases.current)?.label||'Preparação'}
@@ -1241,7 +1252,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
         data={qualSnapshots[qualifyingSnapshotPhase(selectedSession,phases.current,mode==='live'?data.meta:undefined)||'qualifying']||emptyTiming} selectedKart={selectedKart} onRace={()=>{setPhases(p=>({...p,current:'race'}));setView('race')}} activeSource={PROVIDERS[activeRace.provider].label}/>
       : view === 'ranking' ? <RankingPanel categoryAssignments={raceAddons.kartClasses} racers={racers} selectedKart={selectedKart} onSelectKart={watchKart} onBack={()=>setView('race')} source={PROVIDERS[activeRace.provider].label} mode={mode} projection={projection} projectionMode={rankingMode} onProjectionMode={setRankingMode} settings={projectionSettings} onSettings={setProjectionSettings} minPits={strategy.rules.minPitStops} onGoRules={()=>setView('strategy')}/>
       : view === 'race' ? <>
-      <MobilePitWall logoUrl={teamLogoUrl} lapSummary={lapSummary} race={activeRace.name} team={activeRace.teamName||''} kart={selectedKart} karts={racers.map(r=>({kart:r.kart,name:r.name,position:r.position}))} onSelectKart={watchKart}
+      <MobilePitWall logoUrl={teamLogoUrl} lapSummary={lapSummary} race={activeRace.name} team={activeRace.teamName||''} kart={selectedKart} karts={racers.map(r=>({kart:r.kart,name:r.name,position:r.position}))} racers={racers} proximity={proximity} paceAhead={proximity?.ahead?compareRivalPace(data.lapHistory,selectedKart,proximity.ahead.kart,timingNow):null} paceBehind={proximity?.behind?compareRivalPace(data.lapHistory,selectedKart,proximity.behind.kart,timingNow):null} onSelectKart={watchKart}
         mode={mode} liveFresh={liveFresh} rank={paceRank} position={mine?.position??null} category={mode==='sim'?null:myCategory}
         lastLap={mine?.lastLap||null} currentDriver={hudDriver} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
         stintRemaining={limitLeft===null?null:clock(Math.max(0,limitLeft))} stintUrgent={alertStage!=='none'} pendingPenalties={mode==='sim'?[]:pendingPenalties} feedPenalties={mode==='sim'?0:penaltyCount} warnings={warningCount}
@@ -1272,7 +1283,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       <RaceControlDesktop logoUrl={teamLogoUrl} racers={racers} kart={selectedKart} lapSummary={lapSummary} pace={paceRank} category={mode==='sim'?null:myCategory} lapRank={lapRank?{rank:lapRank.rank,total:lapRank.total}:null}
         action={copilot.action} mode={mode} liveFresh={liveFresh} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
         stintDriver={hudDriver} stintElapsed={hudDriver?clock(hudElapsed):null} stintRemaining={limitLeft===null?null:clock(Math.max(0,limitLeft))}
-        penalties={mode==='sim'?0:pendingPenalties.length} warnings={warningCount} onSelectKart={watchKart} onPace={()=>setPaceOpen(true)} onRanking={()=>setView('ranking')}
+        penalties={mode==='sim'?0:pendingPenalties.length} warnings={warningCount} proximity={proximity} paceAhead={proximity?.ahead?compareRivalPace(data.lapHistory,selectedKart,proximity.ahead.kart,timingNow):null} paceBehind={proximity?.behind?compareRivalPace(data.lapHistory,selectedKart,proximity.behind.kart,timingNow):null} notices={data.raceControl.map(n=>({kart:n.kart,type:n.type}))} onSelectKart={watchKart} onPace={()=>setPaceOpen(true)} onRanking={()=>setView('ranking')}
         onStrategy={()=>setView('strategy')} onPit={mode==='sim'?simPit:pits.active?exitPit:enterPit} onCopilot={handleCopilotAction} onPenalties={openExtras}
         onSetup={()=>setSettingsOpen(true)} onArchive={()=>setArchiveOpen(true)}/>
       <details ref={advancedDetails} className="rc25Advanced"><summary>Vista avançada e ferramentas de corrida <ChevronDown size={18}/></summary><div className="rc25Legacy">
@@ -1563,4 +1574,4 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<AuthShell>{(openProfile,displayName,userId,profileOpen,closeProfile,avatarUrl)=><App onProfileOpen={openProfile} onProfileClose={closeProfile} profileOpen={profileOpen} displayName={displayName} userId={userId} profileAvatarUrl={avatarUrl}/>}</AuthShell>)
+createRoot(document.getElementById('root')!).render(<AuthShell>{(openProfile,displayName,userId,profileOpen,closeProfile,avatarUrl,isAdmin)=><App onProfileOpen={openProfile} onProfileClose={closeProfile} profileOpen={profileOpen} displayName={displayName} userId={userId} profileAvatarUrl={avatarUrl} isAdmin={isAdmin}/>}</AuthShell>)

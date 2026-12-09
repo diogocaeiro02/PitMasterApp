@@ -12,7 +12,7 @@ const env=(import.meta as ImportMeta&{env?:Record<string,string|undefined>}).env
 const config=cloudConfig(env)
 
 type AuthState={user:Account;profile:AccountProfile;session:CloudSession;isAdmin:boolean}
-export function AuthShell({children}: {children:(openProfile:()=>void,displayName:string,userId:string,profileOpen:boolean,closeProfile:()=>void,avatarUrl:string|null)=>ReactNode}){
+export function AuthShell({children}: {children:(openProfile:()=>void,displayName:string,userId:string,profileOpen:boolean,closeProfile:()=>void,avatarUrl:string|null,isAdmin:boolean)=>ReactNode}){
   const [status,setStatus]=useState<'loading'|'guest'|'ready'|'config'>('loading')
   const [identity,setIdentity]=useState<AuthState|null>(null)
   const [mode,setMode]=useState<'login'|'magic'>('login')
@@ -198,7 +198,7 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
     </div>
   </main>
   return <>
-    {children(()=>{setProfileOpen(true);setMessage('');setInviteMessage('')},identity.profile.pilot_username||identity.profile.display_name,identity.user.id,profileOpen,()=>setProfileOpen(false),avatarUrl)}
+    {children(()=>{setProfileOpen(true);setMessage('');setInviteMessage('')},identity.profile.pilot_username||identity.profile.display_name,identity.user.id,profileOpen,()=>setProfileOpen(false),avatarUrl,identity.isAdmin)}
     {profileOpen&&<div className="authModalBackdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false)}}>
       <section className="authProfile" role="dialog" aria-modal="true" aria-label="O meu perfil">
         <div className="authProfileHeader"><div><span className="authEyebrow"><UserRound size={15}/> A MINHA CONTA</span><h2>Perfil de utilizador</h2></div><button className="authClose" onClick={()=>setProfileOpen(false)} aria-label="Fechar perfil"><X size={21}/></button></div>
@@ -208,7 +208,7 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
             <p className="authPilotTag"><strong>{identity.profile.pilot_username||'USERNAME POR DEFINIR'}</strong><span>Identificador de piloto</span></p>
             <div className="authRole"><ShieldCheck size={16}/> {identity.isAdmin?'Administrador da Pitmaster':'Utilizador convidado'}</div>
             <div className="pm37PhotoActions">
-              <label className="pm37PhotoUpload"><Camera size={16}/> {avatarBusy?'A guardar fotografia…':avatarUrl?'Trocar fotografia':'Adicionar fotografia'}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" disabled={avatarBusy} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void changeAvatar(file)}}/></label>
+              <label className="pm37PhotoUpload"><Camera size={16}/> {avatarBusy?'A guardar fotografia…':avatarUrl?'Trocar fotografia':'Adicionar fotografia'}<input type="file" accept="image/*,.heic,.heif" disabled={avatarBusy} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void changeAvatar(file)}}/></label>
               {identity.profile.avatar_path&&<button type="button" disabled={avatarBusy} onClick={()=>void clearAvatar()}><Trash2 size={15}/> Remover</button>}
             </div>
             <small className="pm37PhotoHint">Visível aos membros das tuas equipas. JPG, PNG ou HEIC · até 8 MB.</small>
@@ -255,7 +255,7 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
           </form>
           {passwordMessage&&<p role="status" className="authMessage">{passwordMessage}</p>}
         </section></details>
-        </div><div className="authFuture"><Cloud size={18}/><span>As provas partilhadas utilizam salas privadas. Os perfis individuais dos pilotos e as estatísticas de cada um serão adicionados numa fase futura.</span></div>
+        </div><div className="authFuture"><Cloud size={18}/><span>As provas partilhadas utilizam salas privadas. As contas de piloto já podem ser associadas durante a preparação de uma prova. A análise das estatísticas individuais ao longo das corridas será desenvolvida futuramente.</span></div>
         {message&&<p className="authMessage" role="status">{message}</p>}
         <button className="authLogout" type="button" onClick={logOut}><LogOut size={18}/> Terminar sessão</button>
       </section>

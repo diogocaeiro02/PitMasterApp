@@ -1,6 +1,6 @@
 import type { TimingProvider } from './timing/types'
 export type RaceProfile = {
-  id: string; name: string; track: string; date: string; teamName?: string; provider: TimingProvider
+  id: string; name: string; track: string; trackId?: string; date: string; teamName?: string; provider: TimingProvider
   sourceUrl: string; kart: string; createdAt: number; teamId?: string; status?: 'preparation' | 'live' | 'finished'
 }
 export type RaceCollection = { activeId: string; races: RaceProfile[] }
@@ -21,7 +21,7 @@ export function restoreRaces(raw: string | null): RaceCollection {
           typeof r.id === 'string' && typeof r.name === 'string' && typeof r.track === 'string' &&
           typeof r.provider === 'string' && PROVIDERS.has(r.provider as TimingProvider) &&
           typeof r.sourceUrl === 'string' && typeof r.kart === 'string')
-          .slice(0, 40).map(r=>({...r, date: typeof r.date === 'string' ? r.date : '', teamName: typeof r.teamName === 'string' ? r.teamName.slice(0,90) : '', createdAt: Number(r.createdAt) || 0, status: (r.status === 'live' || r.status === 'finished' ? r.status : 'preparation') as RaceProfile['status']}))
+          .slice(0, 40).map(r=>({...r, date: typeof r.date === 'string' ? r.date : '', teamName: typeof r.teamName === 'string' ? r.teamName.slice(0,90) : '', trackId:typeof r.trackId==='string'?r.trackId:undefined, createdAt: Number(r.createdAt) || 0, status: (r.status === 'live' || r.status === 'finished' ? r.status : 'preparation') as RaceProfile['status']}))
         if (races.length) return { races, activeId: races.some(r => r.id === c.activeId) ? String(c.activeId) : races[0].id }
       }
     }
