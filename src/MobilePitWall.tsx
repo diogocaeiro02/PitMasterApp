@@ -28,7 +28,7 @@ export function MobilePitWall(p:MobilePitWallProps){
  const remainingPits=p.pitMinimum===null?null:Math.max(0,p.pitMinimum-p.pitCount)
  const steps=[{id:'prepare',label:'PREPARAR'},{id:'follow',label:'ACOMPANHAR'},{id:'pit',label:'BOXES'}] as const
  const step=p.pitActive?'pit':noFeed?'prepare':'follow'
- const laps=[['RECORDE DA CORRIDA',p.lapSummary.raceBest],['MELHOR DA EQUIPA',p.lapSummary.teamBest],['MELHOR DO STINT',p.lapSummary.stintBest],['ÚLTIMA DO STINT',p.lapSummary.stintLast]] as const
+ const laps=[['VOLTA MAIS RÁPIDA (PROVA)',p.lapSummary.raceBest],['VOLTA MAIS RÁPIDA (EQUIPA)',p.lapSummary.teamBest],['MELHOR VOLTA (STINT)',p.lapSummary.stintBest],['ÚLTIMA VOLTA (STINT)',p.lapSummary.stintLast]] as const
  function act(action:DecisionAction){
   switch(action){
    case 'setup':p.onOpenSetup();break

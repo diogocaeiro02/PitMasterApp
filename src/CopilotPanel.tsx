@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import {createPortal} from 'react-dom'
 import {
   AlertTriangle, ArrowRight, BrainCircuit, Check, ChevronRight,
   Clock3, FlagTriangleRight, Gauge, Radio,
@@ -73,7 +74,7 @@ export function CopilotPanel({analysis,rules,plan,currentDriver,completedTurns,e
       </div>
     </section>
 
-    {open&&<div className="copilotOverlay" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false)}}>
+    {open&&createPortal(<div className="copilotOverlay" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false)}}>
       <aside className="copilotDrawer" role="dialog" aria-modal="true" aria-labelledby="copilot-drawer-title">
         <header className="copilotDrawerHead">
           <div><span className="copilotEyebrow"><BrainCircuit size={15}/> COPILOT · APOIO À DECISÃO</span><h2 id="copilot-drawer-title">O que fazer a seguir?</h2></div>
@@ -136,6 +137,6 @@ export function CopilotPanel({analysis,rules,plan,currentDriver,completedTurns,e
           <button type="button" className="copilotOutline" onClick={()=>setOpen(false)}><X size={16}/> Fechar</button>
         </footer>
       </aside>
-    </div>}
+    </div>,document.body)}
   </>
 }

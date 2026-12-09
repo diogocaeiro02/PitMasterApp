@@ -33,6 +33,7 @@ export function StintHUD({ driver, result, simulated, paused, onManage }: Props)
           {simulated ? 'VER PILOTO' : result.status === 'idle' ? 'INICIAR TURNO' : 'GERIR PILOTO'} <ArrowRight size={15}/>
         </button>
       </div>
+      <button type="button" className="stintHudMobileManage" aria-label="Abrir gestão do piloto e do stint" onClick={onManage}/>
       <div className="stintHudTrack" role="progressbar" aria-label="Progresso do stint para o objetivo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(result.progress)}>
         <span style={{ width: `${result.progress}%` }}/>
       </div>

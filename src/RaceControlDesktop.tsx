@@ -45,10 +45,10 @@ export function RaceControlDesktop(p:Props){
  }
  const pitsLeft=p.pitMinimum===null?null:Math.max(0,p.pitMinimum-p.pitCount)
  const lapCells=[
-  {label:'RECORDE DA CORRIDA',value:p.lapSummary.raceBest,note:'Todos os karts'},
-  {label:'MELHOR DA EQUIPA',value:p.lapSummary.teamBest,note:'Kart selecionado'},
-  {label:'MELHOR DO STINT',value:p.lapSummary.stintBest,note:'Desde o início registado'},
-  {label:'ÚLTIMA DO STINT',value:p.lapSummary.stintLast,note:`${p.lapSummary.stintLaps} voltas no stint`},
+  {label:'VOLTA MAIS RÁPIDA (PROVA)',value:p.lapSummary.raceBest,note:'Todos os karts'},
+  {label:'VOLTA MAIS RÁPIDA (EQUIPA)',value:p.lapSummary.teamBest,note:'Kart selecionado'},
+  {label:'MELHOR VOLTA (STINT)',value:p.lapSummary.stintBest,note:'Desde o início registado'},
+  {label:'ÚLTIMA VOLTA (STINT)',value:p.lapSummary.stintLast,note:`${p.lapSummary.stintLaps} voltas no stint`},
  ]
  const statusOkay=p.mode==='live'&&p.liveFresh
  return <section className="pm34Control" aria-label="Cockpit da corrida">

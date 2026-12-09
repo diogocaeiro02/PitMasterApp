@@ -5,7 +5,7 @@ import {
   Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarDays, Check, ChevronDown, CircleHelp, ClipboardList, GripVertical, Archive,
   Expand, Flag, FlagTriangleRight, Focus, Gauge, History,
   Link2, Pause, Play, Radio, Settings2, ShieldAlert, Timer, Unplug,
-  X, Zap, Layers3, AlertTriangle, Volume2, BarChart3, PartyPopper, LockKeyhole, SlidersHorizontal, UserRound, Menu
+  X, Zap, Layers3, AlertTriangle, Volume2, BarChart3, PartyPopper, LockKeyhole, SlidersHorizontal, UserRound, Users, Menu
 } from 'lucide-react'
 import { emptyTiming, passageNeighbors, type TimingState } from './apex'
 import { paceSummary, lapPerformance } from './pace'
@@ -17,6 +17,8 @@ import { RankingPanel } from './RankingPanel'
 import { pitOverview } from './pit'
 import { formatPitDurationMs } from './pitTime'
 import { StrategyPanel } from './StrategyPanel'
+import {generatePlan} from './strategy'
+import {reconcileCompletedStints,replanRemainingAfterPit} from './strategyLive'
 import { directRivalKarts, noticeTypeLabel, parseRaceControl, type RaceNotice } from './raceControl'
 import demoRaceControl from './palmelaRaceControl.json'
 import { EMPTY_RULES, restoreStrategy, validateStrategy, type PlannedStint } from './strategy'
@@ -70,6 +72,7 @@ import {isRacePage,type AppPage} from './raceNavigation'
 import {UNIVERSAL_PREFIX,restoreUniversalRace,addSession,editSession,activateSession,effectiveSessionKind,type UniversalSession} from './domain/universalRace'
 import './pitmaster.css'
 import './pitmaster-v034.css'
+import './pitmaster-v035.css'
 
 type Turn = { driver: string; startedAt: number; endedAt?: number }
 type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null }
@@ -278,6 +281,11 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
       return u.activeSessionId?[]:(stored ? restoreWorkspace(stored, activeRace.id).pitVisits : [])
     } catch { return [] }
   })
+  const [pendingManualPitStartAt,setPendingManualPitStartAt]=useState<number|null>(null)
+  const [strategySyncWarning,setStrategySyncWarning]=useState('')
+  const autoPlanAttempt=useRef<string|null>(null)
+  const lastAutoPitSignature=useRef<string>('')
+  const lastAutoPitContext=useRef<string|null>(null)
   const [paceOpen, setPaceOpen] = useState(false)
   const [stintsOpen, setStintsOpen] = useState(false)
   const [rivalsOpen, setRivalsOpen] = useState(false)
@@ -310,6 +318,14 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
   // Voltar ao topo ao trocar de página.
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' });setMobileDetails(false);setToolsOpen(false) }, [view])
 
+  // Ferramentas: escape must always dismiss the sheet without changing the race.
+  useEffect(()=>{
+    if(!toolsOpen)return
+    const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')setToolsOpen(false)}
+    document.addEventListener('keydown',onKey)
+    return ()=>document.removeEventListener('keydown',onKey)
+  },[toolsOpen])
+
   // Impede scroll atrás das janelas abertas.
   const anyDialogOpen = extrasOpen || archiveOpen || settingsOpen || showSwap || stintsOpen || paceOpen || rivalsOpen ||
     projectionOpen || pitsOpen || oracleOpen || raceControlOpen || pitConfirmOpen || !!celebration || toolsOpen
@@ -319,6 +335,42 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = previous }
   }, [anyDialogOpen])
+
+  // Plan only once when entering Strategy with sufficient real configuration.
+  // It never replaces a saved/manual plan or the cloud team's existing plan.
+  useEffect(()=>{
+    if(view!=='strategy'||mode==='sim'||!canEditActiveRace||strategy.plan.length||drivers.turns.length)return
+    const key=[activeRace.id,universal.activeSessionId||'race',...drivers.names,JSON.stringify(strategy.rules)].join('|')
+    if(autoPlanAttempt.current===key)return
+    if(!drivers.names.length||strategy.rules.raceMinutes===null||strategy.rules.minStintMinutes===null||strategy.rules.maxStintMinutes===null)return
+    autoPlanAttempt.current=key
+    const generated=generatePlan(strategy.rules,drivers.names)
+    if(!generated.error)setStrategy(current=>current.plan.length?current:{...current,plan:generated.plan})
+    else setStrategySyncWarning(generated.error)
+  },[view,mode,activeRace.id,universal.activeSessionId,canEditActiveRace,strategy.rules,strategy.plan.length,drivers.names,drivers.turns.length])
+
+  // The actual race, including unexpected pits, is authoritative. Never replay a
+  // historical cloud snapshot as a "new" pit; only react to live changes.
+  useEffect(()=>{
+    const context=`${activeRace.id}:${universal.activeSessionId||'race'}`
+    const completedPitSignature=pitVisits.filter(p=>p.exitedAt!==undefined).map(p=>`${p.id}:${p.exitedAt}`).join('|')
+    if(lastAutoPitContext.current!==context){
+      lastAutoPitContext.current=context
+      lastAutoPitSignature.current=completedPitSignature
+      setStrategy(current=>reconcileCompletedStints(current,drivers.turns,pitVisits))
+      return
+    }
+    if(mode==='sim'||!canEditActiveRace||!drivers.turns.length)return
+    const newCompletedPit=completedPitSignature.length>0&&completedPitSignature!==lastAutoPitSignature.current
+    lastAutoPitSignature.current=completedPitSignature
+    if(newCompletedPit){
+      const calculated=replanRemainingAfterPit(strategy,drivers.turns,pitVisits,drivers.names)
+      setStrategy(current=>replanRemainingAfterPit(current,drivers.turns,pitVisits,drivers.names).strategy)
+      setStrategySyncWarning(calculated.warning||'')
+    }else{
+      setStrategy(current=>reconcileCompletedStints(current,drivers.turns,pitVisits))
+    }
+  },[mode,canEditActiveRace,drivers.turns,pitVisits,drivers.names,activeRace.id,universal.activeSessionId])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -629,6 +681,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
 
   function openStintFromHud() {
     setView('race')
+    setMobileDetails(true)
     setFocusMode(false)
     window.setTimeout(() => document.getElementById('pitmaster-driver-management')?.scrollIntoView({behavior:'smooth',block:'center'}), 40)
   }
@@ -898,7 +951,9 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
   function enterPit() {
     if (mode === 'sim') { simPit(); return }
     if (pits.active) return
-    setPitVisits(visits=>[...visits,{id:`pit-${Date.now()}`,enteredAt:Date.now(),source:'manual'}])
+    const timestamp=Date.now()
+    setPitVisits(visits=>[...visits,{id:`pit-${timestamp}`,enteredAt:timestamp,source:'manual'}])
+    setDrivers(current=>({...current,turns:current.turns.map(turn=>turn.endedAt===undefined?{...turn,endedAt:timestamp}:turn)}))
   }
   function exitPit() {
     if (mode === 'sim') return
@@ -907,16 +962,21 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
       !window.confirm(`A paragem está abaixo do mínimo regulamentar. Faltam ${formatPitDurationMs(pits.minTimeRemainingMs)}. Confirmar saída?`)) return
     const timestamp=Date.now()
     setPitVisits(visits=>visits.map(p=>p.exitedAt===undefined?{...p,exitedAt:timestamp}:p))
+    // Start of following stint is confirmed by the pilot, but anchored to exit time.
+    setPendingManualPitStartAt(timestamp)
+    setNextDriver(strategy.plan[drivers.turns.length]?.driver||drivers.names[0]||'')
+    setShowSwap(true)
   }
   function changeDriver(name: string) {
     if (mode === 'sim') return
     if (!name) return
     if (active && minStint !== null && turnMs < minStint * 60_000 && !window.confirm(`O stint mínimo configurado é ${minStint} min. Este piloto só conduziu ${clock(turnMs)}. Confirmar a troca antecipada?`)) return
-    const time = Date.now()
+    const time = pendingManualPitStartAt??Date.now()
     setDrivers(d => ({
       ...d,
       turns: [...d.turns.map(t => t.endedAt === undefined ? { ...t, endedAt: time } : t), { driver: name, startedAt: time }]
     }))
+    setPendingManualPitStartAt(null)
     setShowSwap(false)
     setNextDriver('')
   }
@@ -1042,7 +1102,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
     onDragEnd:()=>{dragCard.current=null}
   })
 
-  return <div className={`app ${focusMode && view === 'race' ? 'focus-mode' : ''} ${!insideRace ? 'app--hub' : ''} ${view==='race'?'app--race':''} ${mobileDetails?'mobile-details-open':''}`} onPointerDownCapture={()=>{if(soundOn)armAudio()}} onKeyDownCapture={()=>{if(soundOn)armAudio()}}>
+  return <div className={`app ${focusMode && view === 'race' ? 'focus-mode' : ''} ${!insideRace ? 'app--hub' : ''} ${view==='race'?'app--race':''} ${mobileDetails?'mobile-details-open':''} ${insideRace && (view==='race'||view==='strategy') && !!hudDriver ? 'app--has-stint' : ''}`} onPointerDownCapture={()=>{if(soundOn)armAudio()}} onKeyDownCapture={()=>{if(soundOn)armAudio()}}>
     <div className="ambient" aria-hidden="true"/>
     {teamLogoUrl&&brandWatermark&&<div className="pm34TeamBackdrop" aria-hidden="true"><img src={teamLogoUrl} alt=""/></div>}
     {insideRace && raceFlash && <><div key={raceFlash.id} className={`raceFlashScreen ${raceFlash.type}`} aria-hidden="true"/>
@@ -1054,16 +1114,17 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
       <div className="brand" aria-label="Pitmaster">
         <div className="brandMark"><Flag size={22} strokeWidth={2.8}/><span className="markPulse"/></div>
         <div className="brandType"><strong>PIT<span>MASTER</span><span className="brandPeriod">.</span></strong><small>RACE INTELLIGENCE</small></div>
-        <span className="version">BETA / 0.34</span>
+        <span className="version">BETA / 0.35</span>
       </div>
       <nav className={`pageNav pm34Nav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label="Navegação principal">
-        <button type="button" className={view==='races'||view==='calendar'?'selected':''} onClick={()=>goToHub('races')}><Flag size={17}/> Provas</button>
+        <button type="button" className={view==='races'?'selected':''} onClick={()=>goToHub('races')}><Flag size={17}/> Provas</button>
+        <button type="button" className={view==='calendar'?'selected':''} onClick={()=>{setToolsOpen(false);setView('calendar')}}><CalendarDays size={17}/> Calendário</button>
         {insideRace&&<>
           <button type="button" className={view==='race'?'selected':''} onClick={()=>setView('race')}><Radio size={17}/> Corrida</button>
           <button type="button" className={view==='strategy'?'selected':''} onClick={()=>setView('strategy')}><ClipboardList size={17}/> Estratégia</button>
           <button type="button" className={view==='ranking'?'selected':''} onClick={()=>setView('ranking')}><BarChart3 size={17}/> Análise</button>
         </>}
-        <button type="button" className={toolsOpen?'selected':''} onClick={()=>setToolsOpen(true)} aria-expanded={toolsOpen} aria-controls="pm34-tools-panel"><Menu size={17}/> Mais</button>
+        <button type="button" className={toolsOpen?'selected':''} onClick={()=>setToolsOpen(open=>!open)} aria-expanded={toolsOpen} aria-controls="pm34-tools-panel"><Menu size={17}/> Mais</button>
       </nav>
       {insideRace && <div className="topright">
         <span className={`connectionBadge ${mode !== 'live' ? 'isDemo' : liveFresh ? 'isConnected' : 'isOffline'}`}>
@@ -1084,12 +1145,19 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
     </header>
     {activeRace.teamId&&insideRace&&<TeamSync key={activeRace.id} profile={activeRace} payload={teamPayload}
       canEdit={canEditActiveRace} disabled={mode==='sim'} onApply={applyTeamPayload}/>}
-    <nav className="pm29BottomNav pm34BottomNav" aria-label="Navegação principal no telemóvel">
-      <button type="button" className={view==='races'||view==='calendar'?'isActive':''} onClick={()=>goToHub('races')}><Flag size={19}/><span>Provas</span></button>
-      <button type="button" className={view==='race'?'isActive':''} onClick={()=>setView('race')}><Radio size={19}/><span>Corrida</span></button>
-      <button type="button" className={view==='strategy'?'isActive':''} onClick={()=>setView('strategy')}><ClipboardList size={19}/><span>Estratégia</span></button>
-      <button type="button" className={view==='ranking'?'isActive':''} onClick={()=>setView('ranking')}><BarChart3 size={19}/><span>Análise</span></button>
-      <button type="button" className={toolsOpen?'isActive':''} onClick={()=>setToolsOpen(true)}><Menu size={19}/><span>Mais</span></button>
+    <nav className="pm29BottomNav pm34BottomNav" aria-label={insideRace?"Navegação da corrida":"Menu principal da equipa"}>
+      {insideRace ? <>
+        <button type="button" className={view==='races'?'isActive':''} onClick={()=>goToHub('races')}><Flag size={19}/><span>Provas</span></button>
+        <button type="button" className={view==='race'?'isActive':''} onClick={()=>setView('race')}><Radio size={19}/><span>Corrida</span></button>
+        <button type="button" className={view==='strategy'?'isActive':''} onClick={()=>setView('strategy')}><ClipboardList size={19}/><span>Estratégia</span></button>
+        <button type="button" className={view==='ranking'?'isActive':''} onClick={()=>setView('ranking')}><BarChart3 size={19}/><span>Análise</span></button>
+      </> : <>
+        <button type="button" className={view==='races'?'isActive':''} onClick={()=>goToHub('races')}><Flag size={19}/><span>Provas</span></button>
+        <button type="button" className={view==='calendar'?'isActive':''} onClick={()=>setView('calendar')}><CalendarDays size={19}/><span>Calendário</span></button>
+        <button type="button" onClick={onProfileOpen}><Users size={19}/><span>Equipa</span></button>
+        <button type="button" onClick={()=>setView('ranking')}><BarChart3 size={19}/><span>Análise</span></button>
+      </>}
+      <button type="button" className={toolsOpen?'isActive':''} onClick={()=>setToolsOpen(open=>!open)} aria-expanded={toolsOpen} aria-controls="pm34-tools-panel"><Menu size={19}/><span>Mais</span></button>
     </nav>
     {toolsOpen&&<div className="pm29ToolsOverlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setToolsOpen(false)}}>
       <section id="pm34-tools-panel" className="pm29ToolsSheet" role="dialog" aria-modal="true" aria-label="Ferramentas da Pitmaster">
@@ -1105,7 +1173,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
           <button type="button" onClick={()=>{setToolsOpen(false);setArchiveOpen(true)}}><Archive size={19}/><span>Histórico <small>Sessões guardadas</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);openExtras()}}><ShieldAlert size={19}/><span>Penalizações <small>Race Control</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);setSettingsOpen(true)}}><Settings2 size={19}/><span>Ligação ao Live Timing <small>Fonte de cronometragem da prova</small></span><ArrowRight size={17}/></button>
-          <button type="button" onClick={()=>{setToolsOpen(false);setView('calendar')}}><CalendarDays size={19}/><span>Calendário <small>Próximas provas</small></span><ArrowRight size={17}/></button>
+          <button type="button" onClick={()=>{setToolsOpen(false);setView('calendar')}}><CalendarDays size={19}/><span>Calendário <small>Provas da equipa e próximas datas</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);onProfileOpen()}}><UserRound size={19}/><span>Perfil e definições <small>Conta, som, visual e backups</small></span><ArrowRight size={17}/></button>
         </div>
       </section>
@@ -1117,11 +1185,12 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
     </div>}
 
     {insideRace&&stintBanner&&hudDriver&&!pits.active&&<div className={`stintWarningRibbon alert-${stintBanner.stage}`} role="alert"><AlertTriangle size={21}/><div><strong>{stintBanner.stage==='limit'?'STINT MÁXIMO ATINGIDO':stintBanner.stage==='one'?'BOX URGENTE':stintBanner.stage==='two'?'BOX IMINENTE':'PREPARAR BOX'}</strong><span>{stintBanner.stage==='limit'?'Confirma a entrada na box.':`~${stintBanner.stage==='four'?4:stintBanner.stage==='two'?2:1} volta(s) até ao limite · ${clock(Math.max(0,limitLeft??0))}`}</span></div><button onClick={()=>setStintBanner(null)} aria-label="Dispensar aviso"><X size={18}/></button></div>}
+    {insideRace&&pendingManualPitStartAt!==null&&!showSwap&&<button className="pitConfirmNudge" onClick={()=>setShowSwap(true)}><LockKeyhole size={17}/> Confirmar o piloto que saiu das boxes <ArrowRight size={15}/></button>}
     {insideRace&&waitingPit&&!pitConfirmOpen&&<button className="pitConfirmNudge" onClick={()=>{setPitConfirmDriver(waitingPit.driverConfirmed||strategy.plan[drivers.turns.length-1]?.driver||drivers.names[0]||'');setPitConfirmOpen(true)}}><LockKeyhole size={17}/> Confirmar o piloto que entrou no pit <ArrowRight size={15}/></button>}
     {insideRace && (view==='race'||view==='strategy') && !!hudDriver && <StintHUD driver={hudDriver} result={hudResult} simulated={simulatedTurn} paused={simulatedTurn && !simulation!.running} onManage={openStintFromHud}/>}
 
     <main key={view} className={`workspace workspace--${view}`}>
-      {view === 'races' ? <><TeamHub userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/><RaceLibrary collection={visibleRaces} onCreate={()=>{void makeRace()}} onOpen={openRace} onDelete={id=>{void removeRace(id)}} onCalendar={()=>setView('calendar')} canCreate={canEditTeam} canDelete={canEditTeam} shared={selectedTeam!=='personal'}/></>
+      {view === 'races' ? <><TeamHub userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onOpenSettings={onProfileOpen} onCalendar={()=>setView('calendar')} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/><RaceLibrary collection={visibleRaces} onCreate={()=>{void makeRace()}} onOpen={openRace} onDelete={id=>{void removeRace(id)}} onCalendar={()=>setView('calendar')} canCreate={canEditTeam} canDelete={canEditTeam} shared={selectedTeam!=='personal'}/></>
       : view === 'calendar' ? <RaceCalendar collection={visibleRaces} onOpen={openRace} onCreate={()=>{void makeRace()}}/>
       : view === 'setup' ? <><RaceSetup collection={collection} active={activeRace}
         universal={universal} onSessionAdd={addUniversalSession} onSessionSelect={selectUniversalSession} onSessionUpdate={updateUniversalSession}
@@ -1345,7 +1414,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
       </div></details>
       </> : <StrategyPanel
         strategy={strategy} onChange={setStrategy} drivers={drivers.names}
-        turns={drivers.turns} pitVisits={pitVisits} now={now}
+        turns={drivers.turns} pitVisits={pitVisits} now={now} syncWarning={strategySyncWarning}
         onAddDriver={name => setDrivers(d => ({ ...d, names: d.names.includes(name) ? d.names : [...d.names, name] }))}
         onRemoveDriver={name => setDrivers(d => ({ ...d, names: d.names.filter(n => n !== name) }))}
         onSelectNext={stageDriver} onResetRace={resetRace} onBack={() => setView('race')}
@@ -1441,12 +1510,13 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId}:{onPr
     {celebration&&<div className="overlay victoryOverlay"><div className="confettiArea" aria-hidden="true">{Array.from({length:48},(_,i)=><i key={i} style={{left:`${(i*37)%100}%`,background:['#FF6A22','#FFE07A','#36F2E0','#FF4C61'][i%4],animationDelay:`${(i%13)*0.11}s`,animationDuration:`${2+(i%5)*0.31}s`}}/>)}</div><div className="modal victoryModal" role="dialog" aria-modal="true" aria-labelledby="victory-title"><PartyPopper size={48} color="#FF6A22"/><div className="overline">A NOSSA EQUIPA CRUZOU A META</div><h2 id="victory-title">BANDEIRA DE XADREZ!</h2><h3>{celebration.team} · Kart #{selectedKart}</h3><p>Conseguimos, equipa! Grande trabalho em pista e nas boxes. Mais uma sessão concluída.</p><div className="victoryPosition">{celebration.position?`P${celebration.position} · classificação provisória`:'Classificação final por confirmar'}</div><button className="solidBtn full" onClick={()=>{setCelebration(null);setView('ranking')}}>VER RESULTADOS <ArrowRight size={17}/></button><button className="quietBtn full" onClick={()=>setCelebration(null)}>Fechar</button></div></div>}
     {showSwap && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setShowSwap(false) }}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="swap-title"><div className="modalHead"><div><div className="overline">DRIVER CHANGE</div><h2 id="swap-title">{active ? 'Troca de piloto' : 'Iniciar turno'}</h2></div><button className="iconBtn" onClick={() => setShowSwap(false)} aria-label="Fechar"><X size={20}/></button></div><p className="modalCopy">{active ? `Terminar o turno de ${active.driver} e iniciar o do próximo piloto.` : 'Seleciona o piloto que vai começar a conduzir.'}</p><label className="inputLabel" htmlFor="driver-next">PRÓXIMO PILOTO</label><select id="driver-next" className="formInput" value={nextDriver} onChange={event => setNextDriver(event.target.value)}><option value="">Selecionar piloto…</option>{drivers.names.map(name => <option key={name} value={name}>{name}</option>)}</select><button className="solidBtn full" disabled={!nextDriver} onClick={() => changeDriver(nextDriver)}><Check size={18}/> Confirmar {active ? 'troca' : 'início'}<ArrowRight size={17}/></button></div></div>}
     {profileOpen&&profileSettingsTarget&&createPortal(<div className="pm33GeneralSettings">
+      <TeamHub managementOnly userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}} />
       <div className="pm33SettingRow"><div><strong><Volume2 size={17}/> Alertas sonoros</strong><small>Som de avisos de stint, warnings e penalizações neste dispositivo.</small></div><button type="button" className={`pm33Toggle ${soundOn?'on':''}`} aria-pressed={soundOn} aria-label={soundOn?'Desativar alertas sonoros':'Ativar alertas sonoros'} onClick={()=>{if(!soundOn)armAudio();setSoundOn(v=>!v)}}>{soundOn?'Ligado':'Desligado'}</button></div>
       <button type="button" className="authSecondarySubmit pm33SettingAction" disabled={!soundOn} onClick={()=>{armAudio();window.setTimeout(()=>playSignal('warning'),120)}}><Volume2 size={16}/> Testar alerta sonoro</button>
       <div className="pm33SettingRow"><div><strong><GripVertical size={17}/> Organização do dashboard</strong><small>Escolhe a ordem dos cartões no painel da corrida.</small></div></div>
       <button type="button" className="authSecondarySubmit pm33SettingAction" onClick={()=>{setLayoutEditing(true);setView('race');onProfileClose()}}><GripVertical size={16}/> Organizar cartões</button>
       <button type="button" className="authSecondarySubmit pm33SettingAction" onClick={()=>{if(window.confirm('Repor a ordem original dos cartões neste dispositivo?')){setDashboardOrder(readDashboardOrder(null));setHeroOrder(readHeroOrder(null))}}}>Repor disposição original</button>
-      <div className="pm33SettingRow"><div><strong><Layers3 size={17}/> Identidade da equipa</strong><small>Mostra discretamente o logo da equipa no fundo. Podes alterá-lo no Espaço da equipa.</small></div><button type="button" className={`pm33Toggle ${brandWatermark?'on':''}`} aria-pressed={brandWatermark} onClick={()=>setBrandWatermark(v=>!v)}>{brandWatermark?'Visível':'Oculto'}</button></div>
+      <div className="pm33SettingRow"><div><strong><Layers3 size={17}/> Identidade da equipa</strong><small>Mostra o logo de forma discreta no fundo. Podes alterá-lo nesta área de Gestão de equipas.</small></div><button type="button" className={`pm33Toggle ${brandWatermark?'on':''}`} aria-pressed={brandWatermark} onClick={()=>setBrandWatermark(v=>!v)}>{brandWatermark?'Visível':'Oculto'}</button></div>
       <div className="pm33SettingRow"><div><strong><Gauge size={17}/> Preferências do Race Control</strong><small>Personaliza apenas os indicadores secundários. O alerta prioritário permanece sempre visível.</small></div></div>
       <label className="pm34ProfileCheck"><input type="checkbox" checked={raceControlPrefs.showTable} onChange={event=>updateRaceControlPreferences({showTable:event.target.checked})}/><span>Mostrar rivais na classificação</span></label>
       <label className="pm34ProfileCheck"><input type="checkbox" checked={raceControlPrefs.showPits} onChange={event=>updateRaceControlPreferences({showPits:event.target.checked})}/><span>Mostrar contadores de paragens</span></label>

@@ -25,6 +25,7 @@ type Props = {
   onSelectNext: (driver: string) => void
   onBack: () => void
   onResetRace: () => void
+  syncWarning?: string
 }
 const ruleFields: { key: keyof RaceRules; label: string; unit: string; placeholder: string; help: string }[] = [
   { key: 'raceMinutes', label: 'Duração da corrida', unit: 'min', placeholder: '420', help: 'Tempo total da prova' },
@@ -73,9 +74,11 @@ function PitTimeInput({seconds, onCommit, disabled=false, label, minimum=0}: {
   </span>
 }
 
-export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemoveDriver, turns, pitVisits=[], now, onSelectNext, onBack, onResetRace }: Props) {
+export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemoveDriver, turns, pitVisits=[], now, onSelectNext, onBack, onResetRace, syncWarning='' }: Props) {
   const [draft, setDraft] = useState<Strategy|null>(null)
   const [confirmMessage,setConfirmMessage]=useState('')
+  const actualFingerprint=turns.map(t=>`${t.startedAt}:${t.endedAt??'live'}`).join('|')
+  useEffect(()=>{setDraft(null)},[actualFingerprint])
   const actualLocked = turns.filter(turn=>turn.endedAt !== undefined).length
   const runningIndex = turns.findIndex(turn=>turn.endedAt===undefined)
   // Persisted actual records always override editable plans.
@@ -155,6 +158,7 @@ export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemo
         </>}
       </div>
     </section>
+    {syncWarning&&<p className="strategyIssue" role="status"><AlertTriangle size={17}/>{syncWarning}</p>}
     {confirmMessage&&<p className="strategyHint" role="status">{confirmMessage}</p>}
     {plan.length > 0 && <div className="strategyScoreGrid">
       <div className="strategyScore"><small>STINTS PLANEADOS</small><strong>{plan.length || '—'}</strong><span>Mínimo: {rules.minTeamStints ?? 'por definir'}</span></div>
@@ -186,7 +190,7 @@ export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemo
     <section className="card strategyPlanner">
       <div className="cardHeading plannerHeading"><div><div className="overline">03 / RACE PLAN</div><h2><Flag size={21}/> Plano de stints</h2><p>Distribuição editável dos turnos por ordem de entrada em pista.</p></div><div className="plannerActions"><button className="quietBtn" onClick={addStint}><Plus size={17}/> Adicionar stint</button><button className="solidBtn" onClick={autoGenerate}><WandSparkles size={18}/> Gerar plano equilibrado</button></div></div>
       {generatorError && <div className="strategyIssue"><AlertTriangle size={18}/>{generatorError}</div>}
-      <div className="planSummary"><span><Clock3 size={16}/> {plan.length ? `Duração projetada: ${minutesText(budgetMinutes(editing))}` : 'Ainda sem plano'}</span><span>Inclui {rules.minPitSeconds === null ? '—' : formatPitDurationSeconds(rules.minPitSeconds)} por paragem prevista{rules.minPitSeconds === null ? ' (tempo de boxes não configurado)' : ''}</span></div>
+      {plan.length>0&&<div className="planSummary"><span><Clock3 size={16}/> Duração projetada: {minutesText(budgetMinutes(editing))}</span><span>Inclui {rules.minPitSeconds === null ? '—' : formatPitDurationSeconds(rules.minPitSeconds)} por paragem prevista{rules.minPitSeconds === null ? ' (tempo de boxes não configurado)' : ''}</span></div>}
       {plan.length>0&&<div className="liveBudgetPanel"><span>PROJEÇÃO COM TEMPOS REAIS + PLANO FUTURO</span><strong>{raceClock(liveBudget.totalMs/60_000)} h</strong><small>{liveBudget.deltaMs===null?'Configura a duração da corrida para comparar':`${liveBudget.deltaMs>=0?'+':'−'}${raceClock(Math.abs(liveBudget.deltaMs)/60000)} h face à duração da prova`}</small><small>{liveBudget.finished} stint(s) concluído(s) incluído(s) com tempo real; os restantes são estimativas.</small></div>}
       {plan.length > 0 ? <>
         <div className="strategyTimeline" aria-label="Distribuição dos stints">{plan.map((stint, index) => <div className="strategyTimelineSegment" key={stint.id} style={{ flex: Math.max(0.15, stint.minutes) }} title={`Stint ${index + 1} · ${stint.driver} · ${minutesText(stint.minutes)}`}><span>{index + 1}</span></div>)}</div>
@@ -197,11 +201,12 @@ export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemo
           const finished = idx < turns.length && turns[idx].endedAt !== undefined
           const running = idx < turns.length && turns[idx].endedAt === undefined
           const hasDeviation = idx < turns.length && turns[idx].driver !== stint.driver
+          const matchedPit=turns[idx]?.endedAt!==undefined?pitVisits.find(p=>Math.abs(p.enteredAt-turns[idx].endedAt!)<=5000):undefined
           return <div className={`planRow ${running ? 'planRunning' : ''} ${finished?'planLocked':''}`} key={stint.id}>
             <div className="planIndex"><strong>{finished?<LockKeyhole size={17}/>:String(idx+1).padStart(2,'0')}</strong><small>{finished ? 'BLOQUEADO' : running ? 'EM PISTA' : 'PLANEADO'}</small></div>
             <select className="formInput planDriver" aria-label={`Piloto do stint ${idx+1}`} value={finished?turns[idx]?.driver||stint.driver:running?turns[idx]?.driver||stint.driver:stint.driver} disabled={finished||running} onChange={event => updateStint(stint.id, { driver: event.target.value })}><option value="">Seleciona</option>{drivers.map(driver => <option key={driver} value={driver}>{driver}</option>)}{stint.driver && !drivers.includes(stint.driver) && <option value={stint.driver}>{stint.driver} (removido)</option>}</select>
-            <div className="planMinutes"><input className="formInput" type="number" min="0.01" step="0.01" value={finished?Math.max(0,((turns[idx]?.endedAt??now)-(turns[idx]?.startedAt??now))/60000).toFixed(2):stint.minutes} disabled={finished} aria-label={`Duração em minutos do stint ${idx+1}`} onChange={event => updateStint(stint.id, { minutes: Number(event.target.value) || 0 })}/><small>min</small></div>
-            <div className="planTimes"><strong>{raceClock(start)} — {raceClock(start + stint.minutes)}</strong><small>{hasDeviation ? 'Piloto real diferente do plano' : finished ? 'Tempo real imutável' : running ? 'Turno em curso' : 'Tempo estimado de prova'}</small>{idx<plan.length-1&&<label className="pitPlanInput">BOX PREVISTA <PitTimeInput label={`Tempo previsto do pit após stint ${idx+1}`} minimum={rules.minPitSeconds??0} seconds={finished&&pitVisits[idx]?.exitedAt!==undefined?(pitVisits[idx].exitedAt!-pitVisits[idx].enteredAt)/1000:stint.pitSeconds??rules.minPitSeconds} disabled={finished} onCommit={value=>updateStint(stint.id,{pitSeconds:value})}/></label>}</div>
+            <div className="planMinutes"><input className="formInput" type="number" min="0.01" step="0.01" value={finished?Math.max(0,((turns[idx]?.endedAt??now)-(turns[idx]?.startedAt??now))/60000).toFixed(2):stint.minutes} disabled={finished||running} aria-label={`Duração em minutos do stint ${idx+1}`} onChange={event => updateStint(stint.id, { minutes: Number(event.target.value) || 0 })}/><small>min</small></div>
+            <div className="planTimes"><strong>{raceClock(start)} — {raceClock(start + stint.minutes)}</strong><small>{hasDeviation ? 'Piloto real diferente do plano' : finished ? 'Tempo real imutável' : running ? 'Turno em curso' : 'Tempo estimado de prova'}</small>{idx<plan.length-1&&<label className="pitPlanInput">{finished&&matchedPit?'BOX REAL':'BOX PREVISTA'} <PitTimeInput label={`Tempo ${finished&&matchedPit?'real':'previsto'} do pit após stint ${idx+1}`} minimum={finished?0:rules.minPitSeconds??0} seconds={finished&&matchedPit?.exitedAt!==undefined?(matchedPit.exitedAt-matchedPit.enteredAt)/1000:stint.pitSeconds??rules.minPitSeconds} disabled={finished||running} onCommit={value=>updateStint(stint.id,{pitSeconds:value})}/></label>}</div>
             <div className="planRowTools"><button onClick={() => moveStint(idx, -1)} disabled={idx === 0 || finished || running || locked(idx-1)} title="Mover para cima" aria-label={`Subir stint ${idx + 1}`}><ArrowUp size={15}/></button><button onClick={() => moveStint(idx, 1)} disabled={idx === plan.length-1 || finished || running || locked(idx+1)||runningIndex===idx+1} title="Mover para baixo" aria-label={`Descer stint ${idx+1}`}><ArrowDown size={15}/></button><button disabled={finished||running} onClick={() => updatePlan({ ...editing, plan: plan.filter(s => s.id !== stint.id) })} title="Remover stint" aria-label={`Remover stint ${idx+1}`}><Minus size={15}/></button></div>
           </div>
         })}</div>

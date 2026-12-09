@@ -60,7 +60,7 @@ export function RaceCalendar({collection,onOpen,onCreate}:Props){
         <div className="calendarAgendaItems">{selected.map(e=><button type="button" key={e.race.id} className={`calendarAgendaItem calendarAgendaV21Item ${statusClass(e.race)}`} onClick={()=>onOpen(e.race.id)}><time>{e.date.toLocaleDateString('pt-PT',{day:'2-digit',month:'short'})}</time><strong>{e.race.name}</strong><small><MapPin size={12}/>{e.race.track||'Pista por definir'}</small><span className="calendarAgendaState">{statusTitle(e.race)}</span><ChevronRight size={16}/></button>)}</div>
         {!selected.length&&<div className="calendarAgendaEmpty"><Clock3 size={22}/><strong>Nenhuma prova agendada</strong><span>Neste período ainda não há competições.</span></div>}
         {!!undated.length&&<div className="calendarUndated"><h3>Sem data <span>{undated.length}</span></h3>{undated.map(r=><button type="button" key={r.id} onClick={()=>onOpen(r.id)}><Flag size={14}/>{r.name}<ChevronRight size={15}/></button>)}</div>}
-        <div className="calendarBottomNote"><Check size={16}/> Cada evento pertence a uma prova guardada neste dispositivo.</div>
+        <div className="calendarBottomNote"><Check size={16}/> Provas da equipa aparecem automaticamente aos respetivos membros; provas privadas permanecem pessoais.</div>
       </aside>
     </div>
   </section>

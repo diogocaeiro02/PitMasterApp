@@ -1,0 +1,167 @@
+/* Pitmaster V0.35 — safe surfaces and spacing system. */
+:root{--pm35-gap-xs:8px;--pm35-gap-sm:12px;--pm35-gap-md:16px;--pm35-gap-lg:24px}
+/* V0.34 accidentally reset a fixed tool overlay to position:relative. */
+.app>.pm29ToolsOverlay{position:fixed!important;inset:0!important;z-index:2400!important;display:flex!important;overflow:hidden}
+.app>.pm29ToolsOverlay .pm29ToolsSheet{position:relative;max-height:100dvh;min-width:0;overscroll-behavior:contain}
+/* Modal must not be a descendant of the animated, transformed workspace. The Copilot is portalled to body. */
+body>.copilotOverlay{position:fixed!important;inset:0;z-index:8000!important;display:flex;overscroll-behavior:contain}
+body>.copilotOverlay .copilotDrawer{min-width:0;max-width:100%;height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body>.copilotOverlay .copilotDrawerBody{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* Prevent unnecessary horizontal scrolling without disabling pinch-to-zoom accessibility. */
+html,body,#root{max-width:100%;min-width:0}
+html,body{overflow-x:clip}
+.app,.app>.workspace,.app>.topbar{min-width:0;max-width:100%}
+.app .workspace :is(.card,.strategyScreen,.strategyPlanner,.strategyHeading,.wizard,.wizardPage,.calendarPage,.hubPage,.pmTeamHub){min-width:0;max-width:100%}
+/* Make brand presence perceptible but not behind vital timing readings. */
+.app .pm34TeamBackdrop img{opacity:.065;max-height:62vh}
+/* Common card vertical rhythm. */
+.app .strategyScreen{display:grid;gap:14px}
+.app .strategyScreen>.card,.app .strategyScreen>.strategySandbox,.app .strategyScreen>.strategyBottomBar{margin:0!important}
+.app .strategyScreen .card{padding:clamp(14px,2.1vw,22px)!important}
+.app .strategyScreen .cardHeading{margin-bottom:13px!important}
+.app .strategyScreen .strategyPlanner .emptyPlanner{min-height:0;padding:17px 18px;gap:12px}
+.app .strategyScreen .strategyPlanner .planSummary{margin-bottom:8px}
+.app .strategyScreen .pitHistoryPanel .hint{margin:12px 0 0;padding:0;min-height:0}
+.app .strategyScreen .strategyBottomBar{border-radius:13px}
+.app .raceSetup .wizard,.app .raceSetup .raceSetupManage,.app .raceSetup .raceHubAdvanced{min-width:0;max-width:100%}
+.app .raceSetup .wizardTwo{min-width:0}
+/* Consistent hierarchy: the team selector is an app context, not a settings page. */
+.app .pm35TeamCompact{padding:12px 15px!important;border-radius:12px!important;margin-bottom:12px!important}
+.pm35TeamSwitch{display:flex;align-items:center;gap:11px;min-width:0}
+.pm35TeamSwitch>div{flex:1;min-width:0}
+.pm35TeamAvatar{width:42px;height:42px;flex:none;border-radius:10px;border:1px solid #3d5360;background:#172936;display:grid;place-items:center;overflow:hidden}
+.pm35TeamAvatar img{width:100%;height:100%;object-fit:contain;padding:4px}
+.pm35TeamTitle{display:block;color:#a6bbc9;font-size:10px;font-weight:800;letter-spacing:.065em;margin-bottom:3px}
+.pm35TeamSwitch select{display:block;width:100%;max-width:100%;min-width:0;min-height:39px;background:#172531;border:1px solid #354f60;border-radius:9px;color:#eff4f7;font-size:13px;font-weight:800;padding:6px 12px}
+.pm35TeamSwitch button{display:grid;place-items:center;flex:none;min-width:39px;height:39px;border:1px solid #334956;border-radius:9px;background:#1a2934;color:#becbd5}
+.pm35TeamMeta{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:6px 0 0 53px;color:#95adbd;font-size:11px}
+.pm35TeamMeta a,.pm35TeamMeta button{border:0;background:transparent;color:#a5d7e6;font-size:11px;font-weight:750;padding:6px 1px;display:inline-flex;align-items:center;gap:5px}
+.pm35TeamManager{padding:15px 0 2px;display:grid;gap:14px;border-top:1px solid #344655;margin-top:18px}
+.pm35TeamManager>h3{margin:0;color:#e5f1f5}
+.pm35TeamManager .pm34TeamBrand{margin:0}
+.pm35TeamManager .pmTeamMembers{display:block;margin:0}
+.pm35TeamManager .pmTeamFirst{display:grid;gap:10px}
+.pm35TeamManager input,.pm35TeamManager select{min-width:0;max-width:100%}
+@media(max-width:760px){
+ .app{max-width:100vw!important;width:100%;overflow-x:clip;padding-bottom:calc(165px + env(safe-area-inset-bottom,0px))!important}
+ .app .workspace{min-width:0;width:100%;max-width:100vw;padding-inline:12px!important}
+ .app .strategyScreen{gap:10px}
+ .app .strategyScreen .card{padding:13px!important}
+ .app .strategyScreen .strategyHeading{gap:11px}
+ .app .strategyScreen .strategyHeading h1{font-size:clamp(33px,10vw,50px)}
+ .app .strategyScreen .plannerHeading,.app .strategyScreen .cardHeading{flex-wrap:wrap;gap:10px}
+ .app .strategyScreen .plannerActions{display:flex;flex-wrap:wrap;gap:7px;min-width:0;max-width:100%}
+ .app .strategyScreen .plannerActions button{flex:1 1 155px;min-width:0;max-width:100%;white-space:normal}
+ .app .strategyScreen .emptyPlanner{display:flex;flex-direction:column;align-items:flex-start!important;gap:10px!important}
+ .app .strategyScreen .emptyPlanner button{width:100%;justify-content:center}
+ .app .strategyScreen .pitHistoryPanel{min-height:0}
+ .app .strategyScreen .strategyBottomBar{padding:13px!important;display:grid;gap:10px}
+ .app .strategyScreen .strategyBottomBar button{width:100%;justify-content:center}
+ .app .raceSetup :is(.wizardTwo,.wizardRuleGroup,.wizardPage,.wizard,.raceSetupManage,.raceHubAdvanced){min-width:0;max-width:100%}
+ .app .raceSetup .wizardFooter{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}
+ .app .raceSetup .wizardFooter>button{flex-shrink:0;min-width:0}
+ .app .raceSetup .wizardFooter>span{text-align:center}
+ .app .pm35TeamCompact{padding:10px 11px!important}
+ .pm35TeamAvatar{width:37px;height:37px}
+ .pm35TeamMeta{margin-left:48px}
+ .pm35TeamSwitch{gap:9px}
+ .pm35TeamSwitch>button{min-width:39px}
+ /* iOS: editable fields must not trigger focus-zoom. Pinch-to-zoom stays available. */
+ .app input:not([type="checkbox"]):not([type="radio"]),.app select,.app textarea,.authScreen input{font-size:16px!important}
+ /* Compact race-only HUD: one stable row above bottom navigation. */
+ .app>.stintHud{box-sizing:border-box;position:fixed!important;z-index:75!important;left:8px!important;right:8px!important;bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;transform:none!important;width:auto!important;max-width:none!important;min-height:64px;max-height:72px;display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.8fr)!important;gap:9px!important;align-items:center!important;padding:9px 11px 11px!important;border:1px solid #3d5868!important;background:#142431f5!important;border-radius:11px!important;box-shadow:0 6px 22px #0008!important;backdrop-filter:blur(16px)}
+ .app>.stintHud .stintHudIdentity{grid-column:auto!important;padding:0!important;min-width:0;gap:3px}
+ .app>.stintHud .stintHudEyebrow{font-size:8px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .app>.stintHud .stintHudEyebrow b{font-size:8px;white-space:nowrap}
+ .app>.stintHud .stintHudIdentity>strong{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .app>.stintHud .stintHudContext{display:none}
+ .app>.stintHud .stintHudMetric{display:grid;gap:4px!important;min-width:0;border-left:1px solid #324d5b!important;border-top:0!important;padding:0 0 0 8px!important}
+ .app>.stintHud .stintHudMetric>span{display:flex;align-items:center;gap:3px;font-size:8px;min-height:0!important;overflow:hidden;line-height:1.15;white-space:nowrap}
+ .app>.stintHud .stintHudMetric>span svg{width:11px;height:11px;flex-shrink:0}
+ .app>.stintHud .stintHudDigits{font:850 clamp(15px,4.1vw,21px)/1.1 var(--r-head)!important;white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
+ .app>.stintHud .stintHudTools{display:none!important}
+ .app>.stintHud .stintHudTrack{bottom:0;left:11px;right:11px;height:2px}
+ .app.app--race:not(.mobile-details-open)>.stintHud{display:grid!important}
+ .app>.stintHud .stintHudIdentity{cursor:pointer}
+ .app>.stintHud .stintHudMobileManage{display:block;position:absolute;inset:0;z-index:4;border:0;background:transparent;border-radius:11px;cursor:pointer}
+ .app>.stintHud .stintHudMobileManage:focus-visible{outline:2px solid #ffa16e;outline-offset:3px}
+ body>.copilotOverlay{align-items:flex-end!important;padding:0!important}
+ body>.copilotOverlay .copilotDrawer{height:min(89dvh,800px)!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 8px)!important;border-radius:18px 18px 0 0!important}
+ body>.copilotOverlay .copilotDrawerHead{flex:0 0 auto}
+ body>.copilotOverlay .copilotDrawerActions{flex:0 0 auto}
+}
+@media(max-width:370px){
+ .app>.stintHud{gap:6px!important;padding-inline:7px!important}
+ .app>.stintHud .stintHudMetric{padding-left:5px!important}
+ .app>.stintHud .stintHudDigits{font-size:15px!important}
+ .app>.stintHud .stintHudEyebrow{font-size:7px!important}
+}
+
+/* The menu stays outside document flow and its own launcher remains usable. */
+.app:has(>.pm29ToolsOverlay)>.topbar{position:relative;z-index:2500!important}
+@media (min-width:761px){
+ .app:has(>.pm29ToolsOverlay)>.pm29ToolsOverlay .pm29ToolsSheet{margin-top:62px;max-height:calc(100dvh - 62px)}
+}
+@media (max-width:760px){
+ .app:has(>.pm29ToolsOverlay)>.pm29BottomNav{z-index:2500!important}
+ .app>.pm29ToolsOverlay{padding-bottom:calc(65px + env(safe-area-inset-bottom,0px))!important}
+ .app>.pm29ToolsOverlay .pm29ToolsSheet{max-height:calc(100dvh - 75px - env(safe-area-inset-bottom,0px))!important}
+}
+/* The small team selector is an app context, not a settings container. */
+.pm35TeamManager .pmTeamMembers ul{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}
+.pm35TeamManager .pmTeamMembers li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #354858;border-radius:9px}
+.pm35TeamManager .pmTeamMembers li small{color:#97b1bf}
+.pm35TeamManager .pmTeamMembers>strong{display:inline-flex;align-items:center;gap:8px}
+.pm35TeamManager form{display:flex;flex-wrap:wrap;gap:8px}
+.pm35TeamManager form input{flex:1 1 190px;background:#172531;border:1px solid #435b69;color:#fff;border-radius:9px;min-height:44px;padding:9px}
+.pm35TeamManager form select{flex:1 1 140px;background:#172531;border:1px solid #435b69;color:#fff;border-radius:9px;min-height:44px;padding:9px}
+.pm35TeamManager form button{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #885e43;background:#e9925c;color:#121719;font-weight:850;border-radius:9px}
+.pm35TeamManager form small{flex:1 1 100%;font-size:11px;color:#a8bdc9;line-height:1.45}
+.pm35TeamManager .pm34TeamBrand{padding:10px;gap:10px}
+.pm35TeamManager .pm34TeamAvatar{width:55px;height:55px}
+.app .pm34TeamBackdrop img{mix-blend-mode:screen;opacity:.075;filter:contrast(.9) saturate(.8)}
+/* Consistent setup form width: centered on desktop, full width on phones. */
+.app .wizardFields,.app .wizardRules,.app .wizardTeam,.app .wizardTiming,.app .wizardReview{max-width:min(100%,1040px);width:100%;margin-inline:auto}
+.app .wizardContent{min-height:0;padding:clamp(14px,2.1vw,25px)!important}
+.app .wizardRuleGroup{padding:clamp(12px,1.3vw,17px);gap:12px}
+.app .wizardAdvancedToggle{background:#1b2b38;border-color:#435469;color:#d9e7f2}
+.app .wizardSectionIntro{margin-bottom:13px}
+.app .wizardFooter{padding:13px clamp(14px,2.1vw,25px)}
+.app .raceSetupManage,.app .raceHubAdvanced.card{margin-top:12px!important}
+.app .raceSetupManage>summary,.app .raceHubAdvanced>summary{min-height:49px;align-items:center}
+/* Strategy: one neutral canvas, only statuses & actions have strong color. */
+.app .strategyScreen{gap:12px!important}
+.app .strategyScreen .strategySandbox{background:#172633!important;border-color:#486475!important;border-left-color:#86b1c8!important}
+.app .strategyScreen .strategyScore{background:#172633!important;border:1px solid #3b5060!important;border-top-width:1px!important}
+.app .strategyScreen .strategyPlanner{background:#14212c!important;border-color:#374c5b!important}
+.app .strategyScreen .pitHistoryPanel{background:#14212c!important;border-color:#374c5b!important}
+.app .strategyScreen .emptyPlanner{background:#182833!important;border-color:#496171!important}
+.app .strategyScreen .emptyPlanner strong{color:#eff5f8}
+.app .strategyScreen .strategyBottomBar{background:#172633!important;border:1px solid #385464!important;color:#eff4f7}
+.app .strategyScreen .strategyBottomBar button:disabled{opacity:.55}
+.app .strategyScreen .strategyHeading{margin-bottom:0!important}
+.app .strategyScreen .cardHeading{margin-bottom:12px!important}
+.app .strategyScreen .pitHistoryPanel .hint{color:#9db1bc}
+@media(max-width:760px){
+ .app .wizardRules,.app .wizardFields,.app .wizardTeam,.app .wizardTiming,.app .wizardReview{max-width:100%;margin:0}
+ .app .wizardTwo{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .app .strategyScreen .emptyPlanner{flex-direction:column!important;align-items:stretch!important}
+ .app .strategyScreen .emptyPlanner>.solidBtn{width:100%}
+ .app .strategyScreen .strategyBottomBar{padding:12px!important}
+}
+@media(max-width:390px){
+ .app .wizardTwo{grid-template-columns:minmax(0,1fr)}
+ .app .wizardFooter button{font-size:10px;padding-inline:8px}
+ .app .wizardFooter>span{font-size:10px}
+}
+
+/* Application-like touch behaviour: users asked for no gesture zoom. */
+@media (pointer:coarse){html,body{touch-action:pan-x pan-y}}
+
+/* The mobile manage surface is invisible outside the mobile HUD layout. */
+@media (min-width:761px){.app>.stintHud .stintHudMobileManage{display:none}}
+
+/* Setup advanced actions share the same horizontal grid as the wizard. */
+.app .extrasSetupEntry{max-width:100%;width:100%;margin:12px 0 0;padding:12px 14px;flex-wrap:wrap;min-width:0}
+.app .extrasSetupEntry>span{min-width:0;flex:1 1 200px;line-height:1.45}
+@media(max-width:760px){.app .extrasSetupEntry{margin:10px 0 0;gap:7px}.app .extrasSetupEntry button{width:100%;justify-content:center}}
