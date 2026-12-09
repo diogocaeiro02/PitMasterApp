@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {Cloud,LogIn,RefreshCcw,ShieldAlert} from 'lucide-react'
 import {authFromRedirect,cloudConfig,createRoom,getRoomState,inviteCode,joinRoom,makeSecret,parseInvite,
-  readCloudSession,readRoomLink,refreshCloudSession,saveRoomState,sendLoginLink,signInWithPassword,signUpWithPassword,storeCloudSession,storeRoomLink,verifyEmailCode,
+  readCloudSession,readRoomLink,refreshCloudSession,saveRoomState,sendLoginLink,signInWithPassword,storeCloudSession,storeRoomLink,verifyEmailCode,
   type CloudSession} from './room'
 import {validSharedSnapshot,type SharedSnapshot} from './snapshot'
 
@@ -13,7 +13,7 @@ export function CloudPanel({raceId,raceName,sessionId,value,onApply,disabled}:Pr
   const [auth,setAuth]=useState<CloudSession|null>(()=>config?readCloudSession(sessionStorage):null)
   const [email,setEmail]=useState('')
   const [password,setPassword]=useState('')
-  const [authMode,setAuthMode]=useState<'login'|'register'|'magic'>('login')
+  const [authMode,setAuthMode]=useState<'login'|'magic'>('login')
   const [emailCode,setEmailCode]=useState('')
   const [invitation,setInvitation]=useState('')
   const [active,setActive]=useState<{roomId:string;sessionId:string;secret:string}|null>(null)
@@ -80,15 +80,9 @@ export function CloudPanel({raceId,raceName,sessionId,value,onApply,disabled}:Pr
   async function passwordAuth(){
     await run(async()=>{
       if(!config)return
-      if(authMode==='register'){
-        const created=await signUpWithPassword(config,email,password,location.origin+location.pathname,sessionStorage)
-        if(created){setAuth(created);setMessage('Conta criada e sessão iniciada.')}
-        else setMessage('Conta registada. Confirma o email recebido e depois inicia sessão.')
-      }else{
-        const session=await signInWithPassword(config,email,password,sessionStorage)
-        setAuth(session)
-        setMessage('Sessão iniciada com sucesso.')
-      }
+      const session=await signInWithPassword(config,email,password,sessionStorage)
+      setAuth(session)
+      setMessage('Sessão iniciada com sucesso.')
       setPassword('')
     })
   }
@@ -206,7 +200,6 @@ export function CloudPanel({raceId,raceName,sessionId,value,onApply,disabled}:Pr
       {disabled?<p className="cloud26Warning">Fecha o simulador para sincronizar dados reais.</p>:!config?<p className="cloud26Warning">Cloud desativada. Configura o Supabase e as variáveis de ambiente na Vercel.</p>:!auth?<>
         <div className="cloudAuthModes" role="group" aria-label="Modo de autenticação">
           <button type="button" aria-pressed={authMode==='login'} onClick={()=>setAuthMode('login')}>Entrar</button>
-          <button type="button" aria-pressed={authMode==='register'} onClick={()=>setAuthMode('register')}>Criar conta</button>
           <button type="button" aria-pressed={authMode==='magic'} onClick={()=>setAuthMode('magic')}>Link por email</button>
         </div>
         <label>Email da conta<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="email@exemplo.pt"/></label>
@@ -215,8 +208,8 @@ export function CloudPanel({raceId,raceName,sessionId,value,onApply,disabled}:Pr
           <label>Código recebido (se aplicável)<input inputMode="numeric" autoComplete="one-time-code" value={emailCode} onChange={e=>setEmailCode(e.target.value)} placeholder="6 dígitos"/></label>
           <button type="button" onClick={()=>void run(async()=>{if(config)setAuth(await verifyEmailCode(config,email,emailCode,sessionStorage))})}>Confirmar código</button>
         </>:<>
-          <label>Palavra-passe<input type="password" autoComplete={authMode==='register'?'new-password':'current-password'} minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Pelo menos 8 caracteres"/></label>
-          <button type="button" onClick={()=>void passwordAuth()}><LogIn size={15}/>{authMode==='register'?' Criar conta':' Iniciar sessão'}</button>
+          <label>Palavra-passe<input type="password" autoComplete="current-password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Pelo menos 8 caracteres"/></label>
+          <button type="button" onClick={()=>void passwordAuth()}><LogIn size={15}/> Iniciar sessão</button>
           {authMode==='login'&&<p className="cloud26Hint">Esqueceste-te da palavra-passe? Usa o link por email para entrar.</p>}
         </>}
       </>:<>

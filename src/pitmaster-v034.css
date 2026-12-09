@@ -1,0 +1,435 @@
+/* PITMASTER V0.34 — CONTROL TOWER
+   Design principles: one next action, stable metric footprints, explicit provenance,
+   safe operations, restrained semantic colour, and a consistent mobile cockpit.
+   This layer intentionally supersedes historical V0.1–0.33 style overrides. */
+:root{
+  --pm34-bg:#080e15;--pm34-raised:#131f2a;--pm34-panel:#111a24;
+  --pm34-panel2:#17232e;--pm34-border:#293a47;--pm34-border-soft:#22313e;
+  --pm34-white:#f3f7fa;--pm34-muted:#a5b7c4;--pm34-dim:#849aaa;
+  --pm34-orange:#ffa36b;--pm34-blue:#86dbec;--pm34-green:#8ee4bb;
+  --pm34-yellow:#f6cb83;--pm34-red:#ff9ca4;
+  --pm34-round:18px;--pm34-small:11px;
+  --r-body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r-head:'Barlow Condensed','Barlow',system-ui,sans-serif;
+  color-scheme:dark;
+  --accent:var(--pm34-orange);
+  font-family:var(--r-body);
+}
+html{scroll-behavior:auto}
+body{background:var(--pm34-bg);color:var(--pm34-white)}
+.app{background:var(--pm34-bg)!important;color:var(--pm34-white);min-height:100vh}
+.app>.ambient{background:radial-gradient(ellipse 66% 40% at 52% -10%,rgba(55,101,135,.13),transparent 82%),linear-gradient(180deg,#0b131d 0%,#080e15 65%)!important}
+.app>.ambient:after{opacity:.42;mask-image:linear-gradient(to bottom,#000,transparent 58%)}
+.app button,.app input,.app select{font-family:var(--r-body)}
+.app button:focus-visible,.app input:focus-visible,.app select:focus-visible,.app summary:focus-visible,.app a:focus-visible{outline:2px solid #ffbc87!important;outline-offset:3px!important}
+.app button{touch-action:manipulation}
+.app .workspace{max-width:1516px;padding:24px clamp(18px,3vw,48px) 38px;position:relative;z-index:1}
+.app .workspace--races{padding-top:22px}
+.app .topbar{height:72px!important;min-height:72px!important;padding:0 clamp(18px,3vw,47px)!important;background:#101923f7!important;border-bottom:1px solid #2d3b47!important;box-shadow:none!important;display:flex;align-items:center;gap:clamp(12px,2.1vw,38px);position:sticky;top:0;z-index:1100;backdrop-filter:blur(16px)}
+.app .brand{gap:10px;flex-shrink:0}
+.app .brandMark{height:39px;width:39px;border-radius:10px;transform:none;background:var(--pm34-orange);color:#171a1f;box-shadow:0 0 0 1px #fac9a345}
+.app .brandMark>svg{transform:none}
+.app .markPulse{display:none}
+.app .brandType strong{font-family:var(--r-head);font-weight:900;font-size:26px;letter-spacing:-.3px;line-height:.96}
+.app .brandType strong span{font-weight:700}
+.app .brandPeriod{color:var(--pm34-orange)!important}
+.app .brandType small{font-size:8px;letter-spacing:1.75px;color:var(--pm34-muted);margin-top:5px}
+.app .version{color:var(--pm34-dim);border-color:#3a4954;font-size:8px;letter-spacing:.5px;padding-left:9px;margin-left:2px}
+.app .pageNav.pm34Nav{margin:0 auto 0 clamp(9px,1vw,18px);display:flex;align-items:center;gap:3px;background:#0b141e;border:1px solid #283a4b;border-radius:13px;padding:5px;max-width:max-content;flex-wrap:nowrap}
+.app .pageNav.pm34Nav button{background:transparent!important;color:#9eb0bc!important;border:0!important;min-height:43px;min-width:77px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px clamp(10px,1.15vw,19px);border-radius:8px!important;font-size:12px;font-weight:800;letter-spacing:.01em;white-space:nowrap;box-shadow:none!important}
+.app .pageNav.pm34Nav button svg{opacity:.75}
+.app .pageNav.pm34Nav button.selected{background:#263846!important;color:#fff4ea!important}
+.app .pageNav.pm34Nav button.selected svg{color:var(--pm34-orange);opacity:1}
+.app .pageNav.pm34Nav button:hover:not(.selected){color:#eaf2f7!important;background:#192a37!important}
+.app .topright{gap:7px;flex-shrink:1;min-width:0}
+.app .connectionBadge{border:1px solid #344858;background:#17242d;color:#cedbe3;border-radius:10px;height:40px;padding:10px 12px;font-size:9px;letter-spacing:.055em;font-weight:850}
+.app .connectionBadge.isConnected{border-color:#3b7266;color:#aeefd3;background:#132c2c}
+.app .connectionBadge.isConnected i{background:var(--pm34-green);box-shadow:none}
+.app .connectionBadge.isOffline i{background:var(--pm34-red)}
+.app .connectionBadge.isDemo{background:#2b292a;border-color:#554941;color:#ebcdb3}
+.app .navBtn,.app .iconBtn,.app .quietBtn,.app .linkSettings{border-color:#344757!important;background:#1a2934!important;color:#cedae2!important;border-radius:10px!important;box-shadow:none!important}
+.app .navBtn:hover,.app .iconBtn:hover,.app .quietBtn:hover{background:#253744!important;color:#fff!important}
+.app .pm29AccountButton{border:1px solid #46616f!important;background:#20313c!important;color:#eaf4f8!important;border-radius:11px;min-height:42px;width:44px;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0}
+.app .pm29AccountButton:hover{border-color:var(--pm34-orange)!important;color:var(--pm34-orange)!important}
+.app .pm29AccountButton>span{display:none}
+.app .activeRaceStrip{position:relative;z-index:1;max-width:1516px;margin:0 auto;padding:13px clamp(18px,3vw,48px)!important;display:flex;align-items:center;gap:18px;background:#0c141c!important;border-color:#25313d!important;min-height:70px!important}
+.app .activeRaceName{min-width:0;flex:1;display:grid;gap:3px}
+.app .activeRaceName>span{font-size:9px!important;letter-spacing:.13em!important;color:#8da9b7!important;font-weight:900}
+.app .activeRaceName strong{color:#f3f8fa;font-size:clamp(15px,1.35vw,19px);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:42ch}
+.app .activeRaceName small{color:#93a5b4;font-size:11px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .activeRaceStage{flex-shrink:0;display:grid;gap:4px}
+.app .activeRaceStage label{color:#99abb7;font-size:9px;letter-spacing:.065em}
+.app .activeRaceStage select{background:#152532;border:1px solid #3b4e5e;color:#eef6fa;border-radius:9px;min-height:37px;max-width:200px;padding:5px 8px}
+.app .activeRaceConfig{display:flex;align-items:center;justify-content:center;min-height:40px;gap:7px;background:#202f3b;border:1px solid #405363;border-radius:9px;color:#e5edf1;font-size:11px;padding:8px 12px;font-weight:800}
+.app .activeRaceConfig:hover{background:#2c4050}
+.app .stintHud{border-color:#334d58!important;background:#111f2a!important;border-radius:12px!important;box-shadow:none!important;max-width:1420px!important}
+.app .stintHud .stintHudTrack span{background:var(--pm34-green)!important}
+.app .stintHud .stintHudButton{border-radius:9px}
+.app .raceHeader{margin:0 0 23px!important;gap:22px;align-items:center}
+.app .raceIdentity .overline{color:#98b2c1;font-size:10px;letter-spacing:.11em}
+.app .raceIdentity h1{font-family:var(--r-head);font-weight:800;font-size:clamp(34px,3vw,49px);letter-spacing:-.3px;line-height:1.08;margin:7px 0}
+.app .raceIdentity p{color:#9cb0bf;font-size:12px;gap:7px}
+.app .raceIdentity p svg{color:var(--pm34-orange)!important}
+.app .raceControls{gap:10px;flex-wrap:wrap}
+.app .selectTitle{color:#9ab0be;font-size:10px}
+.app .teamSelect{background:#192733!important;border-color:#385265!important;color:var(--pm34-orange)!important;border-radius:11px!important;min-height:47px!important;height:47px!important}
+.app .teamSelect select{color:#f3f7fa!important}
+.app .teamSelect select option{background:#111c26;color:#f3f7fa}
+.app .raceControls .linkSettings{min-height:42px;padding:11px 12px!important}
+.app .raceControls .archiveEntry{display:none!important}
+.app .alert{background:#372328;border-color:#845159;color:#ffe1e2}
+.app .solidBtn{background:var(--pm34-orange)!important;color:#161c23!important;border-radius:10px!important;border:0;font-weight:900;box-shadow:none!important;min-height:44px}
+.app .solidBtn:hover{background:#ffc094!important}
+.app .quietBtn{min-height:43px}
+.app .rc25Advanced>summary{border:1px solid #324350;background:#15222e;color:#cbd9e3;border-radius:12px;min-height:50px;padding:13px 18px;font-size:12px;font-weight:800}
+.app .rc25Advanced[open]>summary{margin-bottom:14px}
+.app .rc25Advanced .rc25Legacy{min-width:0}
+.app .workspace--race .rc25Advanced{margin-top:18px}
+/* Newly designed desktop cockpit */
+.pm34Control{display:grid;gap:15px;min-width:0;color:var(--pm34-white)}
+.pm34ControlHeading{display:flex;justify-content:space-between;align-items:end;gap:18px;padding:0 2px 6px}
+.pm34Kicker{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:900;letter-spacing:.095em;color:#acc3d0;text-transform:uppercase}
+.pm34Kicker svg{color:var(--pm34-orange)}
+.pm34ControlHeading h2{font-family:var(--r-head);font-size:clamp(25px,2.6vw,36px);letter-spacing:.01em;font-weight:750;margin:5px 0 3px;line-height:1}
+.pm34ControlHeading p{margin:0;color:#9db0bd;font-size:12px;line-height:1.45}
+.pm34DataState{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;border:1px solid #46515b;border-radius:50px;padding:8px 12px;min-height:35px;color:#e6c6aa;background:#292622;font-size:10px;font-weight:900;letter-spacing:.07em}
+.pm34DataState.live{background:#12352f;border-color:#467b68;color:#a6eacc}
+.pm34DataState.live svg{color:#8fe0be}
+.pm34DataState.sim{background:#322821;border-color:#645140;color:#f3bf97}
+.pm34DataState.empty,.pm34DataState.stale{background:#272c34;border-color:#425365;color:#c2d3df}
+.pm34ActionIndex{color:#9bafbf;font-size:10px;font-weight:900;letter-spacing:.125em;white-space:nowrap}
+.pm34CommandGrid{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(355px,.94fr);gap:14px;min-height:293px}
+.pm34CommandGrid.isReversed{direction:rtl}
+.pm34CommandGrid.isReversed>*{direction:ltr}
+.pm34Decision,.pm34StintCard{display:flex;flex-direction:column;border:1px solid var(--pm34-border);border-radius:var(--pm34-round);min-width:0;overflow:hidden;position:relative;background:var(--pm34-panel)}
+.pm34Decision{padding:24px clamp(21px,2.3vw,34px) 22px;background:linear-gradient(129deg,#1d2b37 0%,#16222c 62%,#111b24 100%);border-color:#3d5667;--pm34-command:var(--pm34-orange)}
+.pm34Tone--neutral{--pm34-command:var(--pm34-blue)}
+.pm34Tone--info{--pm34-command:var(--pm34-orange)}
+.pm34Tone--attention{--pm34-command:var(--pm34-yellow)}
+.pm34Tone--critical{--pm34-command:var(--pm34-red)}
+.pm34Decision:before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:var(--pm34-command)}
+.pm34Decision.pm34Tone--attention{border-color:#775c3d;background:linear-gradient(130deg,#302821,#18232c)}
+.pm34Decision.pm34Tone--critical{border-color:#8e5962;background:linear-gradient(130deg,#35242b,#18212b)}
+.pm34DecisionHeader,.pm34StintHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pm34DecisionSource{border:1px solid #465b69;border-radius:30px;color:#bdcdd7;font-size:9px;padding:6px 9px;line-height:1.2;white-space:normal;text-align:right;max-width:45%}
+.pm34DecisionBody{display:grid;gap:7px;margin:24px 0 auto;min-height:111px;align-content:center}
+.pm34DecisionBody .pm34Kicker{color:var(--pm34-command)}
+.pm34DecisionBody h3{margin:0;color:#f5f8fa;font:800 clamp(30px,3.2vw,47px)/.99 var(--r-head);letter-spacing:.01em;max-width:640px;text-wrap:balance}
+.pm34DecisionBody p{margin:2px 0 0;color:#bbcad5;font-size:clamp(12px,1vw,14px);line-height:1.42;max-width:66ch}
+.pm34DecisionFooter{display:flex;align-items:center;gap:16px;margin-top:22px;flex-wrap:wrap}
+.pm34PrimaryAction{background:var(--pm34-orange);border:0;border-radius:10px;color:#171c22;font-size:13px;font-weight:900;padding:0 18px;min-height:48px;display:inline-flex;align-items:center;justify-content:space-between;gap:22px;box-shadow:none;white-space:nowrap}
+.pm34Tone--neutral .pm34PrimaryAction{background:#9cd8e4}
+.pm34Tone--attention .pm34PrimaryAction{background:#ffd293}
+.pm34Tone--critical .pm34PrimaryAction{background:#ffadb1}
+.pm34PrimaryAction:hover{filter:brightness(1.09)}
+.pm34DecisionFooter>span{font-size:10px;color:#91a5b3;line-height:1.35;max-width:210px}
+.pm34StintCard{padding:19px 22px 18px;background:linear-gradient(165deg,#172530,#111b25)}
+.pm34PitsLabel{font-size:9px;font-weight:900;letter-spacing:.06em;border:1px solid #466c67;border-radius:50px;background:#1b3a36;color:#b1e7d0;padding:7px 9px}
+.pm34DriverBox{display:grid;gap:5px;margin:21px 0 18px}
+.pm34DriverBox>span,.pm34TimeRow span,.pm34OperationalFoot>div>span{font-size:10px;font-weight:900;color:#9eb2c0;letter-spacing:.055em}
+.pm34DriverBox>strong{font-size:clamp(22px,1.9vw,29px);font-weight:900;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm34TimeRow{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #314554;border-bottom:1px solid #314554;padding:14px 0;margin-top:auto;gap:15px}
+.pm34TimeRow>div{display:grid;align-content:start;gap:7px;min-width:0}
+.pm34TimeRow>div+div{padding-left:13px;border-left:1px solid #314554}
+.pm34TimeRow span{display:inline-flex;align-items:center;gap:6px;min-width:0;line-height:1.2;font-size:9px}
+.pm34TimeRow strong{font:800 clamp(23px,2.2vw,33px)/1 var(--r-head);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
+.pm34TimeRow strong.pm34ClockAttention{color:var(--pm34-yellow)}
+.pm34OperationalFoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px}
+.pm34OperationalFoot>div{display:flex;align-items:baseline;gap:8px;min-width:0;flex-wrap:wrap}
+.pm34OperationalFoot>div>strong{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pm34OperationalFoot>div>small{font-size:10px;color:#9fb0bd}
+.pm34PitButton{border:1px solid #d59a73;color:#f7d0b1;background:#3a2924;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;padding:9px 13px;min-height:43px;font-weight:850;font-size:11px;white-space:nowrap;flex-shrink:0}
+.pm34PitButton:hover{background:#523629}
+.pm34KartGate{border:1px solid #8e6945;background:#2c261f;border-radius:13px;padding:13px 17px;display:flex;align-items:center;gap:14px}
+.pm34KartGate>svg{flex:none;color:var(--pm34-yellow)}
+.pm34KartGate>div{display:grid;gap:3px;min-width:0;flex:1}.pm34KartGate strong{font-size:13px}.pm34KartGate span{font-size:12px;color:#e2c9b2}
+.pm34KartGate select{min-width:190px;max-width:300px;min-height:44px;border:1px solid #8b755b;border-radius:9px;background:#342e28;color:#fff;padding:6px 10px}
+.pm34AtAGlance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.pm34AtAGlance:has(.pm34CategoryMetric){grid-template-columns:repeat(4,minmax(0,1fr))}
+.pm34AtAGlance>div{display:flex;flex-direction:column;background:#111d27;border:1px solid #2f4250;border-radius:15px;padding:17px 19px;min-width:0;min-height:135px}
+.pm34AtAGlance>div>span{font-size:10px;letter-spacing:.065em;font-weight:900;color:#a2b9c9}
+.pm34AtAGlance strong{font:850 clamp(24px,2.6vw,37px)/1.07 var(--r-head);font-variant-numeric:tabular-nums;color:#f3f8fc;letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:12px 0 6px}
+.pm34AtAGlance .pm34HealthMetric>strong{font-size:clamp(21px,1.7vw,29px)}
+.pm34AtAGlance .pm34PaceMetric strong{font-size:clamp(21px,1.7vw,30px)}
+.pm34AtAGlance>div>small{color:#93a9b9;font-size:11px;line-height:1.35;min-height:14px}
+.pm34AtAGlance>div>button{margin:auto 0 0;background:none;border:0;display:inline-flex;align-items:center;gap:7px;padding:11px 0 0;color:var(--pm34-blue);font-weight:850;font-size:11px;align-self:start}
+.pm34AtAGlance>div>button:hover{text-decoration:underline}
+.pm34LapSector,.pm34StandingsSector{background:#121d27;border:1px solid #2d4250;border-radius:17px;min-width:0;overflow:hidden}
+.pm34SectorTitle{padding:16px 21px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #293d4b}
+.pm34SectorTitle>div{display:grid;gap:5px}
+.pm34SectorTitle h3{font:800 25px/1.1 var(--r-head);margin:0}
+.pm34SectorTitle button,.pm34SectorFoot button{display:inline-flex;gap:8px;align-items:center;background:transparent;border:0;color:var(--pm34-blue);padding:8px 3px;font-size:12px;font-weight:800;white-space:nowrap}
+.pm34SectorTitle button:hover,.pm34SectorFoot button:hover{text-decoration:underline}
+.pm34LapGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-height:120px}
+.pm34LapCell{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:17px 20px;min-width:0}
+.pm34LapCell+div{border-left:1px solid #2a3e4c}
+.pm34LapCell>span{font-size:10px;font-weight:900;color:#a5b8c5;letter-spacing:.065em}
+.pm34LapCell>strong{font:850 clamp(23px,2.1vw,34px)/1 var(--r-head);font-variant-numeric:tabular-nums;white-space:nowrap;color:#f4f8fb;letter-spacing:.02em;min-height:34px}
+.pm34LapCell>small{font-size:10px;color:#91a6b5}
+.pm34StandingsTable{overflow-x:auto;max-width:100%}
+.pm34StandingsTable table{border-collapse:collapse;width:100%;text-align:left;min-width:530px}
+.pm34StandingsTable thead th{padding:11px 19px;font-size:10px;color:#92a9ba;letter-spacing:.07em;background:#172633;border-bottom:1px solid #314653}
+.pm34StandingsTable tbody td{padding:10px 19px;border-bottom:1px solid #243642;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#dce7ee}
+.pm34StandingsTable tbody tr:last-child td{border-bottom:0}
+.pm34StandingsTable tbody tr.ours{background:#213638}
+.pm34StandingsTable tbody tr.ours td:first-child{box-shadow:inset 4px 0 var(--pm34-green);color:#bcf5dc;font-weight:900}
+.pm34StandingsTable tbody td:first-child{font-family:var(--r-head);font-weight:900;font-size:21px}
+.pm34StandingsTable tbody td button{border:0;background:transparent;color:inherit;text-align:left;display:flex;align-items:baseline;gap:9px;padding:0;max-width:500px;min-width:0}
+.pm34StandingsTable tbody td button strong{font-weight:850;max-width:min(35vw,380px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm34StandingsTable tbody td button span{font-size:11px;color:#8dafc0;white-space:nowrap}
+.pm34NoData{text-align:center;padding:25px!important;color:#a1b5c3!important}
+.pm34HideNote{padding:18px;color:#adc0cd;font-size:12px}
+.pm34SectorFoot{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:11px 20px;border-top:1px solid #2b3c48;font-size:10px;color:#93acb8;flex-wrap:wrap}
+.pm34SectorFoot>span{display:flex;gap:7px;align-items:center}.pm34SectorFoot>span svg{color:var(--pm34-green)}
+.pm34ControlExit{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 1px}
+.pm34ControlExit span{font-size:11px;color:#96adbc;display:inline-flex;align-items:center;gap:7px;margin-right:auto}
+.pm34ControlExit button{border:1px solid #3e515d;border-radius:9px;background:#1b2b36;color:#e3edf3;padding:10px 12px;min-height:41px;display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800}
+.pm34ControlExit button:hover{background:#2a3c48}
+/* Hub: progressive disclosure instead of a wall of equally-weighted cards. */
+.app .pmTeamHub{max-width:none;margin:0 0 18px!important;border:1px solid #2c4150;background:#111b26;border-radius:17px;padding:18px 22px;box-shadow:none;color:var(--pm34-white)}
+.app .pmTeamTitle{color:#edf3f7;font-size:14px}
+.app .pmTeamScope{color:#a7e7ce}
+.app .pmTeamSwitch select,.app .pmTeamFirst input,.app .pmTeamAddMember input,.app .pmTeamAddMember select{min-height:44px;background:#172531;border-color:#3e5869;color:#eef6fa}
+.app .pmTeamHub button{border-radius:9px}
+.app .pmTeamFirst button,.app .pmTeamAddMember button{background:var(--pm34-orange);color:#121e27}
+.app .hubHeading{align-items:end;gap:15px;margin-bottom:22px}
+.app .hubHeading h1{font-family:var(--r-head);font-size:clamp(36px,4.2vw,60px);letter-spacing:-.01em;line-height:.99;color:var(--pm34-white);margin:8px 0}
+.app .hubHeading h1 span{color:var(--pm34-orange)}
+.app .hubHeading p{font-size:13px;line-height:1.5;color:var(--pm34-muted)}
+.app .hubKicker{color:#9ebbc9!important;font-size:10px!important;letter-spacing:.13em!important;font-weight:900}
+.app .hubToolbar{border:1px solid #2e4352;border-radius:14px;background:#111d29;padding:11px 12px;gap:12px;margin-bottom:17px}
+.app .hubSearch{background:#192a36;border:1px solid #3d5261;border-radius:10px;min-height:45px}
+.app .hubSearch input{background:transparent;color:#e9f4f7;font-size:13px}
+.app .hubFilters{background:none;border:0;gap:6px}
+.app .hubFilters button{border:1px solid transparent;border-radius:8px;color:#adbfcb;background:transparent;min-height:38px;padding:8px 12px;font-weight:800}
+.app .hubFilters button.isActive{border-color:#465a6a;background:#283d4c;color:#fff}
+.app .hubRaceGrid{gap:15px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.app .hubRaceCardShell{background:#121e29;border:1px solid #2d4453;border-radius:17px;overflow:hidden;transition:border-color .15s ease,transform .15s ease;min-width:0}
+.app .hubRaceCardShell:hover{border-color:#7c9aab;transform:translateY(-2px)}
+.app .hubRaceCard{border:0!important;background:transparent!important;box-shadow:none!important;padding:20px 21px!important;min-height:220px;color:var(--pm34-white)}
+.app .hubRaceCardTop{margin-bottom:25px}
+.app .hubRaceCard h2{font:850 clamp(24px,2.1vw,32px)/1.06 var(--r-head);letter-spacing:.01em;overflow-wrap:anywhere;min-height:1.1em}
+.app .hubRaceCard p{color:#a2b6c4;font-size:12px;line-height:1.4}
+.app .hubRaceMeta{color:#abc0cb;font-size:11px}
+.app .hubRaceEnter{color:var(--pm34-orange)!important;font-size:12px;font-weight:900;letter-spacing:.02em}
+.app .hubRaceDelete{background:#191f29;border-top:1px solid #31424d;border-radius:0;color:#d6b7b5;min-height:43px;font-size:11px;font-weight:750}
+.app .hubRaceDelete:hover{background:#38252b;color:#ffd2d4}
+.app .hubStatus{border-radius:30px!important;font-size:10px!important;letter-spacing:.01em!important;font-weight:800}
+.app .hubStatus.status-live{background:#143932!important;border-color:#4b856c!important;color:#a8eacb!important}
+.app .hubStatus.status-finished{background:#28303c!important;border-color:#546270!important;color:#cbd6e0!important}
+.app .hubStatus.status-preparation{background:#332c26!important;border-color:#76614a!important;color:#f4c99d!important}
+.app .hubFootNote{margin-top:18px;color:#819aaa;font-size:11px}
+.app .hubEmpty{border:1px dashed #526677;background:#15222d;color:#e7f2f7;border-radius:16px}
+/* Shared treatments across preparation, analysis, strategy and dialogs. */
+.app .wizard,.app .wizardPage,.app .strategyPanel,.app .rankingPanel,.app .raceSetup,.app .modal{color:var(--pm34-white)}
+.app .wizardCheck,.app .wizardField,.app .wizardRuleGroup,.app .wizardReviewSummary>div,.app .wizardTeam>div{border-radius:12px}
+.app .wizardStep.selected,.app .wizardStep.isActive{border-color:var(--pm34-orange)!important}
+.app .wizardStep.selected strong{color:var(--pm34-orange)!important}
+.app .pm33GeneralSettings,.authProfile{font-family:var(--r-body)}
+.authModalBackdrop{backdrop-filter:blur(9px)}
+.authProfile{background:#131e29;border-color:#455a6b;border-radius:20px;box-shadow:0 30px 90px #000b}
+.authProfileHeader h2{font-family:var(--r-head);font-size:33px;letter-spacing:.01em}
+.authGeneral{border-top-color:#334957}
+.authFuture{border-color:#314a57;background:#172630}
+.authSubmit{background:var(--pm34-orange)!important}
+.authForm input,.authCode input{background:#101d27;border-color:#49606d}
+.authForm input:focus,.authCode input:focus{border-color:var(--pm34-orange)}
+/* Unified keyboard/touch rules. */
+.pm34Control button,.pm34Mobile button{touch-action:manipulation}
+.pm34Control button:focus-visible,.pm34Mobile button:focus-visible{outline:2px solid #ffbd8b;outline-offset:3px}
+@media (max-width:1190px){
+ .app .pageNav.pm34Nav button{min-width:0;padding:8px 11px}
+ .app .brandType small{display:none}
+ .app .version{display:none}
+ .app .topright>.navBtn,.app .topright>.iconBtn{display:none}
+ .pm34CommandGrid{grid-template-columns:minmax(0,1.24fr) minmax(300px,.92fr)}
+ .pm34DecisionBody h3{font-size:clamp(27px,3.1vw,40px)}
+}
+@media (max-width:990px){
+ .pm34AtAGlance,.pm34AtAGlance:has(.pm34CategoryMetric){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pm34CommandGrid{grid-template-columns:minmax(0,1fr) minmax(270px,.9fr)}
+ .pm34Decision{padding:20px}
+ .pm34StintCard{padding:16px}
+ .pm34LapCell{padding:14px}
+ .pm34LapCell>strong{font-size:clamp(21px,2.6vw,29px)}
+}
+@media (max-width:760px){
+ .app{padding-bottom:calc(79px + env(safe-area-inset-bottom,0px))!important;background:var(--pm34-bg)!important}
+ .app>.ambient{display:none!important}
+ .app>.topbar{height:61px!important;min-height:61px!important;padding:7px 12px!important;gap:8px!important;background:#111a24f7!important;flex-wrap:nowrap!important}
+ .app>.topbar .pageNav.pm34Nav{display:none!important}
+ .app>.topbar .brand{min-width:0}
+ .app>.topbar .brandMark{height:34px;width:34px;border-radius:8px!important}
+ .app>.topbar .brandType strong{font-size:25px!important}
+ .app>.topbar .brandType small,.app>.topbar .version{display:none!important}
+ .app>.topbar .pm29AccountButton{margin-left:auto!important;width:40px;min-height:40px;border-radius:9px}
+ .app>.topbar .topright{margin-left:auto;max-width:48px}
+ .app>.topbar .topright>:not(.cloud26){display:none!important}
+ .app .activeRaceStrip{padding:9px 13px!important;min-height:54px!important;gap:9px;flex-wrap:nowrap}
+ .app .activeRaceName>span{font-size:8px!important}
+ .app .activeRaceName strong{font-size:15px;max-width:100%;white-space:nowrap}
+ .app .activeRaceName small{font-size:10px}
+ .app .activeRaceStage{min-width:0;width:116px;flex-shrink:0}
+ .app .activeRaceStage label{font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .app .activeRaceStage select{max-width:100%;width:116px;font-size:10px;min-height:32px;padding:4px 6px}
+ .app .activeRaceConfig{min-height:36px;width:38px;padding:4px;font-size:0;flex-shrink:0}
+ .app .activeRaceConfig svg{width:18px;height:18px}
+ .app .workspace{padding:10px 12px 24px!important;max-width:100%;min-width:0}
+ .app .pm29BottomNav.pm34BottomNav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(67px + env(safe-area-inset-bottom,0px));padding:5px 4px env(safe-area-inset-bottom,0px);background:#121e29fa!important;border-top:1px solid #3a4b58!important;gap:0;z-index:800}
+ .app .pm29BottomNav.pm34BottomNav button{border-radius:9px;min-width:0;min-height:50px;color:#a6b6c1;font-size:9px;gap:4px;padding:5px 0}
+ .app .pm29BottomNav.pm34BottomNav button svg{width:20px;height:20px}
+ .app .pm29BottomNav.pm34BottomNav button.isActive{background:#293a47!important;color:#ffd7b6!important}
+ .app .pm29BottomNav.pm34BottomNav button.isActive svg{color:var(--pm34-orange)}
+ .app .pm29ToolsOverlay{position:fixed;inset:0;background:#080e16d1;z-index:2200;display:flex;align-items:flex-end;justify-content:center}
+ .app .pm29ToolsSheet{max-height:min(86dvh,780px);width:100%;border:1px solid #47606d;border-bottom:0;border-radius:20px 20px 0 0;background:#16242f;padding:0 14px calc(17px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+ .app .pm29ToolsSheet>header{background:#16242f;position:sticky;top:0;z-index:2;border-color:#344958}
+ .app .pm29ToolsGrid>button{min-height:61px;border-color:#2d4351}
+ .app .pm29ToolsGrid>button small{color:#a1b7c4}
+ /* Mobile cockpit: stable slots, one clear action, high-legibility numeric typography. */
+ .app .pm34Mobile{display:grid!important;gap:12px!important;min-width:0;width:100%;max-width:100%;padding-bottom:9px;font-family:var(--r-body)}
+ .app .pm34Mobile :is(button,select){min-height:44px;touch-action:manipulation}
+ .app .pm34Mobile .pm34Kicker{font-size:9px;color:#97b4c3;letter-spacing:.075em}
+ .pm34mHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 1px 5px}
+ .pm34mRace{display:grid;gap:5px;min-width:0;flex:1}
+ .pm34mRace h1{margin:0;font:850 clamp(27px,6.1vw,38px)/.97 var(--r-head);letter-spacing:.005em;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+ .pm34mHead .pm34DataState{min-height:30px;padding:6px 8px;font-size:8px;flex-shrink:0;max-width:125px;white-space:normal;text-align:center}
+ .pm34mHead .pm34DataState svg{flex:none}
+ .pm34mJourney{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:8px;background:#111d27;border:1px solid #2b4050;overflow:hidden;min-height:34px}
+ .pm34mJourney span{position:relative;display:grid;place-items:center;color:#8fa3b3;font-size:9px;font-weight:900;letter-spacing:.09em}
+ .pm34mJourney span+span{border-left:1px solid #2a3e4b}
+ .pm34mJourney span.isCurrent{background:#293c49;color:#fff}
+ .pm34mJourney span.isCurrent:before{content:'';position:absolute;inset:auto 0 0;height:2px;background:var(--pm34-orange)}
+ .pm34mSandbox{border:1px solid #725742;border-radius:9px;background:#302720;color:#ecd1b8;display:flex;align-items:center;gap:10px;padding:9px 11px;font-size:11px;line-height:1.3}
+ .pm34mSandbox>span{flex:1}.pm34mSandbox button{border:1px solid #a87b53;border-radius:7px;background:#433128;color:#ffdbc1;padding:6px 10px;font-size:10px;font-weight:800}
+ .pm34mKart{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:0 1px;min-width:0}
+ .pm34mKart span{font-size:9px;color:#9bb2c1;font-weight:900;letter-spacing:.04em;white-space:nowrap}
+ .pm34mKart select{flex:1;min-width:0;max-width:66%;height:43px;border:1px solid #3c5262;border-radius:9px;background:#1b2a36;color:#f2f7f9;font-size:12px;font-weight:850;padding:8px 8px}
+ .pm34mFeedWarning{display:flex;align-items:center;gap:10px;border:1px solid #7e633b;background:#2b2721;border-radius:10px;padding:10px 12px;color:#f6d8a1;font-size:11px;line-height:1.3}
+ .pm34mFeedWarning svg{flex:none}
+ .pm34mDecision{--pm34-command:var(--pm34-orange);display:grid;gap:7px;padding:16px 17px 15px;border:1px solid #425f70;border-left:4px solid var(--pm34-command);border-radius:15px;background:#182834;min-height:189px;box-shadow:none}
+ .pm34mDecision.pm34Tone--neutral{--pm34-command:var(--pm34-blue)}
+ .pm34mDecision.pm34Tone--attention{--pm34-command:var(--pm34-yellow);background:#2a2824;border-color:#766348}
+ .pm34mDecision.pm34Tone--critical{--pm34-command:var(--pm34-red);background:#32262b;border-color:#865960}
+ .pm34mDecisionTop{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--pm34-command);font-size:10px;font-weight:900;letter-spacing:.075em;min-height:20px}
+ .pm34mDecision h2{font:850 clamp(25px,6.3vw,34px)/1.02 var(--r-head);margin:3px 0 0;letter-spacing:.005em;color:#f4f9fb}
+ .pm34mDecision p{margin:0;color:#c0cfd8;font-size:12px;line-height:1.34;min-height:32px}
+ .pm34mDecision>button{border:0;border-radius:9px;background:var(--pm34-orange);color:#171c21;font-size:13px;font-weight:900;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:13px;width:100%;min-height:45px}
+ .pm34mDecision.pm34Tone--neutral>button{background:#a1dce5}
+ .pm34mDecision.pm34Tone--attention>button{background:#ffd38f}
+ .pm34mDecision.pm34Tone--critical>button{background:#ffafb4}
+ .pm34mDecision>small{color:#9bb0c0;font-size:9px;line-height:1.25;margin-top:1px}
+ .pm34mVitals{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:9px;min-height:129px}
+ .pm34mVitals>div{display:flex;flex-direction:column;justify-content:space-between;border:1px solid #344c5a;background:#14222e;border-radius:13px;padding:12px;min-width:0;min-height:127px}
+ .pm34mVitals>div>span{font-size:9px;letter-spacing:.06em;font-weight:900;color:#aec1cd;display:inline-flex;align-items:center;gap:6px;line-height:1.15;min-height:14px}
+ .pm34mVitals strong{font:850 clamp(36px,10vw,53px)/1 var(--r-head);font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:9px;min-height:44px;color:#f3f7fa}
+ .pm34mVitals .pm34mStintTime strong{font-size:clamp(30px,8.5vw,47px)}
+ .pm34mVitals>div>small{font-size:10px;color:#9fb5c3;line-height:1.2;min-height:20px}
+ .pm34mVitals .pm34mStintTime.urgent{border-color:#bb8654;background:#332a23}
+ .pm34mVitals .pm34mStintTime.urgent strong{color:#ffddaa}
+ .pm34mDriver{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:10px;border:1px solid #2b4050;background:#121e29;border-radius:12px;padding:12px 13px;min-height:80px}
+ .pm34mDriver>div{display:grid;align-content:center;gap:4px;min-width:0}
+ .pm34mDriver>div+div{padding-left:12px;border-left:1px solid #2e4352}
+ .pm34mDriver span{font-size:9px;font-weight:900;color:#9bb3c2;letter-spacing:.055em}
+ .pm34mDriver strong{font-size:14px;font-weight:900;color:#f3f8fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pm34mDriver small{font-size:10px;color:#9cafbd}
+ .pm34mQuickActions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .pm34mQuickActions button{display:flex;align-items:center;justify-content:center;gap:8px;background:#3a2a27;color:#ffe2cc;border:1px solid #906044;border-radius:10px;min-height:48px;font-size:12px;font-weight:900}
+ .pm34mQuickActions button+button{background:#1d303e;color:#e0f2f7;border-color:#49687b}
+ .pm34mQuickActions button.isPit{border-color:#edb17b;background:#57362c}
+ .pm34mLaps{border:1px solid #2f4655;background:#131f2b;border-radius:13px;overflow:hidden;min-width:0}
+ .pm34mSectionHead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 13px;border-bottom:1px solid #2e4350}
+ .pm34mSectionHead>div{display:flex;flex-direction:column;gap:3px}
+ .pm34mSectionHead span{font-size:10px;letter-spacing:.06em;font-weight:900;color:#c3d2db}
+ .pm34mSectionHead small{font-size:9px;color:#91a5b3}
+ .pm34mSectionHead button{border:0;background:transparent;color:var(--pm34-blue);font-weight:800;font-size:10px;display:flex;gap:4px;align-items:center;min-height:36px}
+ .pm34mLapsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pm34mLapsGrid>div{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:15px 13px;min-width:0;min-height:94px}
+ .pm34mLapsGrid>div:nth-child(even){border-left:1px solid #304554}
+ .pm34mLapsGrid>div:nth-child(n+3){border-top:1px solid #304554}
+ .pm34mLapsGrid span{font-size:9px;color:#a5bac7;letter-spacing:.055em;font-weight:900}
+ .pm34mLapsGrid strong{font:850 clamp(24px,6.4vw,32px)/1 var(--r-head);color:#f5f9fa;font-variant-numeric:tabular-nums;white-space:nowrap;min-height:30px}
+ .pm34mLaps>p{margin:0;padding:10px 13px;font-size:10px;color:#91a7b5;border-top:1px solid #304554}
+ .pm34mSignal{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid #314a5a;border-radius:11px;background:#152530;min-height:50px}
+ .pm34mSignal>div{display:flex;align-items:center;gap:9px;min-width:0;color:#b9cbd6;font-size:11px;line-height:1.3}
+ .pm34mSignal>div svg{flex:none;color:#a7c7d0}.pm34mSignal button{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--pm34-blue);font-size:11px;font-weight:900;white-space:nowrap}
+ .pm34mSecondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .pm34mSecondary button{background:#172633;border:1px solid #38505d;color:#c2d7e1;border-radius:9px;font-size:10px;font-weight:800;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 4px}
+ .pm34mSecondary svg{width:14px;flex:none}
+ .pm34mDemo{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;border:1px dashed #765f4f;background:#29231f;color:#ffd2a9;font-size:11px;font-weight:900;border-radius:10px;min-height:45px}
+ .app .pm34Mobile :is(h1,h2,p){overflow-wrap:normal}
+ .app .pm34Mobile~.raceHeader,.app .pm34Mobile~.pm34Control,.app .pm34Mobile~.rc25Advanced{display:none!important}
+ .app.app--race.mobile-details-open .pm34Mobile~.raceHeader,.app.app--race.mobile-details-open .pm34Mobile~.rc25Advanced{display:block!important}
+ .app.app--race.mobile-details-open .pm34Mobile~.pm34Control{display:grid!important}
+ .app .workspace--race .pm34ControlHeading{align-items:start}
+ .app .workspace--race .pm34CommandGrid{grid-template-columns:minmax(0,1fr)}
+ .app .workspace--race .pm34AtAGlance{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app .workspace--race .pm34LapGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app .workspace--race .pm34LapCell:nth-child(3){border-left:0;border-top:1px solid #2a3e4c}
+ .app .workspace--race .pm34LapCell:nth-child(4){border-top:1px solid #2a3e4c}
+ .pm34KartGate{flex-wrap:wrap}.pm34KartGate select{max-width:100%;width:100%;flex:1}
+ .pm34ControlHeading h2{font-size:30px}
+}
+@media (max-width:360px){
+ .pm34mRace h1{font-size:26px}
+ .pm34mHead .pm34DataState{font-size:7px;max-width:105px}
+ .pm34mDecision h2{font-size:25px}
+ .pm34mVitals strong{font-size:38px}
+ .pm34mVitals .pm34mStintTime strong{font-size:29px}
+ .pm34mLapsGrid strong{font-size:25px}
+ .app .activeRaceStage{width:98px}
+ .app .activeRaceStage select{width:98px}
+}
+@media (min-width:761px){
+ .app .pm29ToolsOverlay{position:fixed;inset:0;z-index:2200;display:flex;justify-content:flex-end;align-items:stretch;background:#080e16c9;backdrop-filter:blur(4px)}
+ .app .pm29ToolsSheet{width:min(440px,100%);max-height:100vh;background:#14212c;border-left:1px solid #4b6170;padding:0 20px 25px;overflow-y:auto;overscroll-behavior:contain;box-shadow:-20px 0 55px #0008}
+ .app .pm29ToolsSheet>header{position:sticky;top:0;z-index:2;background:#14212c;padding:22px 0 17px;border-bottom:1px solid #354855;display:flex;justify-content:space-between;align-items:center}
+ .app .pm29ToolsSheet>header h2{font:850 31px/1 var(--r-head);margin:4px 0 0}
+ .app .pm29ToolsSheet>header span{font-size:10px;color:#94afc0;letter-spacing:.1em;font-weight:900}
+ .app .pm29ToolsSheet>header button{width:43px;height:43px;background:#273948;color:#edf5f8;border:1px solid #516879;border-radius:9px;display:grid;place-items:center}
+ .app .pm29ToolsGrid{display:grid;gap:4px;padding-top:12px}
+ .app .pm29ToolsGrid>button{min-height:68px;padding:12px 8px;border:0;border-bottom:1px solid #283d4b;background:transparent;color:#eff6f8;display:flex;gap:12px;align-items:center;text-align:left}
+ .app .pm29ToolsGrid>button:hover{background:#1d2f3d}
+ .app .pm29ToolsGrid>button>svg:first-child{color:#a3b8c6;flex:none}
+ .app .pm29ToolsGrid>button>svg:last-child{color:#7899ac;flex:none}
+ .app .pm29ToolsGrid>button span{flex:1;display:grid;gap:5px;font-weight:850;font-size:14px}
+ .app .pm29ToolsGrid>button small{font-size:11px;font-weight:500;color:#9aafbe}
+ .app .pm29BottomNav{display:none!important}
+ .app .pm34Mobile{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){.app .hubRaceCardShell{transition:none!important;transform:none!important}.app *{scroll-behavior:auto!important}}
+
+/* Team branding is always peripheral, never a competing information layer. */
+.app .pm34TeamBackdrop{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;z-index:0}
+.app .pm34TeamBackdrop img{width:min(63vw,700px);height:min(78vh,670px);object-fit:contain;opacity:.042;filter:grayscale(1) contrast(.8)}
+.app>.topbar,.app>.workspace,.app>.pm29BottomNav,.app>.pm29ToolsOverlay{position:relative;z-index:1}
+.app>.pm29BottomNav{position:fixed;z-index:50}
+.app .pm34HeadIdentity{display:flex;align-items:center;gap:18px;min-width:0}
+.app .pm34HeadLogo{width:63px;height:63px;object-fit:contain;flex:none;border-radius:12px;background:#1a2934;border:1px solid #354b5b;padding:7px}
+.app .pm34mRace{display:flex;align-items:center;gap:10px;min-width:0}
+.app .pm34mRace>div{min-width:0}
+.app .pm34mLogo{width:39px;height:39px;object-fit:contain;border:1px solid #456071;border-radius:8px;padding:4px;flex-shrink:0}
+.app .pm34TeamBrand{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid var(--pm34-border);border-radius:14px;padding:15px;margin-top:12px;background:#12212acc}
+.app .pm34TeamAvatar{width:64px;height:64px;border-radius:13px;border:1px solid #425867;background:#1e3040;display:grid;place-items:center;flex:none;color:#b1d0dc;overflow:hidden}
+.app .pm34TeamAvatar img{width:100%;height:100%;object-fit:contain;padding:7px}
+.app .pm34TeamBrandInfo{min-width:170px;flex:1;display:grid;gap:5px}
+.app .pm34TeamBrandInfo strong{font:800 21px/1.1 var(--r-head);color:#eaf4f8}
+.app .pm34TeamBrandInfo span{font-size:12px;color:#a8bbca}
+.app .pm34TeamBrandActions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.app .pm34TeamLogoUpload,.app .pm34TeamLogoRemove{display:flex;align-items:center;gap:7px;min-height:42px;border-radius:8px;padding:9px 13px;border:1px solid #50677a;background:#223746;color:#f5fbfd;font-weight:750;font-size:12px;cursor:pointer}
+.app .pm34TeamLogoUpload{position:relative;overflow:hidden}
+.app .pm34TeamLogoUpload input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.app .pm34TeamLogoUpload:focus-within{outline:2px solid #ffbc87;outline-offset:3px}
+.app .pm34TeamLogoRemove{background:transparent;color:#feb3b9;border-color:#78565c}
+.app .pm34NextRace{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;margin:10px 0 24px;padding:23px 24px;background:linear-gradient(115deg,#203743,#15232f);border:1px solid #3b5f70;border-left:4px solid var(--pm34-orange);border-radius:14px}
+.app .pm34NextRaceIntro{display:grid;gap:10px;max-width:570px}
+.app .pm34NextRaceIntro strong{font:850 clamp(25px,3vw,34px)/1.07 var(--r-head);color:#f3f8fa}
+.app .pm34NextRaceIntro p{font-size:13px;color:#cbdae2;line-height:1.55;margin:0}
+.app .pm34NextRaceIntro small{font-size:11px;color:#9eb4c3}
+.app .pm34NextRace>.solidBtn{display:flex;align-items:center;white-space:nowrap;gap:8px;min-height:48px}
+@media (max-width:760px){.app .pm34NextRace{flex-direction:column;align-items:stretch;padding:18px}.app .pm34NextRace>.solidBtn{justify-content:center}.app .pm34HeadLogo{width:43px;height:43px}.app .pm34TeamBackdrop img{width:min(86vw,440px);height:65vh;opacity:.031}}
+
+.app .pm34mRaceText{display:grid;gap:4px;min-width:0;flex:1}
+.app .pm34mRaceText h1{width:100%;margin:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.app .pm34ProfileCheck{display:flex;align-items:center;gap:12px;padding:12px 10px;border:1px solid #354c5a;border-radius:10px;background:#1a2934;color:#d9e8ef;font-size:13px;font-weight:650;cursor:pointer;margin-top:8px;min-height:44px}
+.app .pm34ProfileCheck input{accent-color:#ffa36b;min-width:19px;min-height:19px}
+.app .pm34ProfileCheck:focus-within{outline:2px solid #ffa36b;outline-offset:2px}

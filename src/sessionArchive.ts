@@ -28,14 +28,24 @@ export type ArchivePayload = {
   at:number; isFinished:boolean; timing:TimingState; turns:ActualTurn[]; pits:PitVisit[];addonSnapshot?:RaceAddons
 }
 
-const DB_NAME='pitmaster-local-archives-v1'
+const ORIGINAL_DB='pitmaster-local-archives-v1'
+let activeDb=ORIGINAL_DB
 const STORE='sessions'
 let dbPromise:Promise<IDBDatabase>|null=null
+// As sessões de cada conta ficam numa base IndexedDB separada.
+export function setArchiveAccount(userId:string|null):void {
+  const next=userId?`${ORIGINAL_DB}-${userId}`:ORIGINAL_DB
+  if(next===activeDb)return
+  const pending=dbPromise
+  dbPromise=null
+  activeDb=next
+  if(pending)void pending.then(db=>db.close()).catch(()=>{})
+}
 function getDB():Promise<IDBDatabase>{
   if(dbPromise)return dbPromise
   if(typeof indexedDB==='undefined')return Promise.reject(new Error('Este navegador não disponibiliza IndexedDB.'))
   dbPromise=new Promise<IDBDatabase>((resolve,reject)=>{
-    const request=indexedDB.open(DB_NAME,1)
+    const request=indexedDB.open(activeDb,1)
     request.onupgradeneeded=()=>{
       const db=request.result
       if(!db.objectStoreNames.contains(STORE)){

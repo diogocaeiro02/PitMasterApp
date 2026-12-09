@@ -1,3 +1,13 @@
+> **Atualização V0.34 — CONTROL TOWER:** consultar [CHANGELOG-V0.34.md](CHANGELOG-V0.34.md), [UX-DESIGN-V0.34.md](UX-DESIGN-V0.34.md), [QA-V0.34.md](QA-V0.34.md). Pré-visualização ilustrativa: [PREVIEW-UI-V034.html](PREVIEW-UI-V034.html).
+
+## Pitmaster V0.31 — provas, convites e usernames de piloto
+
+Consulta `RELEASE-NOTES-V0.31.md` e `supabase/email-templates/invite.html` para o template de convite. O perfil do administrador já está configurado no projeto Supabase.
+
+## Pitmaster V0.30 — acesso por convite e administrador
+
+Consulta `RELEASE-NOTES-V0.30.md` para configuração e notas de segurança.
+
 > **V0.27:** suporte Supabase Free opcional (beta). Consulta `CLOUD-SETUP.md` e `RELEASE-NOTES-V0.27.md` antes de ativar.
 
 # Pitmaster V0.26 — Universal Race Control
@@ -51,3 +61,17 @@ Consulta `RELEASE-NOTES-V0.26.md` antes de publicar. Não foram realizados teste
 
 ## Contas V0.28
 Ver `RELEASE-NOTES-V0.28.md`, `CLOUD-SETUP.md` e `QA-V0.28.md` para o primeiro login com palavra-passe e ligação ao Supabase.
+
+## V0.29 — Autenticação obrigatória, perfil e navegação mobile
+
+Ver [RELEASE-NOTES-V0.29.md](./RELEASE-NOTES-V0.29.md). Configura as duas variáveis públicas `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` na Vercel. A tabela `pitmaster_profiles` já foi instalada no projeto Supabase, com RLS para cada utilizador.
+
+## V0.32 — Equipas e provas na cloud
+
+Aceder a **Provas → Espaço da equipa**. Selecionar «As minhas provas privadas» para dados não partilhados ou criar uma equipa. Quando o gestor cria uma prova com a equipa selecionada, os restantes membros veem-na automaticamente no seu dispositivo.
+
+Para permitir o acesso de alguém à equipa: primeiro o administrador global da Pitmaster envia o convite de conta; depois de o destinatário confirmar a conta, o responsável/gestor da equipa adiciona-o em **Gerir / ver membros**, escolhendo o papel. Pilotos e leitores podem consultar; responsáveis e gestores podem alterar a estratégia partilhada.
+
+A V0.32 utiliza as variáveis de ambiente já existentes (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`), sem novas credenciais. A migração `supabase/005_pitmaster_teams.sql` já foi instalada no projeto Supabase desta aplicação. **Não a apliques outra vez sem necessidade.**
+
+**Atenção:** provas pessoais anteriores não passam automaticamente para a cloud. Faz um backup antes de atualizar. Para uma prova partilhada usa o espaço da equipa. A aplicação consulta a cloud periodicamente; não depende de um operador dedicado, mas não garante entrega instantânea nem substitui um feed de Live Timing em cada dispositivo. Em conflitos, guarda os dados locais antes de receber as alterações remotas.

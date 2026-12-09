@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convite Pitmaster</title>
+</head>
+<body style="margin:0;padding:0;background:#0b1118;color:#f6f7fa;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none!important;visibility:hidden;opacity:0;height:0;width:0;overflow:hidden;color:transparent;">O teu acesso privado ao Pitmaster está pronto. Aceita o convite para entrar na equipa.</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#0b1118;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:560px;background:#151e28;border:1px solid #293845;border-radius:16px;overflow:hidden;">
+        <tr><td style="background:#101820;padding:28px 32px;border-bottom:1px solid #293845;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+            <td style="vertical-align:middle;width:44px;"><div style="width:40px;height:40px;background:#ff8848;border-radius:10px;text-align:center;line-height:40px;font-size:26px;font-weight:bold;color:#0f151c;">P</div></td>
+            <td style="vertical-align:middle;padding-left:9px;"><div style="font-size:23px;font-weight:900;letter-spacing:-.7px;color:#ffffff;">PITMASTER<span style="color:#ff8848;">.</span></div><div style="font-size:9px;color:#9daebd;letter-spacing:2.6px;font-weight:bold;margin-top:3px;">RACE INTELLIGENCE</div></td>
+            <td style="text-align:right;font-size:11px;font-weight:bold;color:#e3a276;vertical-align:middle;letter-spacing:1px;">PRIVATE ACCESS</td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="padding:42px 32px 34px;">
+          <p style="margin:0 0 15px;color:#ff9c62;font-size:11px;font-weight:bold;letter-spacing:2.3px;">YOU'RE ON THE GRID</p>
+          <h1 style="margin:0 0 18px;font-size:34px;line-height:1.13;color:#ffffff;letter-spacing:-1px;">O teu lugar na<br><span style="color:#ff9c62;">equipa está reservado.</span></h1>
+          <p style="color:#c6d1db;font-size:15px;line-height:1.7;margin:0 0 12px;">Olá <strong style="color:#fff;">{{ .Data.first_name }}</strong>,</p>
+          <p style="color:#c6d1db;font-size:15px;line-height:1.7;margin:0 0 28px;">Recebeste um convite pessoal para entrares na <strong style="color:#fff;">Pitmaster</strong> — a plataforma que acompanha as corridas, organiza a estratégia e põe a tua equipa no controlo.</p>
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="background:#ff8848;border-radius:10px;text-align:center;">
+            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 27px;background:#ff8848;color:#10151a;border-radius:10px;text-decoration:none;font-size:14px;font-weight:900;letter-spacing:.25px;">ACEITAR CONVITE &nbsp; →</a>
+          </td></tr></table>
+          <p style="margin:25px 0 0;padding-top:21px;border-top:1px solid #30404e;font-size:12px;line-height:1.7;color:#9cabb8;">Depois de aceitares o convite, define a tua palavra-passe e entra com o teu email. O teu identificador de piloto será criado a partir do nome e apelido.</p>
+        </td></tr>
+        <tr><td style="padding:24px 32px;background:#101820;border-top:1px solid #293845;">
+          <p style="font-size:11px;line-height:1.6;color:#94a7b5;margin:0 0 9px;">Se o botão não funcionar, abre este link no navegador:</p>
+          <p style="font-size:11px;line-height:1.7;word-break:break-all;margin:0 0 18px;"><a href="{{ .ConfirmationURL }}" style="color:#ffb081;text-decoration:underline;">{{ .ConfirmationURL }}</a></p>
+          <p style="font-size:11px;line-height:1.6;color:#7f93a3;margin:0;">Este convite é pessoal. Se não o solicitaste, podes ignorar esta mensagem.<br>PITMASTER · Race Intelligence · <a href="https://pitmaster-app.vercel.app/" style="color:#a7bac8;text-decoration:none;">pitmaster-app.vercel.app</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

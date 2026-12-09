@@ -31,7 +31,7 @@ const steps: {id:Step;label:string;description:string}[] = [
 const isPlaceholder = (s:string)=>/^Piloto\s+\d+$/i.test(s)
 const validPositive = (n:number|null)=>n!==null&&Number.isFinite(n)&&n>0
 
-export function RaceSetup({collection, active, drivers, planCount, timingConnected,rules,onRulesChange,onAddDriver,onRemoveDriver,onUpdate,onCreate,onDuplicate,onRemove,onViewRace,onViewStrategy,onViewQualifying,phaseLabel,onImport,importMessage,qualifyingMinutes,universal,onSessionAdd,onSessionSelect,onSessionUpdate}: Props) {
+export function RaceSetup({active, drivers, planCount, timingConnected,rules,onRulesChange,onAddDriver,onRemoveDriver,onUpdate,onCreate,onDuplicate,onRemove,onViewRace,onViewStrategy,onViewQualifying,phaseLabel,onImport,importMessage,qualifyingMinutes,universal,onSessionAdd,onSessionSelect,onSessionUpdate}: Props) {
   const [step,setStep] = useState<Step>('identity')
   const [advanced,setAdvanced] = useState(false)
   const [driverName,setDriverName] = useState('')
@@ -114,7 +114,7 @@ export function RaceSetup({collection, active, drivers, planCount, timingConnect
           </div>
           <div className="wizardFooter"><button className="quietBtn" type="button" disabled={stepIndex===0} onClick={()=>setStep(steps[Math.max(0,stepIndex-1)].id)}><ArrowLeft size={16}/> Anterior</button><span>Passo {stepIndex+1} de {steps.length}</span>{stepIndex<steps.length-1?<button className="solidBtn" type="button" onClick={()=>{if(step==='rules'&&!commitPit())return;setStep(steps[stepIndex+1].id)}}>Continuar <ArrowRight size={17}/></button>:<button className="solidBtn" type="button" onClick={onViewRace}><Gauge size={17}/> Abrir corrida</button>}</div>
         </section>
-        <details className="raceSetupManage"><summary><SlidersHorizontal size={17}/> Gestão da prova <span>Duplicar ou apagar</span></summary><div className="raceSetupManageActions"><button className="quietBtn" type="button" onClick={onDuplicate}><Copy size={16}/> Duplicar configuração</button>{collection.races.length>1&&<button type="button" className="quietBtn dangerText" onClick={()=>onRemove(active.id)}><Trash2 size={16}/> Apagar prova</button>}</div></details>
+        <details className="raceSetupManage"><summary><SlidersHorizontal size={17}/> Gestão da prova <span>Duplicar ou apagar</span></summary><div className="raceSetupManageActions"><button className="quietBtn" type="button" onClick={onDuplicate}><Copy size={16}/> Duplicar configuração</button><button type="button" className="quietBtn dangerText" onClick={()=>onRemove(active.id)}><Trash2 size={16}/> Eliminar prova</button></div></details>
         <details className="raceHubAdvanced card"><summary><FileJson2 size={17}/> Importação de cronometragem <span>Ferramenta avançada</span></summary><div className="raceHubImportContent"><p className="hint">Importa um ficheiro JSON no formato universal Pitmaster. Não interpreta automaticamente qualquer exportação RaceFacer.</p><label className="importDrop"><Upload size={21}/><strong>Escolher ficheiro .json</strong><span>Máximo 5 MB</span><input type="file" accept="application/json,.json" onChange={e=>{const f=e.target.files?.[0];if(f)onImport(f);e.target.value=''}}/></label>{importMessage&&<p className="setupImportResult" role="status">{importMessage}</p>}<p className="hint">A importação não cria passagens de setor ou meta fictícias.</p></div></details>
       </div>
     </div>

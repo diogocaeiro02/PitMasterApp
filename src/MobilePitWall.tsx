@@ -1,59 +1,58 @@
-import {Activity, AlertTriangle, Archive, ArrowRight, Flag, Gauge, Radio, Settings2, ShieldAlert, Timer, WifiOff} from 'lucide-react'
+import {useRef} from 'react'
+import {Activity,AlertTriangle,ArrowRight,BarChart3,CheckCircle2,Flag,FlagTriangleRight,Gauge,Layers3,Radio,Settings2,ShieldAlert,Timer,WifiOff} from 'lucide-react'
 import type {PaceRank} from './paceRank'
+import type {LapOverview} from './lapOverview'
 import type {Penalty} from './raceAddons'
-import type {CopilotAction, CopilotActionKind} from './copilot'
+import type {CopilotAction,CopilotActionKind} from './copilot'
+import {raceDecision,type DecisionAction} from './raceDecision'
 
 type Kart={kart:string;name:string;position:number|null}
 type Category={category:string;rank:number|null;total:number}|null
 export type MobilePitWallProps={
-  race:string; team:string; kart:string;karts:Kart[];onSelectKart:(kart:string)=>void;
-  mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;
-  rank:PaceRank;position:number|null;category:Category;
-  lastLap:string|null;currentDriver:string|null;pitActive:boolean;pitTime:string;
-  stintRemaining:string|null;stintUrgent:boolean;pendingPenalties:Penalty[];feedPenalties:number;warnings:number;
-  action:CopilotAction;onAction:(kind:CopilotActionKind)=>void;onOpenRanking:()=>void;onOpenQualification:()=>void;onOpenStrategy:()=>void;
-  onOpenPenalties:()=>void;onOpenRaceControl:()=>void;onOpenArchives:()=>void;onOpenSetup:()=>void;onPitAction:()=>void;onShowMore:()=>void;
-  advancedOpen:boolean;onSimulation:()=>void;onExitSimulation:()=>void
+ race:string;team:string;kart:string;logoUrl:string|null;lapSummary:LapOverview;karts:Kart[];onSelectKart:(kart:string)=>void;
+ mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;
+ rank:PaceRank;position:number|null;category:Category;
+ lastLap:string|null;currentDriver:string|null;pitActive:boolean;pitTime:string;pitCount:number;pitMinimum:number|null;
+ stintRemaining:string|null;stintUrgent:boolean;pendingPenalties:Penalty[];feedPenalties:number;warnings:number;
+ action:CopilotAction;onAction:(kind:CopilotActionKind)=>void;onOpenRanking:()=>void;onOpenQualification:()=>void;onOpenStrategy:()=>void;
+ onOpenPenalties:()=>void;onOpenRaceControl:()=>void;onOpenArchives:()=>void;onOpenSetup:()=>void;onPitAction:()=>void;onShowMore:()=>void;
+ advancedOpen:boolean;onSimulation:()=>void;onExitSimulation:()=>void
 }
+
 export function MobilePitWall(p:MobilePitWallProps){
-  const noFeed=p.mode==='empty'||p.mode==='live'&&(!p.liveFresh||!p.karts.length)
-  const urgent=p.stintUrgent||p.pendingPenalties.length>0||p.feedPenalties>0
-  const headline=noFeed?'Aguardar cronometragem':p.stintUrgent?'Preparar entrada na box':p.pendingPenalties.length?'Penalização pendente':p.feedPenalties?'Penalização comunicada':p.action.title
-  const explanation=noFeed?'Liga a cronometragem quando estiver disponível. A prova pode continuar sem regras configuradas.':p.stintUrgent?'Confirma o limite e informa o piloto.':p.pendingPenalties.length?'Verifica como a penalização deve ser cumprida. Uma passagem pela box não confirma o cumprimento.':p.feedPenalties?'O Live Timing comunicou uma penalização. Confirma o seu estado junto do Race Control.':p.action.description
-  const primary=noFeed?p.onOpenSetup:p.stintUrgent?()=>p.onPitAction():p.pendingPenalties.length?()=>p.onOpenPenalties():p.feedPenalties?p.onOpenRaceControl:p.action.kind==='monitor'?p.onOpenRanking:()=>p.onAction(p.action.kind)
-  const primaryText=noFeed?'Configurar timing':p.stintUrgent?'Registar pit':p.pendingPenalties.length?'Ver penalização':p.feedPenalties?'Ver Race Control':p.action.kind==='monitor'?'Ver classificação':p.action.button
-  return <section className="mobilePitWall" aria-label="Pit Wall: informação essencial de corrida">
-    <header className="mpwHead"><div><span className="mpwEyebrow"><Flag size={14}/> PITMASTER / PIT WALL</span>
-      <h1>{p.race||'Nova prova'}</h1><p>{p.team||'Equipa por definir'}{p.kart?` · Kart #${p.kart}`:''}</p></div>
-      <span className={`mpwLive ${p.mode==='sim'?'sim':p.liveFresh?'connected':'offline'}`}>{p.mode==='sim'?'SIMULAÇÃO':p.liveFresh?'LIVE':p.mode==='import'?'IMPORTADO':p.mode==='demo'?'ARQUIVO':'SEM FEED'}</span>
-    </header>
-    {(p.mode==='sim'||p.mode==='demo')&&<div className="mpwDisclaimer" role="status">{p.mode==='sim'?'Estás a ver dados fictícios, não a corrida real.':'Estás a consultar dados históricos.'}{p.mode==='sim'&&<button type="button" onClick={p.onExitSimulation}>Sair</button>}</div>}
-    <label className="mpwKartSelect"><span>KART A ACOMPANHAR</span><select value={p.kart} onChange={e=>p.onSelectKart(e.target.value)} aria-label="Escolher kart a acompanhar"><option value="">Selecionar kart</option>{p.kart&&!p.karts.some(k=>k.kart===p.kart)&&<option value={p.kart}>#{p.kart} · Aguardamos cronometragem</option>}{p.karts.map(k=><option key={k.kart} value={k.kart}>#{k.kart} · {k.name}</option>)}</select></label>
-    {noFeed&&<div className="mpwOffline" role="status"><WifiOff size={20}/><span>{p.mode==='empty'?'Aguardamos o Live Timing desta prova. Podes entrar sem configurar regras.':'Sem dados recentes da cronometragem. Confirma a ligação antes de transmitir informações.'}</span><button type="button" onClick={p.onOpenSetup}>Ligar timing</button></div>}
-    <section className={`mpwDecision ${urgent?'urgent':''}`} aria-label="Próxima ação">
-      <div className="mpwLabel"><AlertTriangle size={17}/> O QUE FAZER AGORA</div>
-      <h2>{headline}</h2><p>{explanation}</p>
-      <button type="button" onClick={primary}>{primaryText}<ArrowRight size={19}/></button>
-    </section>
-    <div className="mpwStats">
-      <section className="mpwPace" aria-label="Pace Intelligence"><div className="mpwStatLabel"><Gauge size={17}/> PACE INTELLIGENCE</div><strong className="mpwPaceRank" aria-label={`Pace: ${p.rank.label}`}>{p.rank.label}</strong></section>
-      <section className="mpwPosition"><span className="mpwStatLabel">POSIÇÃO GERAL</span><strong>{p.position===null?'—':`P${p.position}`}</strong>{p.karts.length>0&&<small>/{p.karts.length}</small>}</section>
-    </div>
-    {p.category&&<section className="mpwCategory"><span>CATEGORIA {p.category.category}</span><strong>{p.category.rank===null?'—':`P${p.category.rank}`}/{p.category.total}</strong></section>}
-    <div className="mpwInfoRow"><div><span>ÚLTIMA VOLTA</span><strong>{p.lastLap||'—'}</strong></div><div><span>PILOTO ATUAL</span><strong>{p.currentDriver||'Por definir'}</strong></div></div>
-    {(p.stintRemaining!==null||p.pitActive)&&<div className="mpwPit"><Timer size={19}/><div><span>{p.pitActive?'TEMPO EM BOX': 'ATÉ AO LIMITE DE STINT'}</span><strong>{p.pitActive?p.pitTime:p.stintRemaining}</strong></div></div>}
-    {p.warnings>0&&<div className="mpwWarnings"><ShieldAlert size={18}/>{p.warnings} warning(s) no Live Timing — consultar Race Control</div>}
-    <details className="mpwTools"><summary>Mais opções e operações <ArrowRight size={16}/></summary><div className="mpwActions">
-      <button type="button" disabled={p.mode==='sim'&&!p.kart} onClick={p.onPitAction}><Timer size={17}/>{p.pitActive?'Registar saída':'Registar entrada'}</button>
-      <button type="button" onClick={p.onOpenPenalties}><ShieldAlert size={17}/>Penalizações</button>
-      <button type="button" onClick={p.onOpenRanking}><Flag size={17}/>Classificação</button>
-      <button type="button" onClick={p.onOpenStrategy}><Activity size={17}/>Estratégia</button>
-      <button type="button" onClick={p.onOpenArchives}><Archive size={17}/>Histórico</button>
-      <button type="button" onClick={p.onOpenSetup}><Settings2 size={17}/>Configuração</button>
-      <button type="button" onClick={p.onOpenQualification}><Gauge size={17}/>Qualificação</button>
-      <button type="button" onClick={p.onOpenRaceControl}><ShieldAlert size={17}/>Race Control</button>
-      <button type="button" onClick={p.onShowMore}><Activity size={17}/>{p.advancedOpen?'Ocultar vista técnica':'Vista técnica'}</button>
-    </div></details>
-    {p.mode==='empty'&&<button className="mpwSimButton" onClick={p.onSimulation}><Radio size={16}/> Experimentar com dados simulados</button>}
+ const kartSelectRef=useRef<HTMLSelectElement>(null)
+ const hasKart=p.karts.some(k=>k.kart===p.kart)
+ const decision=raceDecision({mode:p.mode,liveFresh:p.liveFresh,hasFeed:p.karts.length>0,selectedKart:hasKart,penaltyCount:p.pendingPenalties.length+p.feedPenalties,pitActive:p.pitActive,action:p.action})
+ const noFeed=p.mode==='empty'||p.mode==='live'&&!p.liveFresh
+ const modeText=p.mode==='sim'?'DADOS SIMULADOS':p.mode==='demo'?'ARQUIVO':p.mode==='import'?'IMPORTADO':p.mode==='live'&&p.liveFresh?'AO VIVO':p.mode==='live'?'SEM DADOS RECENTES':'SEM TIMING'
+ const remainingPits=p.pitMinimum===null?null:Math.max(0,p.pitMinimum-p.pitCount)
+ const steps=[{id:'prepare',label:'PREPARAR'},{id:'follow',label:'ACOMPANHAR'},{id:'pit',label:'BOXES'}] as const
+ const step=p.pitActive?'pit':noFeed?'prepare':'follow'
+ const laps=[['RECORDE DA CORRIDA',p.lapSummary.raceBest],['MELHOR DA EQUIPA',p.lapSummary.teamBest],['MELHOR DO STINT',p.lapSummary.stintBest],['ÚLTIMA DO STINT',p.lapSummary.stintLast]] as const
+ function act(action:DecisionAction){
+  switch(action){
+   case 'setup':p.onOpenSetup();break
+   case 'select-kart':kartSelectRef.current?.focus();break
+   case 'penalties':p.onOpenPenalties();break
+   case 'copilot':p.onAction(decision.copilotKind||p.action.kind);break
+   case 'ranking':p.onOpenRanking();break
+   case 'strategy':p.onOpenStrategy();break
+   case 'pit':p.onPitAction();break
+  }
+ }
+ return <section className="mobilePitWall pm34Mobile" aria-label="Cockpit mobile da Pitmaster">
+   <header className="pm34mHead"><div className="pm34mRace">{p.logoUrl&&<img src={p.logoUrl} alt="Emblema da equipa" className="pm34mLogo"/>}<div className="pm34mRaceText"><span className="pm34Kicker"><Flag size={14}/> PIT WALL · {p.team||'EQUIPA POR DEFINIR'}</span><h1 title={p.race}>{p.race||'Nova prova'}</h1></div></div><div className={`pm34DataState ${p.mode==='live'&&p.liveFresh?'live':p.mode==='sim'?'sim':noFeed?'empty':'stale'}`} role="status">{p.mode==='live'&&p.liveFresh?<Radio size={14}/>:<Layers3 size={14}/>}<span>{modeText}</span></div></header>
+   <nav className="pm34mJourney" aria-label="Estado da operação">{steps.map(s=><span key={s.id} className={s.id===step?'isCurrent':''}>{s.label}</span>)}</nav>
+   {(p.mode==='sim'||p.mode==='demo')&&<div className="pm34mSandbox" role="status"><Layers3 size={17}/><span>{p.mode==='sim'?'Simulador: estes números não representam uma corrida real.':'Dados históricos: não usar para decisões em direto.'}</span>{p.mode==='sim'&&<button type="button" onClick={p.onExitSimulation}>Sair</button>}</div>}
+   <label className="pm34mKart"><span>KART A ACOMPANHAR</span><select ref={kartSelectRef} value={p.kart} onChange={event=>p.onSelectKart(event.target.value)} aria-label="Escolher kart"><option value="">Selecionar kart</option>{p.kart&&!hasKart&&<option value={p.kart}>#{p.kart} · Não identificado no feed</option>}{p.karts.map(k=><option key={k.kart} value={k.kart}>#{k.kart} · {k.name}</option>)}</select></label>
+   {noFeed&&<div className="pm34mFeedWarning"><WifiOff size={17}/><span>{p.mode==='empty'?'Liga a cronometragem para obter dados reais.':'Sem dados recentes: não assumes que as posições estão atualizadas.'}</span></div>}
+   <section className={`pm34mDecision pm34Tone--${decision.tone}`} aria-label="Próxima decisão"><div className="pm34mDecisionTop"><span>01 / O QUE FAZER AGORA</span>{decision.tone==='critical'?<AlertTriangle size={18}/>:decision.tone==='neutral'?<CheckCircle2 size={18}/>:<Activity size={18}/>}</div><h2>{decision.title}</h2><p>{decision.description}</p><button type="button" onClick={()=>act(decision.action)}>{decision.button}<ArrowRight size={18}/></button><small>{decision.source}</small></section>
+   <section className="pm34mVitals" aria-label="Indicadores essenciais"><div className="pm34mPos"><span>POSIÇÃO OFICIAL</span><strong>{p.position===null?'—':`P${p.position}`}</strong><small>{p.karts.length>0?`de ${p.karts.length} karts`:'Sem classificação'}</small></div><div className={`pm34mStintTime ${p.stintUrgent?'urgent':''}`}><span><Timer size={14}/> {p.pitActive?'TEMPO EM BOX':'TEMPO ATÉ AO LIMITE'}</span><strong>{p.pitActive?p.pitTime:p.stintRemaining||'—'}</strong><small>{p.stintUrgent?'Prepara a entrada nas boxes':p.pitActive?'Pit stop registado':'De acordo com o plano configurado'}</small></div></section>
+   <div className="pm34mDriver"><div><span>PILOTO ATUAL</span><strong>{p.currentDriver||'Ainda não definido'}</strong></div><div><span>PITS REGISTADOS</span><strong>{p.pitCount}{p.pitMinimum!==null?` / ${p.pitMinimum}`:''}</strong><small>{remainingPits===null?'Mínimo por definir':remainingPits===0?'Mínimo registado':`${remainingPits} por realizar`}</small></div></div>
+   <div className="pm34mQuickActions"><button type="button" className={p.pitActive?'isPit':''} onClick={p.onPitAction}><FlagTriangleRight size={18}/>{p.pitActive?'Registar saída':'Registar pit'}</button><button type="button" onClick={p.onOpenStrategy}><Activity size={18}/> Estratégia</button></div>
+   <section className="pm34mLaps" aria-label="Quatro referências de tempo de volta"><div className="pm34mSectionHead"><div><span>02 / TEMPOS DE VOLTA</span><small>Kart #{p.kart||'—'}</small></div><button type="button" onClick={p.onOpenRanking}>Classificação <ArrowRight size={14}/></button></div><div className="pm34mLapsGrid">{laps.map(([label,number])=><div key={label}><span>{label}</span><strong>{number||'—'}</strong></div>)}</div><p>{p.currentDriver?`${p.lapSummary.stintLaps} voltas do stint de ${p.currentDriver}`:'Os tempos do stint só aparecem depois de registares o piloto.'}</p></section>
+   <div className="pm34mSignal"><div><ShieldAlert size={18}/><span>{p.feedPenalties+p.pendingPenalties.length>0?`${p.feedPenalties+p.pendingPenalties.length} penalização(ões) a verificar`:p.warnings>0?`${p.warnings} aviso(s) comunicado(s)`:'Sem ocorrências prioritárias'}</span></div><button type="button" onClick={p.onOpenRaceControl}>Ver <ArrowRight size={15}/></button></div>
+   <div className="pm34mSecondary"><button type="button" onClick={p.onOpenRanking}><BarChart3 size={17}/> Análise</button><button type="button" onClick={p.onShowMore}><Gauge size={17}/>{p.advancedOpen?'Ocultar detalhes':'Vista técnica'}</button><button type="button" onClick={p.onOpenSetup}><Settings2 size={17}/> Preparar</button></div>
+   {p.mode==='empty'&&<button type="button" className="pm34mDemo" onClick={p.onSimulation}><Layers3 size={17}/> Experimentar com dados simulados</button>}
   </section>
 }

@@ -82,7 +82,7 @@ export async function sendLoginLink(config:CloudConfig,email:string,redirect:str
   if(!/^\S+@\S+\.\S+$/.test(email))throw new Error('Introduz um email válido.')
   const url=new URL(redirect)
   if(url.origin!==location.origin)throw new Error('O retorno tem de ser nesta aplicação.')
-  await request(config,'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:JSON.stringify({email,create_user:true})})
+  await request(config,'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:JSON.stringify({email,create_user:false})})
 }
 function requireCredentials(email:string,password:string):void{
   if(!/^\S+@\S+\.\S+$/.test(email.trim()))throw new Error('Introduz um email válido.')
@@ -91,17 +91,6 @@ function requireCredentials(email:string,password:string):void{
 function sessionFromResponse(value:{access_token?:string;refresh_token?:string;expires_in?:number}):CloudSession|null{
   if(!value.access_token||!value.refresh_token||!Number.isFinite(value.expires_in)||!(value.expires_in!>0))return null
   return {accessToken:value.access_token,refreshToken:value.refresh_token,expiresAt:Date.now()+value.expires_in!*1000}
-}
-export async function signUpWithPassword(config:CloudConfig,email:string,password:string,redirect:string,storage:Storage):Promise<CloudSession|null>{
-  requireCredentials(email,password)
-  const url=new URL(redirect)
-  if(url.origin!==location.origin)throw new Error('O retorno tem de ser nesta aplicação.')
-  const result=await request(config,'/auth/v1/signup?redirect_to='+encodeURIComponent(redirect),{
-    method:'POST',body:JSON.stringify({email:email.trim(),password})
-  }) as {access_token?:string;refresh_token?:string;expires_in?:number}
-  const next=sessionFromResponse(result)
-  if(next)storeCloudSession(storage,next)
-  return next
 }
 export async function signInWithPassword(config:CloudConfig,email:string,password:string,storage:Storage):Promise<CloudSession>{
   requireCredentials(email,password)

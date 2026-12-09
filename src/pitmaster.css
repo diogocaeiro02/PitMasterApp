@@ -2737,3 +2737,221 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .cloudAuthModes{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .cloudAuthModes button{flex:1 1 95px;min-width:0;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #53667c;cursor:pointer}
 .cloudAuthModes button[aria-pressed="true"]{border-color:#52a9d8;box-shadow:inset 0 0 0 1px #52a9d8}
+
+/* PITMASTER V0.29 — clareza primeiro: laranja para ações, verde-água para LIVE,
+   âmbar para atenção, vermelho para incidentes. O resto da UI é neutro. */
+.pm29AccountButton{border:1px solid #394652;background:#202830;border-radius:10px;display:inline-flex;align-items:center;gap:8px;color:#e3edf2;padding:10px 12px;min-height:42px;max-width:210px;cursor:pointer;font-size:12px;font-weight:750;white-space:nowrap}
+.pm29AccountButton span{max-width:128px;text-overflow:ellipsis;overflow:hidden}
+.pm29AccountButton:hover{border-color:#ff9258}
+.pm29BottomNav,.pm29ToolsOverlay{display:none}
+.pm29LapOverview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:6px 0 16px;padding:12px 0;border-block:1px solid #283541}
+.pm29LapOverview>div{display:grid;gap:7px;min-width:0;padding:12px clamp(8px,2vw,24px);border-right:1px solid #283541}
+.pm29LapOverview>div:first-child{padding-left:0}.pm29LapOverview>div:last-child{border-right:0}
+.pm29LapOverview span{font-size:10px;letter-spacing:.065em;font-weight:800;color:#9eb0bb}
+.pm29LapOverview strong{font-family:var(--r-head,system-ui,sans-serif);font-size:clamp(23px,2.4vw,36px);color:#eaf2f8;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pm29LapOverview small{font-size:11px;color:#84949e}
+/* O cabeçalho dos tempos resume a corrida, a equipa e o stint sem recorrer a quatro cartões chamativos. */
+@media (max-width:1050px){.pm29LapOverview{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px}.pm29LapOverview>div:nth-child(2){border-right:0}.pm29LapOverview>div:nth-child(n+3){border-top:1px solid #26323d}}
+/* Entrada e perfil */
+.authScreen{min-height:100dvh;background:#0d1218;display:grid;place-items:center;padding:30px 16px;font-family:var(--r-body,system-ui,sans-serif);color:#eef2f6}
+.authCard{max-width:430px;width:100%;background:#151c24;border:1px solid #34404e;border-radius:18px;padding:clamp(24px,5vw,36px);box-shadow:0 20px 70px #0005}
+.authLogo{display:flex;align-items:center;gap:10px;color:#fff;font:900 29px/1 var(--r-head,system-ui,sans-serif);letter-spacing:-.03em}
+.authLogo>span:last-child{color:#ff8645}.authLogoIcon{display:grid;place-items:center;width:39px;height:39px;border-radius:9px;background:#ff8645;color:#11171c;transform:skew(-6deg)}
+.authEyebrow{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:850;letter-spacing:.12em;color:#9badba;margin-top:27px}
+.authCard h1{font-size:clamp(28px,6vw,36px);letter-spacing:-.035em;margin:10px 0 9px;line-height:1.04}
+.authCard .authIntro{font-size:14px;line-height:1.6;color:#a6b4c0;margin:0 0 22px}
+.authTabs{display:flex;background:#111720;padding:4px;border:1px solid #303d49;border-radius:10px;margin-bottom:18px}
+.authTabs button{flex:1;background:transparent;border:0;border-radius:7px;min-height:44px;color:#a7bac9;font-weight:850;font-size:13px}
+.authTabs button.selected{background:#2b3846;color:#fff}
+.authForm{display:grid;gap:15px}
+.authForm label,.authCode label{display:grid;gap:7px;color:#bdc9d2;font-size:12px;font-weight:750}
+.authForm input,.authCode input{width:100%;border:1px solid #40505e;border-radius:9px;background:#10171e;padding:13px 12px;min-height:48px;color:#f6fafc;font-size:15px;outline:0}
+.authForm input:focus,.authCode input:focus{border-color:#ff9354;box-shadow:0 0 0 3px #ff93541e}
+.authSubmit{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:10px;background:#ff8848!important;color:#11161d!important;font-size:14px;font-weight:850;min-height:49px;cursor:pointer}
+.authSubmit:hover{background:#ffa36f!important}
+.authAlternative{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:transparent;color:#becbd5;border:0;padding:16px 3px 4px;cursor:pointer;font-size:12px}
+.authMessage{padding:10px 12px;border:1px solid #67707a;background:#202a34;border-radius:8px;color:#ecf2f7;font-size:12px;line-height:1.5}
+.authPrivacy{border-top:1px solid #2c3945;margin-top:23px;padding-top:16px;display:flex;align-items:flex-start;gap:10px;color:#8ca0af;font-size:11px;line-height:1.5}
+.authPrivacy svg{flex-shrink:0;margin-top:1px}
+.authCode{display:grid;gap:10px;margin-top:18px}.authCode button{min-height:44px;background:#2e3945;border:1px solid #4d5b6b;color:#edf2f7;border-radius:8px;cursor:pointer}
+.authModalBackdrop{position:fixed;inset:0;z-index:40000;display:grid;place-items:center;background:#070a0dd9;padding:16px;overflow-y:auto}
+.authProfile{width:min(440px,100%);background:#161f28;border:1px solid #45505e;border-radius:16px;padding:24px;color:#edf4fa;box-shadow:0 26px 70px #000b;max-height:92dvh;overflow-y:auto}
+.authProfileHeader{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.authProfileHeader h2{margin:8px 0 20px;font-size:26px;letter-spacing:-.025em}
+.authProfileHeader .authEyebrow{margin:0}.authClose{border:0;background:#283541;color:white;border-radius:8px;display:grid;place-items:center;width:39px;height:39px;cursor:pointer}
+.authAvatar{display:grid;place-items:center;background:#2f3b47;border:1px solid #576571;border-radius:14px;width:58px;height:58px;margin-bottom:16px;font-size:25px;font-weight:900;color:#ffad7d}
+.authFuture{display:flex;align-items:flex-start;gap:10px;background:#111a22;border:1px solid #2f3b46;border-radius:10px;padding:14px;margin:17px 0;color:#a5bac6;line-height:1.5;font-size:12px}
+.authFuture svg{flex-shrink:0;color:#5ac7c7}
+.authLogout{display:flex;gap:10px;justify-content:center;align-items:center;width:100%;background:transparent;color:#eab8b8;border:1px solid #604b4d;border-radius:9px;padding:12px;margin-top:20px;min-height:48px;cursor:pointer}
+@media(max-width:760px){
+ .app{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));background:#0d1319!important}
+ .app>.ambient{display:none!important}
+ .app>.topbar{height:62px!important;min-height:62px!important;padding:8px 12px!important;gap:8px!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;position:sticky!important;top:0!important;z-index:500!important;border-bottom:1px solid #28343e!important;background:#121a22f7!important}
+ .app>.topbar .pageNav{display:none!important}
+ .app>.topbar .brand{gap:7px!important;flex:0 1 auto;min-width:0}
+ .app>.topbar .brandMark{height:33px!important;width:33px!important;flex:none;border-radius:8px!important}
+ .app>.topbar .brandMark svg{width:19px;height:19px}
+ .app>.topbar .brandType strong{font-size:clamp(20px,5.7vw,25px)!important}
+ .app>.topbar .brandType small,.app>.topbar .version{display:none!important}
+ .app>.topbar .topright{flex:0 0 auto;margin-left:auto;gap:6px!important}
+ .app>.topbar .topright>:not(.cloud26){display:none!important}
+ .app>.topbar .cloud26>summary{width:40px;height:40px;display:grid;place-items:center;border:1px solid #354450;background:#1a2530;padding:0!important}
+ .app>.topbar .pm29AccountButton{width:40px;height:40px;min-height:40px;flex-shrink:0;padding:0;display:grid;place-items:center;margin-left:auto;border-radius:9px}
+ .app>.topbar .pm29AccountButton span{display:none}
+ .app>.topbar:has(.topright) .pm29AccountButton{margin-left:0}
+ .pm29BottomNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;height:calc(65px + env(safe-area-inset-bottom,0px));padding:5px 6px env(safe-area-inset-bottom,0px);background:#131b24f7;border-top:1px solid #32404d;z-index:800;box-shadow:0 -8px 30px #0006;gap:3px}
+ .pm29BottomNav button{background:transparent;border:0;color:#91a4b2;display:grid;justify-items:center;align-content:center;gap:4px;border-radius:8px;font-size:10px;font-weight:800;min-width:0;min-height:50px}
+ .pm29BottomNav button.isActive{color:#ffab76;background:#2b292a}
+ .pm29BottomNav button:focus-visible{outline:2px solid #ff9855}
+ .pm29ToolsOverlay{display:flex;align-items:flex-end;justify-content:center;position:fixed;inset:0;z-index:2000;background:#06080b9e}
+ .pm29ToolsSheet{width:100%;max-width:650px;max-height:min(82dvh,740px);background:#141c25;border:1px solid #40505e;border-bottom:0;border-radius:20px 20px 0 0;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -20px 55px #0008;padding:0 16px calc(22px + env(safe-area-inset-bottom,0px))}
+ .pm29ToolsSheet>header{position:sticky;top:0;z-index:2;background:#141c25;padding:17px 4px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #303d49}
+ .pm29ToolsSheet>header span{font-size:10px;letter-spacing:.13em;color:#9eafba;font-weight:850}
+ .pm29ToolsSheet h2{font-size:24px;margin:5px 0 0;color:#f2f5f8}
+ .pm29ToolsSheet>header button{width:39px;height:39px;background:#25323d;color:#e9f1f5;border:1px solid #3c4b58;border-radius:9px;display:grid;place-items:center}
+ .pm29ToolsGrid{display:grid;gap:3px;margin-top:9px}
+ .pm29ToolsGrid>button{display:flex;align-items:center;gap:13px;min-height:62px;padding:9px 10px;background:transparent;border:0;border-bottom:1px solid #25313c;color:#e9eff4;cursor:pointer;text-align:left}
+ .pm29ToolsGrid>button>svg:first-child{color:#a7b7c5;flex:none}
+ .pm29ToolsGrid>button span{display:grid;gap:5px;font-weight:800;font-size:14px;flex:1}
+ .pm29ToolsGrid>button small{font-size:11px;color:#8ca0ae;font-weight:500}
+ .pm29ToolsGrid>button>svg:last-child{color:#778995;flex:none}
+ .app .mobilePitWall{gap:12px!important}
+ .app .mobilePitWall .mpwTools{display:none!important}
+ .app .mpwHead{padding:11px 2px 6px}
+ .app .mpwDecision{background:#171f28!important;border:1px solid #34414e!important;border-radius:12px;border-left:3px solid #526575!important;box-shadow:none!important;padding:15px!important}
+ .app .mpwDecision.monitoring{border-left-color:#475765!important}
+ .app .mpwDecision.needsSetup{border-left-color:#ff9a61!important}
+ .app .mpwDecision.urgent{border-left-color:#f6b365!important;background:#26201f!important;border-color:#785c4b!important}
+ .app .mpwDecision .mpwLabel{color:#a9bac5!important;font-size:10px}
+ .app .mpwDecision.needsSetup .mpwLabel{color:#ffb384!important}
+ .app .mpwDecision.urgent .mpwLabel{color:#ffd096!important}
+ .app .mpwDecision h2{font-size:clamp(23px,6.3vw,30px)!important}
+ .app .mpwDecision button{background:#fa8948!important;color:#191b20!important;border-radius:8px!important;border:none!important;box-shadow:none!important}
+ .app .mpwStats>section,.app .mpwCategory,.app .mpwKartSelect{background:transparent!important;box-shadow:none!important}
+ .app .mpwEyebrow{color:#97a9b5!important}
+ .app .mpwLive.connected{background:#12322f;color:#83dfcf;border-color:#326f66}
+ .app .mpwLive.sim{background:#2b231e;color:#dab89b;border-color:#6a5142}
+ .app .mpwPaceRank{color:#e9eef4!important}
+ .app .mpwDisclaimer{background:#28231f!important;border-color:#675143!important;color:#dbc1ab!important}
+ .app .mpwKartSelect select{background:#19232c;border-color:#3e5160}
+ .app .mpwKartSelect select:focus{outline:2px solid #fb985c}
+ .pm29MobileLaps{border-top:1px solid #34414d;border-bottom:1px solid #34414d;padding:13px 0;display:grid;gap:12px}
+ .pm29MobileLaps header{display:flex;justify-content:space-between;align-items:center;gap:9px}
+ .pm29MobileLaps header span{font-size:10px;color:#aab8c3;font-weight:850;letter-spacing:.08em}
+ .pm29MobileLaps header small{font-size:10px;color:#7e92a1}
+ .pm29MobileLapGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+ .pm29MobileLapGrid>div{display:grid;gap:7px;padding:13px 4px 13px 0;min-width:0}
+ .pm29MobileLapGrid>div:nth-child(even){padding-left:15px;border-left:1px solid #2f3d49}
+ .pm29MobileLapGrid>div:nth-child(n+3){border-top:1px solid #2f3d49}
+ .pm29MobileLapGrid span{font-size:9px;color:#91a3b1;font-weight:750;letter-spacing:.05em}
+ .pm29MobileLapGrid strong{font-size:clamp(23px,6.4vw,30px);color:#eef3f6;font-weight:850;font-family:var(--r-head,system-ui,sans-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+ .pm29MobileLaps footer{color:#8f9fac;font-size:11px;line-height:1.4}
+ .cloud26Panel{position:fixed!important;right:10px!important;top:62px!important;max-width:calc(100vw - 20px);max-height:calc(100dvh - 143px)!important;z-index:1300!important}
+}
+
+/* V0.30 — administração e acesso apenas por convite */
+.authRole{display:flex;align-items:center;gap:8px;color:#99dbc4;font-size:12px;font-weight:850;margin:0 0 18px}
+.authInvite,.authPassword{border-top:1px solid #33424e;padding:20px 0 4px;margin-top:20px}
+.authInvite h3,.authPassword h3{display:flex;gap:9px;align-items:center;font-size:15px;margin:0 0 9px;color:#eef6fa}
+.authInvite>p,.authPassword>p{font-size:12px;color:#a6b7c3;line-height:1.55;margin:0 0 14px}
+.authInvite .authSubmit{margin-top:4px}
+.authSecondarySubmit{min-height:44px;background:#283b48;color:#eaf1f6;border:1px solid #4d6672;border-radius:9px;cursor:pointer;font-weight:800}
+.authSecondarySubmit:disabled{opacity:.55;cursor:not-allowed}
+
+/* Pitmaster V0.31 — Provas apagáveis e perfil com username automático */
+.hubRaceCardShell{position:relative;min-width:0}
+.hubRaceCardShell>.hubRaceCard{width:100%;height:100%;padding-bottom:51px!important}
+.hubRaceDelete{position:absolute;z-index:3;right:15px;bottom:13px;border:1px solid #6c4447;border-radius:8px;color:#edb9bb;background:#311f28;padding:8px 11px;display:inline-flex;align-items:center;gap:7px;min-height:36px;font-size:12px;font-weight:750;cursor:pointer}
+.hubRaceDelete:hover,.hubRaceDelete:focus-visible{background:#542b35;border-color:#e48c94;outline:none}
+.authNameFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.authUsernamePreview{padding:14px 15px;border:1px solid #4d5e6b;border-radius:10px;background:#1a2934;display:grid;gap:5px}
+.authUsernamePreview span{font-size:10px;letter-spacing:.13em;color:#93a8b8;font-weight:900}
+.authUsernamePreview strong{font-size:23px;color:#ffa26c;letter-spacing:.02em}
+.authUsernamePreview small{font-size:11px;color:#abc0cf;line-height:1.55}
+.authPilotTag{display:grid;gap:4px;margin:0 0 15px}.authPilotTag strong{font-size:18px;color:#ffac73}.authPilotTag span{font-size:11px;color:#94a9b8}
+@media(max-width:420px){.authNameFields{grid-template-columns:1fr}}
+
+.authInvitePreview{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;font-size:12px;color:#aab8c5}
+.authInvitePreview strong{font-size:15px;letter-spacing:.02em;color:#ffa26c}
+
+/* V0.32 — equipas e sincronização, sem introduzir cores decorativas. */
+.pmTeamHub{border:1px solid #334455;background:#111b26;margin:14px auto 16px;padding:18px;border-radius:16px;max-width:1320px;color:#eaf1f5}
+.pmTeamHeading,.pmTeamSwitch,.pmTeamMembersToggle,.pmTeamAddMember strong{display:flex;align-items:center;gap:12px}
+.pmTeamHeading{justify-content:space-between;margin-bottom:12px}
+.pmTeamTitle{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800}
+.pmTeamRefresh,.pmTeamMembersToggle{border:1px solid #34495c;background:#182536;color:#d9e8f3;padding:8px 10px;border-radius:9px;cursor:pointer}
+.pmTeamSwitch{flex-wrap:wrap;font-size:13px;font-weight:700}
+.pmTeamSwitch select,.pmTeamFirst input,.pmTeamAddMember input,.pmTeamAddMember select{min-width:0;background:#0b141f;color:#f4f6fa;border:1px solid #445769;border-radius:9px;padding:11px 12px;font:inherit}
+.pmTeamSwitch select{max-width:min(100%,360px);flex:1}
+.pmTeamScope{font-size:12px;color:#7fe6bf}
+.pmTeamInfo,.pmTeamFirst p{color:#bacbd7;font-size:13px;line-height:1.55}
+.pmTeamFirst form{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pmTeamFirst input{flex:1;min-width:160px}
+.pmTeamFirst button,.pmTeamAddMember button{border:0;background:#ff8b38;color:#111927;font-weight:800;border-radius:9px;padding:10px 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.pmTeamHub button:disabled{opacity:.5;cursor:not-allowed}
+.pmTeamMembersToggle{margin:8px 0;display:inline-flex}
+.pmTeamMembers{border-top:1px solid #304153;padding-top:12px;margin-top:10px}
+.pmTeamMembers ul{list-style:none;padding:0;margin:0 0 15px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px}
+.pmTeamMembers li{display:flex;justify-content:space-between;align-items:center;gap:7px;background:#1a2938;padding:10px;border-radius:8px;font-size:12px}
+.pmTeamMembers li small{color:#96bacd}
+.pmTeamAddMember{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pmTeamAddMember strong{flex-basis:100%}.pmTeamAddMember input{flex:2;min-width:150px}.pmTeamAddMember select{flex:1;min-width:130px}.pmTeamAddMember small{flex-basis:100%;color:#96aabc}
+.pmTeamError{margin:8px 0;color:#ffaba0;font-size:12px}
+.pmTeamSync{max-width:1320px;margin:6px auto 0;padding:9px 13px;border:1px solid #335866;border-radius:10px;background:#142637;color:#d8f6f4;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pmTeamSync span{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800}
+.pmTeamSync small{font-size:11px;color:#adc5d1}.pmTeamSync button{margin-left:auto;background:#243b51;color:white;border:1px solid #597c91;border-radius:7px;padding:7px;display:inline-flex;gap:7px;align-items:center;cursor:pointer}
+.pmTeamSync--conflict{border-color:#f59e0b;background:#342613}.pmTeamSync--error{border-color:#e05d65;background:#341e24}
+@media(max-width:620px){.pmTeamHub{margin:8px 10px 12px;padding:14px}.pmTeamSwitch{align-items:stretch;flex-direction:column}.pmTeamSwitch select{max-width:100%;width:100%}.pmTeamSync{margin:5px 10px 0;align-items:flex-start}.pmTeamFirst form{flex-direction:column}}
+
+/* Pitmaster V0.33 — estabilidade visual: slots fixos com e sem telemetria. */
+.trackNeighbors .neighbor.front,
+.trackNeighbors .neighbor.behind {
+  box-sizing:border-box;
+  height:196px;
+  min-height:196px;
+  display:grid;
+  grid-template-rows:20px minmax(0,1fr) 56px;
+  gap:10px;
+  align-items:stretch;
+  overflow:hidden;
+}
+.trackNeighbors .neighbor.front .neighborMain,
+.trackNeighbors .neighbor.behind .neighborMain {
+  margin-top:0;
+  min-height:0;
+  align-items:center;
+}
+.trackNeighbors .neighbor .neighborTitle {white-space:nowrap;min-width:0}
+.trackNeighbors .neighborTeam {display:flex;flex-wrap:nowrap;align-items:center;min-width:0;gap:8px}
+.trackNeighbors .neighborTeam strong {flex:0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trackNeighbors .neighborTeam span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+.trackNeighbors .neighborGap {font-variant-numeric:tabular-nums;overflow:visible}
+.trackNeighbors .neighborPace {box-sizing:border-box;height:56px;min-height:56px;margin-top:0;overflow:hidden;grid-template-rows:16px 16px;align-content:center}
+.trackNeighbors .neighborPace.unavailable {color:#93a9b5;background:rgba(8,19,26,.42);border-color:#37505c}
+.trackNeighbors .neighborPace.unavailable svg {opacity:.55}
+.trackNeighbors .neighborPace.unavailable strong {font-weight:750}
+.trackNeighbors .mineNeighbor {min-height:114px;height:114px;box-sizing:border-box;overflow:hidden}
+.trackNeighbors .mineNeighbor .mineInfo {margin-top:11px}
+@media (max-width:560px) {
+  .trackNeighbors .neighbor.front,.trackNeighbors .neighbor.behind {height:188px;min-height:188px;grid-template-rows:18px minmax(0,1fr) 56px;gap:7px;padding:14px}
+  .trackNeighbors .neighborTeam {gap:6px}
+  .trackNeighbors .neighborGap {font-size:clamp(20px,5vw,25px)}
+  .trackNeighbors .neighborTeam strong{font-size:20px!important}
+}
+/* Preferências gerais passam a viver no perfil, não dispersas pela corrida. */
+.authGeneral{border-top:1px solid #33424e;padding:20px 0 4px;margin-top:20px}
+.authGeneral h3{display:flex;gap:9px;align-items:center;font-size:15px;margin:0 0 9px;color:#eef6fa}
+.authGeneral>p{font-size:12px;color:#a6b7c3;line-height:1.55;margin:0 0 14px}
+.pm33GeneralSettings{display:flex;flex-direction:column;gap:9px}
+.pm33SettingRow{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:9px}
+.pm33SettingRow>div{display:grid;gap:5px;flex:1;min-width:0}
+.pm33SettingRow strong{display:flex;align-items:center;gap:9px;color:#f0f7ff;font-size:13px}
+.pm33SettingRow small{font-size:11px;color:#aebdc9;line-height:1.45}
+.pm33Toggle{flex-shrink:0;min-height:36px;border-radius:20px;border:1px solid #596374;background:#30333c;color:#d4d7e0;font-size:11px;font-weight:850;padding:8px 13px;cursor:pointer}
+.pm33Toggle.on{border-color:#6b9b80;background:#224637;color:#b9ffcf}
+.pm33SettingAction{width:100%;display:flex;justify-content:center;align-items:center;gap:8px;cursor:pointer;min-height:41px}
+.pm33SettingAction:disabled{opacity:.5;cursor:not-allowed}
+.pm33SettingImport{position:relative;display:grid;place-items:center;min-height:41px;border-radius:9px;border:1px solid #45586b;background:#242f3c;color:#e5f4fb;font-size:12px;font-weight:800;cursor:pointer}
+.pm33SettingImport input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pm33SettingHelp{font-size:11px;line-height:1.55;color:#aab8c5;margin-top:11px}
+
+.trackNeighbors .mineNeighbor .neighborTitle .mineTime{min-width:0;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

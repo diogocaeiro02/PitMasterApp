@@ -1,68 +1,89 @@
-import {useEffect,useRef,useState} from 'react'
-import {Activity, ArrowRight, Flag, Gauge, GripVertical, Radio, ShieldAlert, SlidersHorizontal, Timer, Zap} from 'lucide-react'
+import {useEffect,useState} from 'react'
+import {Activity,ArrowRight,CheckCircle2,Flag,FlagTriangleRight,Gauge,Radio,Timer,WifiOff,Clock3,Layers3} from 'lucide-react'
 import type {Racer} from './timing/types'
 import type {PaceRank} from './paceRank'
+import type {LapOverview} from './lapOverview'
 import {closestRacers} from './raceControlFocus'
-import {DEFAULT_RACE_CONTROL_PREFS,RACE_CONTROL_PREFS_KEY,readRaceControlPrefs} from './raceControlPrefs'
-import type {CopilotAction, CopilotActionKind} from './copilot'
+import {RACE_CONTROL_PREFS_KEY,readRaceControlPrefs} from './raceControlPrefs'
+import type {CopilotAction,CopilotActionKind} from './copilot'
+import {raceDecision,type DecisionAction} from './raceDecision'
 
-type Category = {category:string;rank:number|null;total:number}|null
+type Category={category:string;rank:number|null;total:number}|null
 
-type Props = {
-  racers:Racer[]; kart:string; pace:PaceRank; category:Category
-  lapRank:{rank:number;total:number}|null
-  action:CopilotAction; mode:'demo'|'live'|'sim'|'import'|'empty'; liveFresh:boolean
-  pitActive:boolean; pitTime:string; pitCount:number; pitMinimum:number|null
-  stintDriver:string|null; stintElapsed:string|null; stintRemaining:string|null
-  penalties:number; warnings:number
-  onSelectKart:(kart:string)=>void; onPace:()=>void; onRanking:()=>void
-  onStrategy:()=>void; onPit:()=>void; onCopilot:(kind:CopilotActionKind)=>void
-  onPenalties:()=>void; onSetup:()=>void; onArchive:()=>void
+type Props={
+ racers:Racer[];kart:string;logoUrl:string|null;pace:PaceRank;category:Category;lapSummary:LapOverview;lapRank:{rank:number;total:number}|null;
+ action:CopilotAction;mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;
+ pitActive:boolean;pitTime:string;pitCount:number;pitMinimum:number|null;
+ stintDriver:string|null;stintElapsed:string|null;stintRemaining:string|null;
+ penalties:number;warnings:number;
+ onSelectKart:(kart:string)=>void;onPace:()=>void;onRanking:()=>void;onStrategy:()=>void;
+ onPit:()=>void;onCopilot:(kind:CopilotActionKind)=>void;onPenalties:()=>void;onSetup:()=>void;onArchive:()=>void
 }
+const asTime=(value:string|null)=>value||'—'
+const labelMode=(mode:Props['mode'],fresh:boolean)=>mode==='sim'?'SIMULAÇÃO':mode==='demo'?'ARQUIVO':mode==='import'?'IMPORTADO':mode==='empty'?'SEM TIMING':fresh?'AO VIVO':'LIGAÇÃO SEM DADOS'
 
 export function RaceControlDesktop(p:Props){
-  const [prefs,setPrefs]=useState(()=>readRaceControlPrefs(localStorage.getItem(RACE_CONTROL_PREFS_KEY)))
-  const [editing,setEditing]=useState(false)
-  const dragged=useRef<'standings'|'operations'|null>(null)
-  useEffect(()=>{try{localStorage.setItem(RACE_CONTROL_PREFS_KEY,JSON.stringify(prefs))}catch{}},[prefs])
-  const ours=p.racers.find(r=>r.kart===p.kart)
-  const closest=closestRacers(p.racers,p.kart)
-  const hasFeed=p.racers.length>0
-  const hasPitInfo=p.pitActive||p.pitCount>0||p.pitMinimum!==null||!!p.stintDriver
-  const needsAttention=p.action.kind!=='monitor' || p.penalties>0
-  const status=p.mode==='sim'?'SIMULAÇÃO':p.mode==='import'?'IMPORTADO':p.mode==='demo'?'HISTÓRICO':p.mode==='empty'?'SEM CRONOMETRAGEM':p.liveFresh?'EM DIRETO':'SEM DADOS RECENTES'
-  return <section className="raceControlDesktop" aria-label="Race Control">
-    <div className="rc25Topline"><span><Radio size={15}/> RACE CONTROL</span><div className="rc25TopActions"><strong className={p.liveFresh?'rc25Online':''}>{status}</strong><details><summary><SlidersHorizontal size={15}/> Personalizar</summary><div className="rc25Prefs"><label><input type="checkbox" checked={prefs.showTable} onChange={event=>setPrefs(v=>({...v,showTable:event.target.checked}))}/> Mostrar classificação</label><label><input type="checkbox" checked={prefs.showPits} onChange={event=>setPrefs(v=>({...v,showPits:event.target.checked}))}/> Mostrar painel de boxes</label><button type="button" onClick={()=>setPrefs(v=>({...v,reverseColumns:!v.reverseColumns}))}>Trocar colunas</button><button type="button" onClick={()=>setEditing(v=>!v)}>{editing?'Concluir organização':'Arrastar para organizar'}</button><button type="button" onClick={()=>{setPrefs({...DEFAULT_RACE_CONTROL_PREFS});setEditing(false)}}>Repor disposição</button></div></details></div></div>
-    {!hasFeed&&<div className="rc25Empty" role="status"><div><Radio size={25}/><h2>A corrida está pronta</h2><p>Entra no Hub sem configurar nada. Liga uma fonte de cronometragem para acompanhar as posições ou regista operações manualmente.</p></div><button type="button" onClick={p.onSetup}>Ligar Live Timing <ArrowRight size={17}/></button></div>}
-    {hasFeed&&(!p.kart||!ours)&&<div className="rc25Choose"><Flag size={19}/><span>{p.kart?`O kart #${p.kart} não aparece nesta sessão. Confirma a seleção.`:'Seleciona o kart da tua equipa para acompanhar posição, ritmo e recomendações personalizadas.'}</span><label> <select aria-label="Escolher o kart da equipa" value={p.kart&&!ours?'':p.kart} onChange={e=>p.onSelectKart(e.target.value)}><option value="">Escolher kart</option>{p.racers.map(r=><option value={r.kart} key={r.id}>{r.kart} · {r.name}</option>)}</select></label></div>}
-    {hasFeed&&ours&&<>
-      <div className="rc25Metrics" aria-label="Indicadores essenciais">
-        <div><span>POSIÇÃO</span><strong>{ours?.position!=null?`P${ours.position}`:'—'}</strong><small>/{p.racers.length}</small></div>
-        <button type="button" onClick={p.onPace} title="Ver detalhe de ritmo"><span>PACE INTELLIGENCE</span><strong className="rc25Pace">{p.pace.label}</strong></button>
-        {p.category&&<div><span>CATEGORIA {p.category.category}</span><strong>{p.category.rank!=null?`P${p.category.rank}`:'—'}</strong><small>/{p.category.total}</small></div>}
-        <div><span>ÚLTIMA VOLTA</span><strong className="rc25Time">{ours?.lastLap||'—'}</strong></div>
-        <div><span>MELHOR VOLTA</span><strong className="rc25Time">{ours?.bestLap||'—'}</strong></div>
-      </div>
-      {p.lapRank&&<button type="button" className="rc25Lap" onClick={p.onPace}><Zap size={15}/> LAP PERFORMANCE <strong>TOP {p.lapRank.rank}/{p.lapRank.total}</strong><ArrowRight size={15}/></button>}
-    </>}
-    <div className={`rc25Columns ${prefs.reverseColumns?'rc25Reversed':''} ${!prefs.showTable?'rc25NoTable':''} ${editing?'rc25Editing':''}`}>
-      {prefs.showTable&&<div className="rc25Standings" onDragOver={event=>{if(editing)event.preventDefault()}} onDrop={()=>{if(editing&&dragged.current==='operations')setPrefs(v=>({...v,reverseColumns:!v.reverseColumns}));dragged.current=null}}>
-        {editing&&<div className="rc25DragBar" draggable onDragStart={event=>{dragged.current='standings';event.dataTransfer.effectAllowed='move'}} onDragEnd={()=>{dragged.current=null}}><GripVertical size={17}/> Arrastar classificação</div>}
-        <div className="rc25SectionHead"><div><span>CLASSIFICAÇÃO</span><h2>{p.kart?'Rivais na classificação':'Participantes'}</h2></div><button type="button" onClick={p.onRanking}>Ver completa <ArrowRight size={16}/></button></div>
-        {!hasFeed?<p className="rc25Muted">A classificação aparece assim que a fonte fornecer participantes.</p>:
-        <div className="rc25TableWrap"><table><thead><tr><th>POS.</th><th>EQUIPA / KART</th><th>GAP</th><th>ÚLTIMA</th></tr></thead><tbody>
-          {closest.map(r=><tr key={r.id} className={r.kart===p.kart?'isOurs':''}><td>{r.position!=null?`P${r.position}`:'—'}</td><td><button type="button" className="rc25Follow" onClick={()=>p.onSelectKart(r.kart)} title="Acompanhar este kart"><strong>{r.name||`Kart #${r.kart}`}</strong><span>#{r.kart}</span></button></td><td>{r.gap||'—'}</td><td>{r.lastLap||'—'}</td></tr>)}
-        </tbody></table></div>}
-        <p className="rc25Footnote">Classificação oficial da fonte. A projeção virtual está na área de análise.</p>
-      </div>}
-      <div className="rc25Right" onDragOver={event=>{if(editing)event.preventDefault()}} onDrop={()=>{if(editing&&dragged.current==='standings')setPrefs(v=>({...v,reverseColumns:!v.reverseColumns}));dragged.current=null}}>
-        {editing&&<div className="rc25DragBar" draggable onDragStart={event=>{dragged.current='operations';event.dataTransfer.effectAllowed='move'}} onDragEnd={()=>{dragged.current=null}}><GripVertical size={17}/> Arrastar operações</div>}
-        {needsAttention&&<div className={`rc25Decision ${p.penalties>0?'rc25DecisionWarning':''}`}><div className="rc25PanelLabel"><Activity size={17}/> PRÓXIMA AÇÃO</div><h2>{p.penalties>0?'Verificar penalização':p.action.title}</h2><p>{p.penalties>0?'Existe uma penalização pendente. Confirma como deve ser cumprida.':p.action.description}</p><button type="button" onClick={p.penalties>0?p.onPenalties:()=>p.onCopilot(p.action.kind)}>{p.penalties>0?'Ver penalização':p.action.button} <ArrowRight size={16}/></button></div>}
-        {!needsAttention&&<div className="rc25Quiet"><Gauge size={18}/><span>Sem decisões urgentes. Acompanha o ritmo e a classificação.</span></div>}
-        {(hasPitInfo&&(prefs.showPits||p.pitActive))&&<div className="rc25Pit"><div className="rc25PanelLabel"><Timer size={17}/> BOXES E PILOTO</div><div className="rc25PitRow"><span>{p.pitActive?'TEMPO EM BOX':p.stintDriver?'PILOTO EM PISTA':'PARAGENS'}</span><strong>{p.pitActive?p.pitTime:p.stintDriver||String(p.pitCount)}</strong></div>{p.stintElapsed&&!p.pitActive&&<p>Turno atual: {p.stintElapsed}{p.stintRemaining?` · ${p.stintRemaining} até ao limite`:''}</p>}<div className="rc25PitActions"><button type="button" onClick={p.onPit}>{p.pitActive?'Registar saída':'Registar entrada'}</button><button type="button" onClick={p.onStrategy}>Estratégia</button></div></div>}
-        {(p.warnings>0||p.penalties>0)&&<button type="button" className="rc25Incident" onClick={p.onPenalties}><ShieldAlert size={18}/> {p.penalties>0?`${p.penalties} penalização(ões) pendente(s)`:`${p.warnings} aviso(s)`} <ArrowRight size={15}/></button>}
-        <div className="rc25Quick"><button type="button" onClick={p.onArchive}>Sessões guardadas</button><button type="button" onClick={p.onSetup}>Configuração</button></div>
-      </div>
-    </div>
+ const [prefs,setPrefs]=useState(()=>readRaceControlPrefs(localStorage.getItem(RACE_CONTROL_PREFS_KEY)))
+ useEffect(()=>{
+  const refresh=()=>setPrefs(readRaceControlPrefs(localStorage.getItem(RACE_CONTROL_PREFS_KEY)))
+  window.addEventListener('storage',refresh)
+  window.addEventListener('pitmaster:race-control-prefs',refresh)
+  return ()=>{window.removeEventListener('storage',refresh);window.removeEventListener('pitmaster:race-control-prefs',refresh)}
+ },[])
+ const ours=p.racers.find(r=>r.kart===p.kart)
+ const hasFeed=p.racers.length>0
+ const decision=raceDecision({mode:p.mode,liveFresh:p.liveFresh,hasFeed,selectedKart:!!ours,penaltyCount:p.penalties,pitActive:p.pitActive,action:p.action})
+ const [kartSelectOpen,setKartSelectOpen]=useState(false)
+ function act(kind:DecisionAction){
+  if(kind==='setup')p.onSetup()
+  else if(kind==='select-kart'){setKartSelectOpen(true);document.getElementById('pm34-kart-select')?.focus()}
+  else if(kind==='penalties')p.onPenalties()
+  else if(kind==='ranking')p.onRanking()
+  else if(kind==='strategy')p.onStrategy()
+  else if(kind==='pit')p.onPit()
+  else if(kind==='copilot')p.onCopilot(decision.copilotKind||p.action.kind)
+ }
+ const pitsLeft=p.pitMinimum===null?null:Math.max(0,p.pitMinimum-p.pitCount)
+ const lapCells=[
+  {label:'RECORDE DA CORRIDA',value:p.lapSummary.raceBest,note:'Todos os karts'},
+  {label:'MELHOR DA EQUIPA',value:p.lapSummary.teamBest,note:'Kart selecionado'},
+  {label:'MELHOR DO STINT',value:p.lapSummary.stintBest,note:'Desde o início registado'},
+  {label:'ÚLTIMA DO STINT',value:p.lapSummary.stintLast,note:`${p.lapSummary.stintLaps} voltas no stint`},
+ ]
+ const statusOkay=p.mode==='live'&&p.liveFresh
+ return <section className="pm34Control" aria-label="Cockpit da corrida">
+  <div className="pm34ControlHeading">
+   <div className="pm34HeadIdentity">{p.logoUrl&&<img className="pm34HeadLogo" src={p.logoUrl} alt="Emblema da equipa"/>}<div><span className="pm34Kicker"><Activity size={15}/> PIT WALL · CENTRO DE DECISÃO</span><h2>O que importa. Agora.</h2><p>Próxima decisão, estado do stint e informação confirmada — num único olhar.</p></div></div>
+   <div className={`pm34DataState ${statusOkay?'live':p.mode==='sim'?'sim':p.mode==='empty'?'empty':'stale'}`} role="status">
+    {statusOkay?<Radio size={16}/>:p.mode==='empty'||p.mode==='live'&&!p.liveFresh?<WifiOff size={16}/>:<Layers3 size={16}/>}
+    <span>{labelMode(p.mode,p.liveFresh)}</span>
+   </div>
+  </div>
+  <div className={`pm34CommandGrid ${prefs.reverseColumns?'isReversed':''}`}>
+   <section className={`pm34Decision pm34Tone--${decision.tone}`} aria-label="Ação prioritária">
+    <div className="pm34DecisionHeader"><span className="pm34ActionIndex">01 / DECIDIR</span><span className="pm34DecisionSource">{decision.source}</span></div>
+    <div className="pm34DecisionBody"><span className="pm34Kicker">{decision.eyebrow}</span><h3>{decision.title}</h3><p>{decision.description}</p></div>
+    <div className="pm34DecisionFooter"><button type="button" className="pm34PrimaryAction" onClick={()=>act(decision.action)}>{decision.button}<ArrowRight size={19}/></button><span>{p.mode==='sim'?'SIMULAÇÃO · NÃO É UMA CORRIDA REAL':'Confirma sempre as instruções do regulamento'}</span></div>
+   </section>
+   <section className="pm34StintCard" aria-label="Estado operacional do piloto">
+    <div className="pm34StintHead"><span className="pm34ActionIndex">02 / OPERAR</span><span className="pm34PitsLabel">{p.pitActive?'NA BOX':p.stintDriver?'EM PISTA':'POR INICIAR'}</span></div>
+    <div className="pm34DriverBox"><span>PILOTO ATUAL</span><strong title={p.stintDriver||'Sem piloto registado'}>{p.stintDriver||'Por definir'}</strong></div>
+    <div className="pm34TimeRow"><div><span><Clock3 size={13}/> TEMPO DE STINT</span><strong>{asTime(p.stintElapsed)}</strong></div><div><span><Timer size={13}/> {p.pitActive?'EM BOX':'ATÉ AO LIMITE'}</span><strong className={p.stintRemaining?.startsWith('00:')?'pm34ClockAttention':''}>{p.pitActive?p.pitTime:asTime(p.stintRemaining)}</strong></div></div>
+    <div className="pm34OperationalFoot">{prefs.showPits&&<div><span>PARAGENS</span><strong>{p.pitCount}{p.pitMinimum!==null?` / ${p.pitMinimum}`:''}</strong><small>{pitsLeft===null?'Mínimo não definido':pitsLeft===0?'Mínimo registado':`${pitsLeft} por realizar`}</small></div>}<button type="button" className="pm34PitButton" onClick={p.onPit}><FlagTriangleRight size={17}/>{p.pitActive?'Registar saída':'Registar entrada'}</button></div>
+   </section>
+  </div>
+  {hasFeed&&!ours&&<div className="pm34KartGate" role="status"><Flag size={19}/><div><strong>Identifica o teu kart</strong><span>Os indicadores de equipa só ficam disponíveis após selecionares o kart.</span></div><select id="pm34-kart-select" aria-label="Selecionar kart da equipa" value={p.kart&&ours?p.kart:''} onChange={event=>{p.onSelectKart(event.target.value);setKartSelectOpen(false)}} autoFocus={kartSelectOpen}><option value="">Escolher kart</option>{p.racers.map(r=><option key={r.id} value={r.kart}>#{r.kart} · {r.name}</option>)}</select></div>}
+  <div className="pm34AtAGlance" aria-label="Indicadores essenciais da corrida">
+   <div className="pm34RankMetric"><span>POSIÇÃO OFICIAL</span><strong>{ours?.position!=null?`P${ours.position}`:'—'}</strong><small>{hasFeed?`de ${p.racers.length} karts`:'Sem classificação'}</small><button type="button" onClick={p.onRanking}>Ver classificação <ArrowRight size={14}/></button></div>
+   <div className="pm34PaceMetric"><span>RITMO RECENTE</span><strong>{p.pace.label}</strong><small>{p.pace.compared?p.pace.compared+' karts comparados':'Aguarda voltas suficientes'}</small><button type="button" onClick={p.onPace}>Analisar ritmo <ArrowRight size={14}/></button></div>
+   {p.category&&<div className="pm34CategoryMetric"><span>CATEGORIA {p.category.category}</span><strong>{p.category.rank!=null?`P${p.category.rank}`:'—'}</strong><small>{p.category.total} karts na categoria</small></div>}
+   <div className="pm34HealthMetric"><span>RACE CONTROL</span><strong>{p.penalties>0?`${p.penalties} penal.`:p.warnings>0?`${p.warnings} aviso(s)`:'Sem alertas'}</strong><small>{p.mode==='live'&&p.liveFresh?'Comunicados no feed':'Informação não confirmada em direto'}</small><button type="button" onClick={p.onPenalties}>Ver ocorrências <ArrowRight size={14}/></button></div>
+  </div>
+  <section className="pm34LapSector" aria-label="Quatro tempos de volta essenciais"><div className="pm34SectorTitle"><span className="pm34ActionIndex">03 / DESEMPENHO</span><button type="button" onClick={p.onPace}>Abrir análise de voltas <ArrowRight size={15}/></button></div><div className="pm34LapGrid">{lapCells.map(item=><div key={item.label} className="pm34LapCell"><span>{item.label}</span><strong>{item.value||'—'}</strong><small>{item.note}</small></div>)}</div></section>
+  <section className="pm34StandingsSector" aria-label="Rivais na classificação"><div className="pm34SectorTitle"><div><span className="pm34ActionIndex">04 / CONTEXTO</span><h3>Rivais na classificação</h3></div><button type="button" onClick={p.onRanking}>Tabela completa <ArrowRight size={15}/></button></div>
+   {prefs.showTable?<div className="pm34StandingsTable"><table><thead><tr><th>POS.</th><th>EQUIPA · KART</th><th>GAP OFICIAL</th><th>ÚLTIMA VOLTA</th></tr></thead><tbody>{hasFeed?closestRacers(p.racers,p.kart).map(r=><tr key={r.id} className={r.kart===p.kart?'ours':''}><td>{r.position!=null?`P${r.position}`:'—'}</td><td><button type="button" onClick={()=>p.onSelectKart(r.kart)} title="Acompanhar este kart"><strong>{r.name||'Equipa por definir'}</strong><span>Kart #{r.kart}</span></button></td><td>{r.gap||'—'}</td><td>{r.lastLap||'—'}</td></tr>):<tr><td colSpan={4} className="pm34NoData">A classificação aparecerá quando o Live Timing enviar participantes.</td></tr>}</tbody></table></div>:<p className="pm34HideNote">Tabela ocultada nas definições do perfil.</p>}
+   <div className="pm34SectorFoot"><span><CheckCircle2 size={15}/> Posições oficiais do feed; as projeções são apresentadas separadamente.</span><button type="button" onClick={p.onArchive}>Consultar histórico <ArrowRight size={15}/></button></div>
   </section>
+  <div className="pm34ControlExit"><span><Gauge size={17}/> Precisas de preparar regras, pilotos ou trocar a fonte?</span><button type="button" onClick={p.onSetup}>Configurar esta prova <ArrowRight size={16}/></button><button type="button" onClick={p.onStrategy}>Estratégia <ArrowRight size={16}/></button></div>
+ </section>
 }

@@ -1,7 +1,7 @@
 import type { TimingProvider } from './timing/types'
 export type RaceProfile = {
   id: string; name: string; track: string; date: string; teamName?: string; provider: TimingProvider
-  sourceUrl: string; kart: string; createdAt: number; status?: 'preparation' | 'live' | 'finished'
+  sourceUrl: string; kart: string; createdAt: number; teamId?: string; status?: 'preparation' | 'live' | 'finished'
 }
 export type RaceCollection = { activeId: string; races: RaceProfile[] }
 export const RACES_STORE = 'pitmaster-races-v1'
@@ -31,4 +31,13 @@ export function restoreRaces(raw: string | null): RaceCollection {
 }
 export function updateProfile(collection: RaceCollection, profile: RaceProfile): RaceCollection {
   return {...collection, races: collection.races.map(r=>r.id===profile.id?profile:r)}
+}
+
+/** Remove uma prova sem deixar o estado da aplicação sem uma prova ativa. */
+export function removeRaceFromCollection(collection:RaceCollection,id:string,replacementId:string):RaceCollection{
+  const remaining=collection.races.filter(r=>r.id!==id)
+  if(remaining.length===collection.races.length)return collection
+  const races=remaining.length?remaining:[createRace(replacementId)]
+  const activeId=races.some(r=>r.id===collection.activeId)?collection.activeId:races[0].id
+  return {races,activeId}
 }
