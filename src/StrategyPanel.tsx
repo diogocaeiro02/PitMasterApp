@@ -89,7 +89,6 @@ export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemo
   const editing = draft ?? strategy
   const updatePlan = (candidate: Strategy) => draft ? setDraft(candidate) : onChange(candidate)
   const locked = (index:number) => index < actualLocked
-  const baseline = strategy
   const [driverDraft, setDriverDraft] = useState('')
   const [generatorError, setGeneratorError] = useState('')
   const { rules, plan } = editing
