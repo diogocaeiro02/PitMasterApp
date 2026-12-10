@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { emptyTiming, type TimingState } from './apex'
 import {passageNeighbors} from './trackProximity'
+import {timingHealth,timingAgeLabel} from './timingHealth'
 import { paceSummary, lapPerformance } from './pace'
 import { paceInsight } from './pacePresentation'
 import { compareRivalPace, rivalPaceText } from './rivalPace'
@@ -54,6 +55,7 @@ import {MobilePitWall} from './MobilePitWall'
 import {CloudPanel} from './cloud/CloudPanel'
 import {TeamHub} from './cloud/TeamHub'
 import {TeamLineup} from './cloud/TeamLineup'
+import {DriverIntelligencePanel} from './DriverIntelligencePanel'
 import {TrackLibrary} from './TrackLibrary'
 import {listTracks,type TrackCatalogEntry} from './cloud/tracks'
 import {TeamSync,type TeamPayload} from './cloud/TeamSync'
@@ -80,8 +82,11 @@ import './pitmaster-v035.css'
 import './pitmaster-v036.css'
 import './pitmaster-v037.css'
 import './pitmaster-v038.css'
+import './pitmaster-v039.css'
+import './pitmaster-v040.css'
+import './pitmaster-v041.css'
 
-type Turn = { driver: string; startedAt: number; endedAt?: number }
+type Turn = { driver: string; startedAt: number; endedAt?: number; accountId?: string }
 type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null; accountLinks?: Record<string,string> }
 type RaceFlash = { id: string; type: 'warning' | 'penalty'; message: string; kart: string; ours: boolean }
 const PROJECTION_STORE = 'pitmaster-projection-race-'
@@ -126,6 +131,8 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const [teamMembers,setTeamMembers]=useState<TeamMembership[]>([])
   const [teamPilots,setTeamPilots]=useState<TeamPilot[]>([])
   const [selectedTeam,setSelectedTeam]=useState(()=>localStorage.getItem(TEAM_SELECTED_PREFIX+userId)||'personal')
+  const [pilotStatsFocus,setPilotStatsFocus]=useState(userId)
+  function openDriverIntelligence(pilotId=userId){setPilotStatsFocus(pilotId);setToolsOpen(false);setRaceOptionsOpen(false);setView('drivers')}
   const [teamBusy,setTeamBusy]=useState(false)
   const [teamError,setTeamError]=useState('')
   const [teamLogoUrl,setTeamLogoUrl]=useState<string|null>(null)
@@ -498,7 +505,11 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const lastMs = mine?.lastLap ? parseLapTime(mine.lastLap) : null
   const bestMs = mine?.bestLap ? parseLapTime(mine.bestLap) : null
   const lastVsBest = lastMs === null || bestMs === null ? null : lastMs - bestMs
-  const proximity = passageNeighbors(data, selectedKart, mode === 'sim' && simulation ? simulatedNow(simulation) : now)
+  const feedHealth=timingHealth(mode,connected,lastReceivedAt,now,data.racers.length)
+  const liveFresh=feedHealth.fresh
+  const lastAge=feedHealth.ageMs
+  // In live mode never show a passage-based gap when the timing feed is stale.
+  const proximity = mode==='live'&&!feedHealth.mayUseLivePosition?null:passageNeighbors(data, selectedKart, mode === 'sim' && simulation ? simulatedNow(simulation) : now)
   const rivalKarts = [...new Set([...(projectedRivalKarts.length ? projectedRivalKarts : directRivalKarts(racers,selectedKart,[])),...followedRivals,...(proximity?.ahead?[proximity.ahead.kart]:[]),...(proximity?.behind?[proximity.behind.kart]:[])])]
   const pace = useMemo(() => paceSummary(data.lapHistory, selectedKart, 5), [data.lapHistory, selectedKart])
   const paceReadout = useMemo(() => pace ? paceInsight(pace) : null, [pace])
@@ -528,9 +539,6 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
 
   const warningCount = myNotices.filter(notice => notice.type === 'warning').length
   const penaltyCount = myNotices.filter(notice => notice.type === 'penalty').length
-  const lastAge = lastReceivedAt === null ? null : Math.max(0, now - lastReceivedAt)
-  const feedStale = mode === 'live' && (lastAge === null || lastAge > 45_000)
-  const liveFresh = mode === 'live' && connected && !feedStale
   const active = [...drivers.turns].reverse().find(turn => turn.endedAt === undefined)
   const turnMs = active ? Math.max(0, now - active.startedAt) : 0
   const maxStint = strategy.rules.maxStintMinutes
@@ -637,7 +645,8 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
 
   // O contador de pits não confirma uma entrada.
   useEffect(()=>{
-    if(mode!=='live'||!data.meta?.sessionId||!selectedKart){lastPitObservation.current=null;return}
+    // A reconnect or a stale feed MUST NOT be interpreted as a fresh pit transition.
+    if(mode!=='live'||!liveFresh||!data.meta?.sessionId||!selectedKart){lastPitObservation.current=null;return}
     const racer=data.racers.find(r=>r.kart===selectedKart)
     if(!racer||typeof racer.inPit!=='boolean'||!data.meta.hasPits)return
     const current={kart:racer.kart,inPit:racer.inPit,pitCount:racer.pitCount,lastPassing:racer.lastPassing}
@@ -647,7 +656,9 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     if(!action)return
     const at=Date.now() // reception timestamp; feed has no verified pit entry/exit timestamp
     if(action==='enter'){
-      setPitVisits(visits=>visits.some(p=>!p.exitedAt)?visits:[...visits,{id:`rf-${activeRace.id}-${at}`,enteredAt:at,source:'live'}])
+      // A manually registered pit is already authoritative: don't duplicate it or end the driver twice.
+      if(pits.active)return
+      setPitVisits(visits=>visits.some(p=>p.exitedAt===undefined)?visits:[...visits,{id:`rf-${activeRace.id}-${at}`,enteredAt:at,source:'live'}])
       setDrivers(d=>({...d,turns:d.turns.map(t=>t.endedAt===undefined?{...t,endedAt:at}:t)}))
       setPitConfirmDriver(strategy.plan[drivers.turns.length]?.driver||drivers.names.find(n=>n!==active?.driver)||drivers.names[0]||'')
       setPitConfirmOpen(true)
@@ -655,10 +666,18 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       const openVisit=[...pitVisits].reverse().find(p=>!p.exitedAt)
       if(openVisit){
         setPitVisits(visits=>visits.map(p=>p.id===openVisit.id?{...p,exitedAt:at}:p))
-        setDrivers(d=>({...d,turns:[...d.turns,{driver:openVisit.driverConfirmed||'Piloto por confirmar',startedAt:at}]}))
+        if(openVisit.source==='manual'){
+          // Manually created visit: never manufacture a replacement driver.
+          // Preserve the exit receipt and ask which pilot actually started the new stint.
+          setPendingManualPitStartAt(at)
+          setNextDriver(strategy.plan[drivers.turns.length]?.driver||drivers.names[0]||'')
+          setShowSwap(true)
+        }else{
+          setDrivers(d=>({...d,turns:[...d.turns,{driver:openVisit.driverConfirmed||'Piloto por confirmar',startedAt:at,...(openVisit.driverConfirmed&&drivers.accountLinks?.[openVisit.driverConfirmed]?{accountId:drivers.accountLinks[openVisit.driverConfirmed]}:{})}]}))
+        }
       }
     }
-  },[mode,data,selectedKart,activeRace.id])
+  },[mode,liveFresh,data,selectedKart,activeRace.id])
 
   // Só celebrar quando o nosso kart terminar.
   useEffect(()=>{
@@ -675,7 +694,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     const visit=waitingPit
     setPitVisits(all=>all.map(p=>p.id===visit.id?{...p,driverConfirmed:name}:p))
     if(visit.exitedAt!==undefined){
-      setDrivers(d=>({...d,turns:d.turns.map(t=>t.startedAt===visit.exitedAt&&t.driver==='Piloto por confirmar'?{...t,driver:name}:t)}))
+      setDrivers(d=>({...d,turns:d.turns.map(t=>t.startedAt===visit.exitedAt&&t.driver==='Piloto por confirmar'?{...t,driver:name,...(d.accountLinks?.[name]?{accountId:d.accountLinks[name]}:{})}:t)}))
     }
     setPitConfirmOpen(false);setPitConfirmDriver('')
   }
@@ -774,6 +793,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
         onStatus: (isOnline, message) => {
           if (generation !== liveGeneration.current) return
           setConnected(isOnline)
+          if(!isOnline)lastPitObservation.current=null
           if (message) setConnectionError(message)
           else if (isOnline) setConnectionError('')
         }
@@ -1000,7 +1020,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     const time = pendingManualPitStartAt??Date.now()
     setDrivers(d => ({
       ...d,
-      turns: [...d.turns.map(t => t.endedAt === undefined ? { ...t, endedAt: time } : t), { driver: name, startedAt: time }]
+      turns: [...d.turns.map(t => t.endedAt === undefined ? { ...t, endedAt: time } : t), { driver: name, startedAt: time, ...(d.accountLinks?.[name]?{accountId:d.accountLinks[name]}:{}) }]
     }))
     setPendingManualPitStartAt(null)
     setShowSwap(false)
@@ -1140,12 +1160,14 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       <div className="brand" aria-label="Pitmaster">
         <div className="brandMark"><Flag size={22} strokeWidth={2.8}/><span className="markPulse"/></div>
         <div className="brandType"><strong>PIT<span>MASTER</span><span className="brandPeriod">.</span></strong><small>RACE INTELLIGENCE</small></div>
-        <span className="version">BETA / 0.38</span>
+        <span className="version">BETA / 0.41</span>
       </div>
       <nav className={`pageNav pm34Nav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label="Navegação principal">
         <button type="button" className={view==='races'?'selected':''} onClick={()=>goToHub('races')}><Flag size={17}/> Provas</button>
         <button type="button" className={view==='calendar'?'selected':''} onClick={()=>{setToolsOpen(false);setView('calendar')}}><CalendarDays size={17}/> Calendário</button>
+        {!insideRace&&<button type="button" className={view==='drivers'?'selected':''} onClick={()=>openDriverIntelligence()}><Activity size={17}/> Pilotos</button>}
         {view==='teams'&&<button type="button" className="selected" onClick={()=>setView('teams')}><Users size={17}/> Equipas</button>}
+        {view==='drivers'&&<button type="button" className="selected" onClick={()=>openDriverIntelligence()}><Activity size={17}/> Pilotos</button>}
         {insideRace&&<>
           <button type="button" className={view==='race'?'selected':''} onClick={()=>setView('race')}><Radio size={17}/> Corrida</button>
           <button type="button" className={view==='strategy'?'selected':''} onClick={()=>setView('strategy')}><ClipboardList size={17}/> Estratégia</button>
@@ -1182,7 +1204,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
         <button type="button" className={view==='races'?'isActive':''} onClick={()=>goToHub('races')}><Flag size={19}/><span>Provas</span></button>
         <button type="button" className={view==='calendar'?'isActive':''} onClick={()=>setView('calendar')}><CalendarDays size={19}/><span>Calendário</span></button>
         <button type="button" className={view==='teams'?'isActive':''} onClick={()=>setView('teams')}><Users size={19}/><span>Equipa</span></button>
-        <button type="button" onClick={()=>setView('ranking')}><BarChart3 size={19}/><span>Análise</span></button>
+        <button type="button" className={view==='drivers'?'isActive':''} onClick={()=>openDriverIntelligence()}><Activity size={19}/><span>Pilotos</span></button>
       </>}
       <button type="button" className={(insideRace?raceOptionsOpen:toolsOpen)?'isActive':''} onClick={()=>insideRace?setRaceOptionsOpen(open=>!open):setToolsOpen(open=>!open)} aria-expanded={insideRace?raceOptionsOpen:toolsOpen} aria-controls={insideRace?'pm37-race-options-panel':'pm34-tools-panel'}><Menu size={19}/><span>Mais</span></button>
     </nav>
@@ -1193,6 +1215,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
           <button type="button" onClick={()=>{setToolsOpen(false);goToHub('races')}}><Flag size={19}/><span>Provas <small>Calendário de corridas e preparação</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);setView('calendar')}}><CalendarDays size={19}/><span>Calendário <small>Próximas provas da equipa</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);setView('teams')}}><Users size={19}/><span>Gestão de equipas <small>Logótipos, pilotos e permissões</small></span><ArrowRight size={17}/></button>
+          <button type="button" onClick={()=>openDriverIntelligence()}><Activity size={19}/><span>Estatísticas de piloto <small>Stints e voltas realmente registados</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);setTrackReturn('races');setView('tracks')}}><FlagTriangleRight size={19}/><span>Biblioteca de pistas <small>Traçados e ligações conhecidas</small></span><ArrowRight size={17}/></button>
           <button type="button" onClick={()=>{setToolsOpen(false);onProfileOpen()}}><UserRound size={19}/><span>Perfil e definições <small>Conta, fotografia, som e backups</small></span><ArrowRight size={17}/></button>
         </div>
@@ -1226,16 +1249,17 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
 
     <main key={view} className={`workspace workspace--${view}`}>
       {view === 'races' ? <><TeamHub nextRaceName={visibleRaces.races.find(r=>r.status==='preparation'&&r.name!=='Nova prova')?.name} userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onOpenSettings={()=>{setToolsOpen(false);setView('teams')}} onCalendar={()=>setView('calendar')} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/>
-        {selectedTeam!=='personal'&&teams.some(team=>team.id===selectedTeam)&&<TeamLineup key={selectedTeam} team={teams.find(team=>team.id===selectedTeam)!} memberships={teamMembers} pilots={teamPilots} logoUrl={teamLogoUrl} userId={userId} onManage={()=>setView('teams')} onOpenProfile={onProfileOpen}/>}
+        {selectedTeam!=='personal'&&teams.some(team=>team.id===selectedTeam)&&<TeamLineup key={selectedTeam} team={teams.find(team=>team.id===selectedTeam)!} memberships={teamMembers} pilots={teamPilots} logoUrl={teamLogoUrl} userId={userId} onManage={()=>setView('teams')} onOpenProfile={onProfileOpen} onOpenMember={openDriverIntelligence}/>}
         <RaceLibrary collection={visibleRaces} onCreate={()=>{void makeRace()}} onOpen={openRace} onDelete={id=>{void removeRace(id)}} onCalendar={()=>setView('calendar')} canCreate={canEditTeam} canDelete={canEditTeam} shared={selectedTeam!=='personal'}/></>
       : view === 'teams' ? <div className="pm36TeamPage"><div className="pm36TeamPageTop"><div><span className="hubKicker"><Users size={15}/> ESPAÇO DA EQUIPA</span><h1>Gestão de equipas<span>.</span></h1><p>Identidade, membros e permissões, num espaço próprio. As provas ficam na área Provas.</p></div><button type="button" className="quietBtn" onClick={()=>setView('races')}><ArrowLeft size={17}/> Voltar às provas</button></div><TeamHub managementOnly userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={value=>selectTeam(value,false)} onCreate={doCreateTeam} onAddMember={doAddMember} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}} /></div>
+      : view === 'drivers' ? <DriverIntelligencePanel key={selectedTeam} userId={userId} initialPilotId={pilotStatsFocus} selectedTeam={selectedTeam} teams={teams} memberships={teamMembers} pilots={teamPilots} races={collection.races} onBack={()=>setView('races')}/>
       : view === 'tracks' ? <>{tracksError&&<p className="pmTeamError" role="alert">{tracksError}</p>}<TrackLibrary tracks={tracks} isAdmin={isAdmin} userId={userId} onClose={()=>setView(trackReturn)} onSaved={()=>{void reloadTracks()}} onChoose={trackReturn==='setup'?(track=>{updateRace({...activeRace,trackId:track.id,track:track.name,provider:track.provider,sourceUrl:track.source_url});setView('setup')}):undefined}/></>
       : view === 'calendar' ? <RaceCalendar collection={visibleRaces} onOpen={openRace} onCreate={()=>{void makeRace()}}/>
       : view === 'setup' ? <><RaceSetup collection={collection} active={activeRace}
         universal={universal} onSessionAdd={addUniversalSession} onSessionSelect={selectUniversalSession} onSessionUpdate={updateUniversalSession}
         drivers={drivers.names} planCount={strategy.plan.length} tracks={tracks} onOpenTrackLibrary={()=>{setTrackReturn('setup');setView('tracks')}} eligiblePilots={teamPilots.filter(p=>p.id===userId||(activeRace.teamId&&teamMembers.some(m=>m.team_id===activeRace.teamId&&m.user_id===p.id)))} driverAccounts={drivers.accountLinks||{}} onLinkDriver={(name,id)=>setDrivers(d=>{const links={...d.accountLinks};if(id&&Object.entries(links).some(([driver,account])=>driver!==name&&account===id))return d;if(id)links[name]=id;else delete links[name];return {...d,accountLinks:links}})} rules={strategy.rules} onRulesChange={rules=>setStrategy(s=>({...s,rules}))}
         onAddDriver={name=>setDrivers(d=>({...d,names:d.names.includes(name)?d.names:[...d.names,name]}))} onRemoveDriver={name=>setDrivers(d=>({...d,names:d.names.filter(n=>n!==name),accountLinks:Object.fromEntries(Object.entries(d.accountLinks||{}).filter(([driver])=>driver!==name))}))}
-        timingConnected={liveFresh}
+        timingConnected={liveFresh} timingParticipants={feedHealth.mayUseLivePosition} timingKartConfirmed={feedHealth.mayUseLivePosition&&!!mine}
         onDuplicate={duplicateRace} onCreate={makeRace} onSelect={selectRace} onRemove={removeRace}
         onUpdate={updateRace} onViewRace={()=>setView('race')} onViewStrategy={()=>setView('strategy')} onViewQualifying={()=>{setView('qualifying');if(!selectedSession)setPhases(p=>({...p,current:'qualifying'}))}} phaseLabel={selectedSession?sessionKindLabel:PHASES.find(p=>p.value===phases.current)?.label||'Preparação'}
         qualifyingMinutes={phases.qualifyingMinutes} onPalmelaSprintPreset={()=>{
@@ -1253,7 +1277,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       : view === 'ranking' ? <RankingPanel categoryAssignments={raceAddons.kartClasses} racers={racers} selectedKart={selectedKart} onSelectKart={watchKart} onBack={()=>setView('race')} source={PROVIDERS[activeRace.provider].label} mode={mode} projection={projection} projectionMode={rankingMode} onProjectionMode={setRankingMode} settings={projectionSettings} onSettings={setProjectionSettings} minPits={strategy.rules.minPitStops} onGoRules={()=>setView('strategy')}/>
       : view === 'race' ? <>
       <MobilePitWall logoUrl={teamLogoUrl} lapSummary={lapSummary} race={activeRace.name} team={activeRace.teamName||''} kart={selectedKart} karts={racers.map(r=>({kart:r.kart,name:r.name,position:r.position}))} racers={racers} proximity={proximity} paceAhead={proximity?.ahead?compareRivalPace(data.lapHistory,selectedKart,proximity.ahead.kart,timingNow):null} paceBehind={proximity?.behind?compareRivalPace(data.lapHistory,selectedKart,proximity.behind.kart,timingNow):null} onSelectKart={watchKart}
-        mode={mode} liveFresh={liveFresh} rank={paceRank} position={mine?.position??null} category={mode==='sim'?null:myCategory}
+        mode={mode} liveFresh={liveFresh} feedAgeMs={lastAge} rank={paceRank} position={mine?.position??null} category={mode==='sim'?null:myCategory}
         lastLap={mine?.lastLap||null} currentDriver={hudDriver} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
         stintRemaining={limitLeft===null?null:clock(Math.max(0,limitLeft))} stintUrgent={alertStage!=='none'} pendingPenalties={mode==='sim'?[]:pendingPenalties} feedPenalties={mode==='sim'?0:penaltyCount} warnings={warningCount}
         action={copilot.action} onAction={handleCopilotAction} onOpenPenalties={openExtras} onOpenRaceControl={()=>{setRaceControlFilter('mine');setRaceControlOpen(true)}} onOpenArchives={()=>setArchiveOpen(true)} onOpenRanking={()=>setView('ranking')} onOpenQualification={()=>setView('qualifying')} onOpenStrategy={()=>setView('strategy')}
@@ -1277,11 +1301,12 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
         </div>
       </div>
 
+      {mode==='live'&&<div className={`pm39FeedAge ${feedHealth.mayUseLivePosition?'ok':'unsafe'}`} role="status" aria-live="polite"><Radio size={16}/><span><strong>{feedHealth.mayUseLivePosition?'Cronometragem recebida':'Cronometragem não confirmada'}</strong> · {timingAgeLabel(lastAge)} · {data.racers.length} karts no último estado</span>{!feedHealth.mayUseLivePosition&&<button type="button" onClick={()=>setSettingsOpen(true)}>Ver ligação <ArrowRight size={14}/></button>}</div>}
       {connectionError && <div className="alert"><ShieldAlert size={19}/><span>{connectionError}</span><button onClick={() => setConnectionError('')} aria-label="Fechar alerta"><X size={16}/></button></div>}
 
 
       <RaceControlDesktop logoUrl={teamLogoUrl} racers={racers} kart={selectedKart} lapSummary={lapSummary} pace={paceRank} category={mode==='sim'?null:myCategory} lapRank={lapRank?{rank:lapRank.rank,total:lapRank.total}:null}
-        action={copilot.action} mode={mode} liveFresh={liveFresh} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
+        action={copilot.action} mode={mode} liveFresh={liveFresh} feedAgeMs={lastAge} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
         stintDriver={hudDriver} stintElapsed={hudDriver?clock(hudElapsed):null} stintRemaining={limitLeft===null?null:clock(Math.max(0,limitLeft))}
         penalties={mode==='sim'?0:pendingPenalties.length} warnings={warningCount} proximity={proximity} paceAhead={proximity?.ahead?compareRivalPace(data.lapHistory,selectedKart,proximity.ahead.kart,timingNow):null} paceBehind={proximity?.behind?compareRivalPace(data.lapHistory,selectedKart,proximity.behind.kart,timingNow):null} notices={data.raceControl.map(n=>({kart:n.kart,type:n.type}))} onSelectKart={watchKart} onPace={()=>setPaceOpen(true)} onRanking={()=>setView('ranking')}
         onStrategy={()=>setView('strategy')} onPit={mode==='sim'?simPit:pits.active?exitPit:enterPit} onCopilot={handleCopilotAction} onPenalties={openExtras}
@@ -1548,7 +1573,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     {pitConfirmOpen&&waitingPit&&<div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setPitConfirmOpen(false)}}><div className="modal pitQuickConfirm" role="dialog" aria-modal="true" aria-labelledby="pit-confirm-title"><div className="modalHead"><div><div className="overline">LIVE TIMING · PIT AUTOMÁTICO</div><h2 id="pit-confirm-title">Quem entrou no kart?</h2></div><button className="iconBtn" onClick={()=>setPitConfirmOpen(false)} aria-label="Fechar, confirmar depois"><X size={20}/></button></div><div className="pitDetected"><Check size={22}/><div><strong>Pit registado automaticamente · Kart #{selectedKart}</strong><small>{waitingPit.exitedAt?'Saída da box detetada':'Aguardar saída da box'} · Hora de receção do sinal</small></div></div><label className="inputLabel" htmlFor="pit-confirm-driver">PILOTO QUE ENTROU</label><select id="pit-confirm-driver" className="formInput" value={pitConfirmDriver} onChange={e=>setPitConfirmDriver(e.target.value)}><option value="">Escolher piloto…</option>{drivers.names.map(n=><option key={n}>{n}</option>)}</select><button className="solidBtn full" disabled={!pitConfirmDriver} onClick={()=>confirmLivePit(pitConfirmDriver)}><Check size={19}/> CONFIRMAR {pitConfirmDriver.toUpperCase()}</button><p className="hint">A confirmação não altera os timestamps reais guardados. Se fechares esta janela, fica uma ação pendente no ecrã.</p></div></div>}
     {celebration&&<div className="overlay victoryOverlay"><div className="confettiArea" aria-hidden="true">{Array.from({length:48},(_,i)=><i key={i} style={{left:`${(i*37)%100}%`,background:['#FF6A22','#FFE07A','#36F2E0','#FF4C61'][i%4],animationDelay:`${(i%13)*0.11}s`,animationDuration:`${2+(i%5)*0.31}s`}}/>)}</div><div className="modal victoryModal" role="dialog" aria-modal="true" aria-labelledby="victory-title"><PartyPopper size={48} color="#FF6A22"/><div className="overline">A NOSSA EQUIPA CRUZOU A META</div><h2 id="victory-title">BANDEIRA DE XADREZ!</h2><h3>{celebration.team} · Kart #{selectedKart}</h3><p>Conseguimos, equipa! Grande trabalho em pista e nas boxes. Mais uma sessão concluída.</p><div className="victoryPosition">{celebration.position?`P${celebration.position} · classificação provisória`:'Classificação final por confirmar'}</div><button className="solidBtn full" onClick={()=>{setCelebration(null);setView('ranking')}}>VER RESULTADOS <ArrowRight size={17}/></button><button className="quietBtn full" onClick={()=>setCelebration(null)}>Fechar</button></div></div>}
     {showSwap && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setShowSwap(false) }}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="swap-title"><div className="modalHead"><div><div className="overline">DRIVER CHANGE</div><h2 id="swap-title">{active ? 'Troca de piloto' : 'Iniciar turno'}</h2></div><button className="iconBtn" onClick={() => setShowSwap(false)} aria-label="Fechar"><X size={20}/></button></div><p className="modalCopy">{active ? `Terminar o turno de ${active.driver} e iniciar o do próximo piloto.` : 'Seleciona o piloto que vai começar a conduzir.'}</p><label className="inputLabel" htmlFor="driver-next">PRÓXIMO PILOTO</label><select id="driver-next" className="formInput" value={nextDriver} onChange={event => setNextDriver(event.target.value)}><option value="">Selecionar piloto…</option>{drivers.names.map(name => <option key={name} value={name}>{name}</option>)}</select><button className="solidBtn full" disabled={!nextDriver} onClick={() => changeDriver(nextDriver)}><Check size={18}/> Confirmar {active ? 'troca' : 'início'}<ArrowRight size={17}/></button></div></div>}
-    {profileOpen&&profileTeamsTarget&&createPortal(<div className="pm36ProfileTeamLink"><div><strong><Users size={17}/> Gestão de equipas</strong><small>Equipas, membros, permissões e logótipos num espaço separado das definições da aplicação.</small></div><button type="button" className="authSecondarySubmit" onClick={()=>{onProfileClose();setToolsOpen(false);setView('teams')}}><Users size={16}/> Abrir gestão de equipas <ArrowRight size={16}/></button></div>,profileTeamsTarget)}
+    {profileOpen&&profileTeamsTarget&&createPortal(<div className="pm36ProfileTeamLink"><div><strong><Users size={17}/> Gestão de equipas</strong><small>Equipas, membros, permissões e logótipos num espaço separado das definições da aplicação.</small></div><button type="button" className="authSecondarySubmit" onClick={()=>{onProfileClose();setToolsOpen(false);setView('teams')}}><Users size={16}/> Abrir gestão de equipas <ArrowRight size={16}/></button><button type="button" className="authSecondarySubmit pm41ProfileStats" onClick={()=>{onProfileClose();openDriverIntelligence(userId)}}><Activity size={16}/> Ver as minhas estatísticas <ArrowRight size={16}/></button></div>,profileTeamsTarget)}
     {profileOpen&&profileSettingsTarget&&createPortal(<div className="pm33GeneralSettings">
       <div className="pm33SettingRow"><div><strong><Volume2 size={17}/> Alertas sonoros</strong><small>Som de avisos de stint, warnings e penalizações neste dispositivo.</small></div><button type="button" className={`pm33Toggle ${soundOn?'on':''}`} aria-pressed={soundOn} aria-label={soundOn?'Desativar alertas sonoros':'Ativar alertas sonoros'} onClick={()=>{if(!soundOn)armAudio();setSoundOn(v=>!v)}}>{soundOn?'Ligado':'Desligado'}</button></div>
       <button type="button" className="authSecondarySubmit pm33SettingAction" disabled={!soundOn} onClick={()=>{armAudio();window.setTimeout(()=>playSignal('warning'),120)}}><Volume2 size={16}/> Testar alerta sonoro</button>

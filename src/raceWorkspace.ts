@@ -1,7 +1,7 @@
 import { restoreStrategy, type Strategy } from './strategy.ts'
 import { restorePits, type PitVisit } from './pit.ts'
 
-export type DriverTurn = {driver: string; startedAt: number; endedAt?: number}
+export type DriverTurn = {driver: string; startedAt: number; endedAt?: number; accountId?: string}
 export type DriverData = { names: string[]; turns: DriverTurn[]; maxMinutes: number | null; accountLinks?: Record<string,string> }
 export type RaceWorkspace = {
   raceId: string; drivers: DriverData; strategy: Strategy; pitVisits: PitVisit[];

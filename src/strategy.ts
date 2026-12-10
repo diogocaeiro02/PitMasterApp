@@ -10,7 +10,7 @@ export type RaceRules = {
 }
 export type PlannedStint = { id: string; driver: string; minutes: number; pitSeconds?: number | null }
 export type Strategy = { rules: RaceRules; plan: PlannedStint[] }
-export type ActualTurn = { driver: string; startedAt: number; endedAt?: number }
+export type ActualTurn = { driver: string; startedAt: number; endedAt?: number; accountId?: string }
 
 export const EMPTY_RULES: RaceRules = {
   raceMinutes: null,

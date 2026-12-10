@@ -1,0 +1,37 @@
+/* V0.41 — Driver Intelligence: compact, stable, accessible team statistics. */
+.pm41DriverPage{width:min(1200px,100%);margin:0 auto;padding:clamp(12px,2.4vw,32px) 0 70px;display:grid;gap:18px;min-width:0}
+.pm41Header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.pm41Header h1{font-size:clamp(27px,4vw,44px);line-height:1.08;letter-spacing:-.05em;margin:8px 0}
+.pm41Header h1 span{color:#f68a4b}
+.pm41Header p{max-width:640px;color:var(--text-muted,#8f9daa);font-size:14px;line-height:1.5;margin:0}
+.pm41Kicker,.pm41Eyebrow{display:flex;align-items:center;gap:7px;color:#c0cbd2;font-size:10px;font-weight:800;letter-spacing:.13em}
+.pm41Back,.pm41Refresh{background:transparent;border:0;color:inherit;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;padding:8px 0}
+.pm41Refresh{background:var(--surface-2,#1b242c);border:1px solid rgba(255,255,255,.09);border-radius:11px;padding:11px 15px;flex-shrink:0}
+.pm41Refresh:disabled{opacity:.55;cursor:progress}
+.pm41Hero{background:linear-gradient(115deg,rgba(244,136,68,.10),rgba(22,35,43,.88) 45%,rgba(16,25,31,.94));border:1px solid rgba(255,255,255,.10);border-radius:18px;display:flex;justify-content:space-between;align-items:center;padding:clamp(16px,2vw,25px);gap:20px;min-width:0}
+.pm41PilotIdent{display:flex;gap:16px;align-items:center;min-width:0}
+.pm41Portrait{width:64px;height:64px;flex:0 0 64px;border-radius:20px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:#ffad75;border:1px solid rgba(255,255,255,.10)}
+.pm41PilotIdent>div{min-width:0}.pm41PilotIdent h2{font-size:clamp(19px,2.6vw,27px);line-height:1.16;letter-spacing:-.03em;margin:5px 0;overflow-wrap:anywhere}.pm41PilotIdent p{color:#9eafba;font-size:13px;margin:0;line-height:1.5}
+.pm41ChooseDriver{display:grid;gap:6px;min-width:min(100%,205px);font-size:11px;color:#adbcc6;font-weight:650}
+.pm41ChooseDriver select{width:100%;padding:12px 35px 12px 12px;border:1px solid rgba(255,255,255,.17);background:#152129;color:#f2f5f7;border-radius:10px;font:inherit;font-size:13px;min-height:44px}
+.pm41Metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pm41Metrics>div{border:1px solid rgba(255,255,255,.09);background:var(--surface-2,#17212a);border-radius:15px;min-width:0;padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:space-between;min-height:145px}
+.pm41Metrics>div>span{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.065em;font-weight:750;color:#aab8c3}
+.pm41Metrics strong{font-size:clamp(22px,3vw,34px);line-height:1.04;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#f7f9fa;overflow-wrap:anywhere}
+.pm41Metrics small{font-size:11px;line-height:1.4;color:#94a4b0}
+.pm41SubMetrics{display:flex;gap:12px;flex-wrap:wrap}
+.pm41SubMetrics span{border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:9px 12px;font-size:13px;color:#dae2e7;font-variant-numeric:tabular-nums}
+.pm41SubMetrics strong{font-size:11px;font-weight:650;color:#9badb8;margin-right:8px}
+.pm41RaceSection{border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:clamp(15px,2.4vw,24px);background:#131e26}
+.pm41RaceSection header{margin-bottom:20px}.pm41RaceSection h2{font-size:22px;letter-spacing:-.03em;margin:8px 0}.pm41RaceSection header p{font-size:12px;color:#a1b0bd;line-height:1.6;margin:0}
+.pm41RaceList{display:grid;gap:9px}.pm41RaceItem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:10px 24px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#1a2933;padding:16px}
+.pm41RaceItem strong{display:block;font-size:15px;overflow-wrap:anywhere}.pm41RaceItem small{display:block;margin-top:5px;color:#98acb9;font-size:12px}
+.pm41RaceNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pm41RaceNumbers span{font-size:10px;color:#98acb9;display:grid;gap:5px}.pm41RaceNumbers b{font-size:15px;color:#f2f5f7;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.pm41RaceItem .pm41Legacy{grid-column:1/-1;color:#e3bb76;margin:0}
+.pm41Notice{display:flex;align-items:center;gap:10px;background:#25323d;border:1px solid rgba(255,255,255,.13);color:#e4ebef;border-radius:12px;padding:13px 15px;font-size:13px;line-height:1.5}.pm41Notice>svg{flex-shrink:0}.pm41Notice button{border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:7px 10px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;margin-left:auto}.pm41NoticeError{background:#452a2a}.pm41NoticePending{background:#3a3128}
+.pm41Empty{padding:42px 18px;text-align:center;display:grid;justify-items:center;gap:10px;color:#aebdc8}.pm41Empty strong{color:#fff}.pm41Empty p{font-size:13px;max-width:470px;line-height:1.6;margin:0}
+.pm41Method{display:flex;gap:12px;align-items:flex-start;color:#94a7b3;line-height:1.65;font-size:12px;padding:5px 3px}.pm41Method svg{flex-shrink:0;margin-top:2px}.pm41Method strong{font-size:13px;color:#d4dfe6}.pm41Method p{margin:5px 0}
+.pm41ProfileStats{margin-top:8px}
+@media (max-width:850px){.pm41Metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pm41RaceItem{grid-template-columns:1fr}.pm41RaceNumbers{max-width:500px}}
+@media (max-width:560px){.pm41DriverPage{padding:12px 0 90px;gap:13px}.pm41Header{align-items:flex-start}.pm41Header h1{font-size:29px}.pm41Header p{font-size:12px}.pm41Refresh{font-size:0;padding:12px}.pm41Refresh svg{width:18px;height:18px}.pm41Hero{flex-direction:column;align-items:stretch;gap:15px}.pm41ChooseDriver{width:100%}.pm41Portrait{width:48px;height:48px;flex-basis:48px;border-radius:16px}.pm41Metrics>div{min-height:124px;padding:13px;gap:7px}.pm41Metrics strong{font-size:25px}.pm41Metrics small{font-size:10px}.pm41RaceNumbers b{font-size:13px}.pm41SubMetrics{gap:7px}.pm41SubMetrics span{font-size:12px}.pm41Notice{flex-wrap:wrap}.pm41Notice button{margin-left:0}}
+
+.pm41Portrait img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}

@@ -48,5 +48,5 @@ assert.doesNotMatch(globals,/Preparar prova|Qualificação|Penalizações|Live T
 assert.match(styles,/\.authProfile\{[^}]*width:min\(860px/)
 assert.match(styles,/\.app \.pm37LineupPeople/)
 assert.match(styles,/\.pm37ProfileDisclosure/)
-assert.match(read('./package.json'),/"version": "0.38.0"/)
+assert.ok(Number(JSON.parse(read('./package.json')).version.split('.')[1])>=38,'v0.38 functionality must remain supported')
 console.log('PITMASTER V0.37: Team Lineup, fotos privadas, perfil, menus contextuais, sintaxe TypeScript/TSX — OK')

@@ -1,3 +1,7 @@
+> **NOVO V0.40 — STRATEGY INTELLIGENCE:** comparação de consequências antes de aplicar uma simulação, atalhos de cenário, verificação de novas violações e proteção de stints reais e do plano ativo contra conflitos. Ver [RELEASE-NOTES-V0.40.md](RELEASE-NOTES-V0.40.md) e [QA-V0.40.md](QA-V0.40.md). Não requer migração no Supabase.
+
+> **NOVO V0.39 — RACE RELIABILITY:** proximidade por volta e ponto confirmados, controlo de dados desatualizados, proteção contra pits duplicadas e Race Readiness. Ver [RELEASE-NOTES-V0.39.md](RELEASE-NOTES-V0.39.md) e [QA-V0.39.md](QA-V0.39.md).
+
 > **NOVO V0.37:** fotos de piloto, Team Lineup da equipa e menus separados. Ver [RELEASE-NOTES-V0.37.md](RELEASE-NOTES-V0.37.md) e [QA-V0.37.md](QA-V0.37.md).
 
 > **Atualização V0.34 — CONTROL TOWER:** consultar [CHANGELOG-V0.34.md](CHANGELOG-V0.34.md), [UX-DESIGN-V0.34.md](UX-DESIGN-V0.34.md), [QA-V0.34.md](QA-V0.34.md). Pré-visualização ilustrativa: [PREVIEW-UI-V034.html](PREVIEW-UI-V034.html).

@@ -45,5 +45,5 @@ for(const filename of ['src/main.tsx','src/TrackLibrary.tsx','src/cloud/tracks.t
 }
 assert.match(source('pitmaster-v038.css'),/pm38ProximityGrid/)
 assert.match(source('pitmaster-v038.css'),/pm38TeamHeader/)
-assert.match(readFileSync('package.json','utf8'),/"version": "0.38.0"/)
+assert.ok(Number(JSON.parse(readFileSync('package.json','utf8')).version.split('.')[1])>=38,'v0.38 regression must remain available')
 console.log('Pitmaster V0.38: proximidade por passagem, biblioteca de pistas, associação piloto-conta, uploads Safari, layout e TSX OK')

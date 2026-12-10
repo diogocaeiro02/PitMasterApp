@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type {PitVisit} from './pit'
 import {formatPitDurationMs, formatPitDurationSeconds, parsePitDurationSeconds} from './pitTime'
 import {liveStrategyBudget} from './liveStrategy'
+import {StrategyImpactPanel} from './StrategyImpactPanel'
+import {applyStrategyQuickChange,compareStrategyImpact,protectRecordedStints,type StrategyQuickChange} from './strategyIntelligence'
 import {
   AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CheckCircle2,
   ClipboardList, Clock3, Flag, Lightbulb, Minus, Plus, RotateCcw, ShieldCheck,
@@ -76,9 +78,11 @@ function PitTimeInput({seconds, onCommit, disabled=false, label, minimum=0}: {
 
 export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemoveDriver, turns, pitVisits=[], now, onSelectNext, onBack, onResetRace, syncWarning='' }: Props) {
   const [draft, setDraft] = useState<Strategy|null>(null)
+  const [draftAnchor,setDraftAnchor]=useState<string|null>(null)
+  const [scenarioNote,setScenarioNote]=useState('')
   const [confirmMessage,setConfirmMessage]=useState('')
   const actualFingerprint=turns.map(t=>`${t.startedAt}:${t.endedAt??'live'}`).join('|')
-  useEffect(()=>{setDraft(null)},[actualFingerprint])
+  useEffect(()=>{setDraft(null);setDraftAnchor(null);setScenarioNote('')},[actualFingerprint])
   const actualLocked = turns.filter(turn=>turn.endedAt !== undefined).length
   const runningIndex = turns.findIndex(turn=>turn.endedAt===undefined)
   // Persisted actual records always override editable plans.
@@ -97,6 +101,14 @@ export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemo
   const nextPlanned = plan[turns.length]
   const active = turns.some(t => t.endedAt === undefined)
   const liveBudget=useMemo(()=>liveStrategyBudget(editing,turns,pitVisits,now),[editing,turns,pitVisits,now])
+  const scenarioImpact=useMemo(()=>compareStrategyImpact({baseline:strategy,candidate:editing,drivers,turns,pits:pitVisits,now}),[strategy,editing,drivers,turns,pitVisits,now])
+  const scenarioStale=draft!==null&&draftAnchor!==JSON.stringify(strategy)
+  function simulateShortcut(kind:StrategyQuickChange){
+    if(!draft||scenarioStale)return
+    const next=applyStrategyQuickChange(draft,turns,drivers,kind)
+    if(!next){setScenarioNote('Esta alteração não é aplicável aos stints futuros disponíveis.');return}
+    setDraft(next.strategy);setScenarioNote(next.explanation)
+  }
 
   function changeRule(key: keyof RaceRules, raw: string) {
     const v = raw === '' ? null : Number(raw)
@@ -147,17 +159,34 @@ export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemo
     <section className={`strategySandbox ${draft?'isDraft':''}`}>
       <div><span className="overline">ESTRATÉGIA VIVA</span><strong>{draft?'A SIMULAR · PLANO ATIVO PROTEGIDO':'Plano ativo'}</strong><small>{actualLocked} stints concluídos bloqueados. {runningIndex>=0?'Piloto atual protegido. ':''}Altera os próximos stints e os tempos de box.</small></div>
       <div className="strategySandboxButtons">
-        {!draft?<button className="solidBtn" onClick={()=>{setDraft(structuredClone(strategy));setConfirmMessage('')}}><FlaskConical size={17}/> Simular alterações</button>:<>
-          <button className="quietBtn" onClick={()=>setDraft(null)}><X size={16}/> Descartar</button>
-          <button className="solidBtn" onClick={()=>{
-            const problems=validateStrategy(editing,drivers)
-            if(problems.length && !window.confirm(`O plano simulado tem ${problems.length} alerta(s). Aplicar mesmo assim?`))return
-            onChange({...editing,plan:editing.plan.map((item,i)=>i<actualLocked?baseline.plan[i]||item:runningIndex===i?{...item,driver:baseline.plan[i]?.driver||turns[i]?.driver||item.driver}:item)})
-            setDraft(null);setConfirmMessage('Plano futuro atualizado. O histórico real mantém-se bloqueado.')
-          }}><Save size={17}/> Aplicar plano</button>
+        {!draft?<button type="button" className="solidBtn" onClick={()=>{setDraft(structuredClone(strategy));setDraftAnchor(JSON.stringify(strategy));setScenarioNote('');setConfirmMessage('')}}><FlaskConical size={17}/> Simular alterações</button>:<>
+          <button type="button" className="quietBtn" onClick={()=>{setDraft(null);setDraftAnchor(null);setScenarioNote('')}}><X size={16}/> Descartar</button>
+          <button type="button" className="solidBtn" disabled={scenarioStale||!scenarioImpact.canApply} title={scenarioStale?'O plano ativo mudou enquanto simulavas. Reabre o simulador.':!scenarioImpact.canApply?'Ajusta o cenário até não introduzir novos erros regulamentares.':'Confirmar a aplicação'} onClick={()=>{
+            if(!draft||scenarioStale){setScenarioNote('O plano ativo mudou. Descarrega este cenário e começa uma nova simulação.');return}
+            const analysis=compareStrategyImpact({baseline:strategy,candidate:draft,drivers,turns,pits:pitVisits,now})
+            if(!analysis.canApply){setScenarioNote('Não é possível aplicar o cenário: resolve primeiro os novos alertas.');return}
+            const message=analysis.unknowns.length
+              ? `Existem ${analysis.unknowns.length} condição(ões) regulamentares não configuradas. A aplicação NÃO garante que este cenário seja válido.\n\nGuardar mesmo assim apenas os turnos futuros?`
+              : 'Aplicar esta simulação aos turnos futuros? Não serão alterados stints nem pits reais já confirmados.'
+            if(!window.confirm(message))return
+            const safe=protectRecordedStints(strategy,draft,turns)
+            onChange(safe)
+            setDraft(null);setDraftAnchor(null);setScenarioNote('');setConfirmMessage('Cenário aplicado apenas ao plano futuro. Os dados reais mantêm-se protegidos.')
+          }}><Save size={17}/> Aplicar cenário</button>
         </>}
       </div>
     </section>
+    {draft&&<div className="pm40ScenarioTools" aria-label="Simulações rápidas">
+      <div><strong>Experimentar alternativas</strong><small>Alteram apenas este rascunho. Nunca executam uma pit.</small></div>
+      <div className="pm40ScenarioButtons">
+        <button type="button" disabled={scenarioStale} onClick={()=>simulateShortcut('pit-plus-30')}><Timer size={15}/> Pit futura +30 s</button>
+        <button type="button" disabled={scenarioStale} onClick={()=>simulateShortcut('stint-minus-5')}><Clock3 size={15}/> Próximo stint −5 min</button>
+        <button type="button" disabled={scenarioStale} onClick={()=>simulateShortcut('next-driver')}><Users size={15}/> Trocar piloto seguinte</button>
+      </div>
+    </div>}
+    {scenarioStale&&<p className="pm40StaleWarning" role="alert"><AlertTriangle size={17}/> A estratégia ativa foi alterada noutro dispositivo ou durante a corrida. Descartar e abrir nova simulação para evitar substituir alterações recentes.</p>}
+    {scenarioNote&&<p className="strategyHint" role="status">{scenarioNote}</p>}
+    {(editing.plan.length>0||strategy.plan.length>0)&&<StrategyImpactPanel impact={scenarioImpact} isSimulation={draft!==null}/>}
     {syncWarning&&<p className="strategyIssue" role="status"><AlertTriangle size={17}/>{syncWarning}</p>}
     {confirmMessage&&<p className="strategyHint" role="status">{confirmMessage}</p>}
     {plan.length > 0 && <div className="strategyScoreGrid">
@@ -214,8 +243,8 @@ export function StrategyPanel({ strategy, onChange, drivers, onAddDriver, onRemo
       {plan.length > 0 && <div className={`strategyValidation ${good ? 'good' : 'needsWork'}`}><div className="validationTitle">{good ? <CheckCircle2 size={20}/> : <AlertTriangle size={20}/>}<strong>{good ? 'Plano compatível com as regras configuradas' : 'Pontos a verificar'}</strong></div>{errors.length ? <ul>{errors.map((message, i) => <li key={i}>{message}</li>)}</ul> : <p>{good ? 'Verificações concluídas. Confirma também as regras não configuradas e quaisquer exceções do regulamento.' : 'Preenche as regras principais para validar o plano.'}</p>}{rules.minPitSeconds === null && <p>O tempo de boxes ainda não foi introduzido. O plano não inclui essas paragens no orçamento temporal.</p>}</div>}
     </section>
 
-    <section className="card pitHistoryPanel"><div className="cardHeading"><div><div className="overline">HISTÓRICO AUTOMÁTICO / MANUAL</div><h2><Timer size={20}/> Tempos de pit</h2><p>Entrada, saída e duração exata de cada paragem · minutos:segundos:milésimos.</p></div><span className="sectionTag">{pitVisits.length} REGISTOS</span></div>
-      {pitVisits.length ? <div className="pitHistoryList">{pitVisits.map((pit,index)=><div className="pitHistoryItem" key={pit.id}><strong>Box #{index+1} · {pit.source==='live'?'Live Timing':'Manual'}</strong><span>Entrada: {new Date(pit.enteredAt).toLocaleTimeString('pt-PT')} · Saída: {pit.exitedAt?new Date(pit.exitedAt).toLocaleTimeString('pt-PT'):'a decorrer'}</span><b>{formatPitDurationMs(pit.exitedAt!==undefined?pit.exitedAt-pit.enteredAt:now-pit.enteredAt)}</b><small className="pitHistoryState">{pit.exitedAt!==undefined?'PIT CONCLUÍDO':'EM BOX · TEMPO A DECORRER'}</small></div>)}</div> : <p className="hint">Ainda não há paragens registadas.</p>}
+    <section className="card pitHistoryPanel"><div className="cardHeading"><div><div className="overline">HISTÓRICO AUTOMÁTICO / MANUAL</div><h2><Timer size={20}/> Tempos de pit</h2><p>Entrada, saída e duração registadas · m:ss:SSS. Tempos do Live Timing são horas de receção, não tempos oficiais garantidos.</p></div><span className="sectionTag">{pitVisits.length} REGISTOS</span></div>
+      {pitVisits.length ? <div className="pitHistoryList">{pitVisits.map((pit,index)=><div className="pitHistoryItem" key={pit.id}><strong>Box #{index+1} · {pit.source==='live'?'Detetada do Live Timing · hora de receção':'Registo manual'}</strong><span>Entrada: {new Date(pit.enteredAt).toLocaleTimeString('pt-PT')} · Saída: {pit.exitedAt?new Date(pit.exitedAt).toLocaleTimeString('pt-PT'):'a decorrer'}</span><b>{formatPitDurationMs(pit.exitedAt!==undefined?pit.exitedAt-pit.enteredAt:now-pit.enteredAt)}</b><small className="pitHistoryState">{pit.exitedAt!==undefined?'PIT CONCLUÍDO':'EM BOX · TEMPO A DECORRER'}</small></div>)}</div> : <p className="hint">Ainda não há paragens registadas.</p>}
     </section>
     <div className="strategyBottomBar"><div><span>PRÓXIMO TURNO</span><strong>{nextPlanned ? `${nextPlanned.driver} · ${minutesText(nextPlanned.minutes)}` : 'Sem stint planeado'}</strong><small>{active ? 'A troca ficará registada no painel de corrida' : 'O início do turno será registado manualmente'}</small></div><button className="solidBtn" disabled={!nextPlanned?.driver} onClick={() => nextPlanned && onSelectNext(nextPlanned.driver)}><Flag size={17}/> {active ? 'Preparar troca' : 'Iniciar piloto planeado'} <ArrowRight size={17}/></button></div>
     <div className="strategyDisclaimer"><ShieldCheck size={16}/> Planeamento local, não integrado nas regras oficiais do Apex. O gerador distribui o tempo equilibradamente; não antecipa incidentes, penalizações, mudanças de kart ou tempos de paragem superiores ao mínimo.</div>

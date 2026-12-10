@@ -1,0 +1,19 @@
+/* V0.39 — Race Reliability: sober, persistent evidence rather than arbitrary urgency */
+.app .pm39FeedAge{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:11px 0 15px;padding:12px 15px;border-radius:12px;border:1px solid #3c6671;background:#192d36;color:#cce3ea;font-size:12px;line-height:1.55}
+.app .pm39FeedAge.ok{border-color:#3e7868;background:#152b29;color:#bbebd9}
+.app .pm39FeedAge.unsafe{border-color:#9c7245;background:#32291f;color:#ffd9a1}
+.app .pm39FeedAge strong{font-weight:850}
+.app .pm39FeedAge button{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid #b0804e;border-radius:8px;background:#403124;color:#ffe4bf;padding:6px 11px;font-size:11px;font-weight:800;cursor:pointer}
+.app .pm39MobileFeedAge{padding:9px 12px;border:1px solid #375964;border-radius:10px;background:#172b35;color:#b5d8e2;font-weight:700;font-size:11px;line-height:1.4}
+.app .pm39MobileFeedAge.isStale{border-color:#a57943;background:#36291e;color:#ffe0b9}
+.app .pm39Readiness{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;margin:12px 0 15px;padding:18px;border:1px solid #4f6571;border-radius:15px;background:#1a2934;color:#edf6f9;min-width:0}
+.app .pm39Readiness.needsWork{border-left:4px solid #d5a064}
+.app .pm39Readiness.isReady{border-left:4px solid #69b49c}
+.app .pm39Readiness>div:first-child{display:grid;gap:5px;flex:1;min-width:190px}
+.app .pm39Readiness .pm39ReadyEyebrow{font-size:10px;letter-spacing:.09em;font-weight:900;color:#9eb6c5}
+.app .pm39Readiness strong{font-size:18px;font-weight:900}
+.app .pm39Readiness small{color:#bdced6;font-size:12px;line-height:1.5}
+.app .pm39ReadyActions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.app .pm39ReadyActions>span{font-variant-numeric:tabular-nums;font-weight:800;font-size:11px;color:#b8d2db}
+.app .pm39ReadyActions button{display:inline-flex;align-items:center;gap:7px;min-width:0;border:1px solid #8e6c46;border-radius:9px;background:#392d21;color:#ffe0b4;padding:10px;font-size:11px;font-weight:850;cursor:pointer}
+@media(max-width:700px){.app .pm39Readiness{padding:13px}.app .pm39ReadyActions{width:100%;justify-content:space-between}.app .pm39ReadyActions button{max-width:100%}.app .pm39FeedAge{padding:9px 11px}}

@@ -3,11 +3,11 @@ import {ArrowRight,ShieldCheck,Users,X} from 'lucide-react'
 import {signedPilotAvatarUrl} from './avatar.ts'
 import type {Team,TeamMembership,TeamPilot} from './team.ts'
 
-type Props={team:Team;memberships:TeamMembership[];pilots:TeamPilot[];logoUrl:string|null;userId:string;onManage:()=>void;onOpenProfile:()=>void}
+type Props={team:Team;memberships:TeamMembership[];pilots:TeamPilot[];logoUrl:string|null;userId:string;onManage:()=>void;onOpenProfile:()=>void;onOpenMember?:(userId:string)=>void}
 type Entry={id:string;name:string;username:string;role:string;avatar:string|null}
 const roleNames:Record<string,string>={owner:'Responsável',manager:'Gestor',pilot:'Piloto',viewer:'Leitor'}
 
-export function TeamLineup({team,memberships,pilots,logoUrl,userId,onManage,onOpenProfile}:Props){
+export function TeamLineup({team,memberships,pilots,logoUrl,userId,onManage,onOpenProfile,onOpenMember}:Props){
   const [images,setImages]=useState<Record<string,string>>({})
   const [showAll,setShowAll]=useState(false)
   const [focused,setFocused]=useState<string|null>(null)
@@ -45,7 +45,7 @@ export function TeamLineup({team,memberships,pilots,logoUrl,userId,onManage,onOp
         <button type="button" className="pm37LineupManage" onClick={onManage}>Gerir equipa <ArrowRight size={16}/></button>
       </div>
       <div className="pm37LineupPeople" aria-label="Pilotos e membros da equipa">
-        {visible.map(member=><button type="button" key={member.id} className="pm37LineupPerson" onClick={()=>member.id===userId?onOpenProfile():setFocused(member.id)} aria-label={`Ver perfil de ${member.username}`}>
+        {visible.map(member=><button type="button" key={member.id} className="pm37LineupPerson" onClick={()=>onOpenMember?onOpenMember(member.id):member.id===userId?onOpenProfile():setFocused(member.id)} aria-label={`Ver perfil de ${member.username}`}>
           <span className="pm37LineupPortrait">{images[member.id]?<img src={images[member.id]} alt="" loading="lazy"/>:<span aria-hidden="true">{(member.name?.[0]||'?').toUpperCase()}</span>}</span>
           <strong>{member.username}</strong><small>{member.role}</small>
         </button>)}

@@ -5,6 +5,7 @@ import type {PaceRank} from './paceRank'
 import type {LapOverview} from './lapOverview'
 import type {RivalPace} from './rivalPace.ts'
 import type {passageNeighbors} from './trackProximity.ts'
+import {timingAgeLabel} from './timingHealth'
 import {RACE_CONTROL_PREFS_KEY,readRaceControlPrefs} from './raceControlPrefs'
 import type {CopilotAction,CopilotActionKind} from './copilot'
 import {raceDecision,type DecisionAction} from './raceDecision'
@@ -13,7 +14,7 @@ type Category={category:string;rank:number|null;total:number}|null
 
 type Props={
  racers:Racer[];kart:string;logoUrl:string|null;pace:PaceRank;category:Category;lapSummary:LapOverview;lapRank:{rank:number;total:number}|null;
- action:CopilotAction;mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;
+ action:CopilotAction;mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;feedAgeMs:number|null;
  pitActive:boolean;pitTime:string;pitCount:number;pitMinimum:number|null;
  stintDriver:string|null;stintElapsed:string|null;stintRemaining:string|null;
  penalties:number;warnings:number;proximity:ReturnType<typeof passageNeighbors>;paceAhead:RivalPace|null;paceBehind:RivalPace|null;notices:Array<{kart:string|null;type:string}>;
@@ -58,7 +59,7 @@ export function RaceControlDesktop(p:Props){
    <div className="pm34HeadIdentity">{p.logoUrl&&<img className="pm34HeadLogo" src={p.logoUrl} alt="Emblema da equipa"/>}<div><span className="pm34Kicker"><Activity size={15}/> PIT WALL · CENTRO DE DECISÃO</span><h2>O que importa. Agora.</h2><p>Próxima decisão, estado do stint e informação confirmada — num único olhar.</p></div></div>
    <div className={`pm34DataState ${statusOkay?'live':p.mode==='sim'?'sim':p.mode==='empty'?'empty':'stale'}`} role="status">
     {statusOkay?<Radio size={16}/>:p.mode==='empty'||p.mode==='live'&&!p.liveFresh?<WifiOff size={16}/>:<Layers3 size={16}/>}
-    <span>{labelMode(p.mode,p.liveFresh)}</span>
+    <span>{labelMode(p.mode,p.liveFresh)}{p.mode==='live'&&<> · {timingAgeLabel(p.feedAgeMs)}</>}</span>
    </div>
   </div>
   <div className={`pm34CommandGrid ${prefs.reverseColumns?'isReversed':''}`}>
@@ -76,7 +77,7 @@ export function RaceControlDesktop(p:Props){
   </div>
   {hasFeed&&!ours&&<div className="pm34KartGate" role="status"><Flag size={19}/><div><strong>Identifica o teu kart</strong><span>Os indicadores de equipa só ficam disponíveis após selecionares o kart.</span></div><select id="pm34-kart-select" aria-label="Selecionar kart da equipa" value={p.kart&&ours?p.kart:''} onChange={event=>{p.onSelectKart(event.target.value);setKartSelectOpen(false)}} autoFocus={kartSelectOpen}><option value="">Escolher kart</option>{p.racers.map(r=><option key={r.id} value={r.kart}>#{r.kart} · {r.name}</option>)}</select></div>}
   <div className="pm34AtAGlance" aria-label="Indicadores essenciais da corrida">
-   <div className="pm34RankMetric"><span>POSIÇÃO OFICIAL</span><strong>{ours?.position!=null?`P${ours.position}`:'—'}</strong><small>{hasFeed?`de ${p.racers.length} karts`:'Sem classificação'}</small><button type="button" onClick={p.onRanking}>Ver classificação <ArrowRight size={14}/></button></div>
+   <div className="pm34RankMetric"><span>POSIÇÃO OFICIAL</span><strong>{p.mode==='live'&&!p.liveFresh?'—':ours?.position!=null?`P${ours.position}`:'—'}</strong><small>{p.mode==='live'&&!p.liveFresh?`Última leitura: ${ours?.position!=null?`P${ours.position}`:'—'} · não atualizada`:hasFeed?`de ${p.racers.length} karts`:'Sem classificação'}</small><button type="button" onClick={p.onRanking}>Ver classificação <ArrowRight size={14}/></button></div>
    <div className="pm34PaceMetric"><span>RITMO RECENTE</span><strong>{p.pace.label}</strong><small>{p.pace.compared?p.pace.compared+' karts comparados':'Aguarda voltas suficientes'}</small><button type="button" onClick={p.onPace}>Analisar ritmo <ArrowRight size={14}/></button></div>
    {p.category&&<div className="pm34CategoryMetric"><span>CATEGORIA {p.category.category}</span><strong>{p.category.rank!=null?`P${p.category.rank}`:'—'}</strong><small>{p.category.total} karts na categoria</small></div>}
    <div className="pm34HealthMetric"><span>RACE CONTROL</span><strong>{p.penalties>0?`${p.penalties} penal.`:p.warnings>0?`${p.warnings} aviso(s)`:'Sem alertas'}</strong><small>{p.mode==='live'&&p.liveFresh?'Comunicados no feed':'Informação não confirmada em direto'}</small><button type="button" onClick={p.onPenalties}>Ver ocorrências <ArrowRight size={14}/></button></div>
@@ -84,7 +85,7 @@ export function RaceControlDesktop(p:Props){
   <section className="pm34LapSector" aria-label="Quatro tempos de volta essenciais"><div className="pm34SectorTitle"><span className="pm34ActionIndex">03 / DESEMPENHO</span><button type="button" onClick={p.onPace}>Abrir análise de voltas <ArrowRight size={15}/></button></div><div className="pm34LapGrid">{lapCells.map(item=><div key={item.label} className="pm34LapCell"><span>{item.label}</span><strong>{item.value||'—'}</strong><small>{item.note}</small></div>)}</div></section>
   <section className="pm34StandingsSector pm38Proximity" aria-label="Karts à frente e atrás em pista">
    <div className="pm34SectorTitle"><div><span className="pm34ActionIndex">04 / TRACK INTELLIGENCE</span><h3>Quem está à tua volta</h3></div><button type="button" onClick={p.onRanking}>Classificação oficial <ArrowRight size={15}/></button></div>
-   <p className="pm38ProximityHint">Ordem provisória pelas últimas passagens no mesmo ponto. <strong>Não é a distância GPS nem a classificação.</strong> {p.mode==='sim'?'Dados simulados.':p.mode==='live'&&p.liveFresh?'Feed em direto.':'Dados em arquivo, ausentes ou por confirmar.'}</p>
+   <p className="pm38ProximityHint">Intervalos provisórios apenas entre passagens na <strong>mesma volta e no mesmo ponto</strong>. Não são GPS nem intervalos oficiais. {p.mode==='sim'?'Dados simulados.':p.mode==='live'&&p.liveFresh?'Feed em direto.':'Dados em arquivo, ausentes ou por confirmar.'}</p>
    <div className="pm38ProximityGrid">
     {(['ahead','mine','behind'] as const).map(slot=>{
       const peer=slot==='ahead'?p.proximity?.ahead:slot==='behind'?p.proximity?.behind:null
