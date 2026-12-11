@@ -16,6 +16,8 @@ import { compareRivalPace, rivalPaceText } from './rivalPace'
 import { stintSummaries } from './stintAnalysis'
 import { reconcileRaceNotices } from './incidentSignals'
 import { RankingPanel } from './RankingPanel'
+import { KartPicker } from './KartPicker'
+import {apexFeedLabel} from './apexProtocol'
 import { pitOverview } from './pit'
 import { formatPitDurationMs } from './pitTime'
 import { StrategyPanel } from './StrategyPanel'
@@ -59,7 +61,7 @@ import {DriverIntelligencePanel} from './DriverIntelligencePanel'
 import {TrackLibrary} from './TrackLibrary'
 import {listTracks,type TrackCatalogEntry} from './cloud/tracks'
 import {TeamSync,type TeamPayload} from './cloud/TeamSync'
-import {TEAM_SELECTED_PREFIX,listTeams,listTeamRaces,createTeam,addTeamMember,createTeamRace,removeTeamRace,canManageTeam,uploadTeamLogo,removeTeamLogo,signedTeamLogoUrl,type Team,type TeamMembership,type TeamPilot,type TeamRole} from './cloud/team'
+import {TEAM_SELECTED_PREFIX,listTeams,listTeamRaces,createTeam,addTeamMember,createTeamRace,removeTeamRace,canManageTeam,updateTeamMember,updateTeamIdentity,transferTeamOwnership,uploadTeamLogo,removeTeamLogo,signedTeamLogoUrl,type Team,type TeamMembership,type TeamPilot,type TeamRole} from './cloud/team'
 import {AuthShell} from './cloud/AuthShell'
 import {lapOverview} from './lapOverview'
 import type {SharedSnapshot} from './cloud/snapshot'
@@ -87,6 +89,9 @@ import './pitmaster-v040.css'
 import './pitmaster-v041.css'
 import './pitmaster-v042.css'
 import './pitmaster-v043.css'
+import './pitmaster-v044.css'
+import './pitmaster-v045.css'
+import './pitmaster-v046.css'
 
 type Turn = { driver: string; startedAt: number; endedAt?: number; accountId?: string }
 type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null; accountLinks?: Record<string,string> }
@@ -214,13 +219,34 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   async function doCreateTeam(name:string){
     setTeamBusy(true);setTeamError('')
     try{const team=await createTeam(name,userId);await refreshTeamWorkspace();selectTeam(team.id,false)}
-    catch(e){setTeamError(e instanceof Error?e.message:'Erro ao criar equipa.')}
+    catch(e){setTeamError(e instanceof Error?e.message:'Erro ao criar equipa.');throw e}
     finally{setTeamBusy(false)}
   }
   async function doAddMember(email:string,role:TeamRole){
     setTeamBusy(true);setTeamError('')
     try{await addTeamMember(selectedTeam,email,role);await refreshTeamWorkspace()}
-    catch(e){setTeamError(e instanceof Error?e.message:'Não foi possível adicionar o membro.')}
+    catch(e){setTeamError(e instanceof Error?e.message:'Não foi possível adicionar o membro.');throw e}
+    finally{setTeamBusy(false)}
+  }
+  async function doUpdateTeamMember(targetId:string,changes:{role?:TeamRole;nickname?:string;remove?:boolean}){
+    if(selectedTeam==='personal')return
+    setTeamBusy(true);setTeamError('')
+    try{await updateTeamMember(selectedTeam,targetId,changes);await refreshTeamWorkspace()}
+    catch(e){const message=e instanceof Error?e.message:'Erro a alterar o membro.';setTeamError(message);throw e}
+    finally{setTeamBusy(false)}
+  }
+  async function doUpdateTeamIdentity(identity:{name:string;description:string;shortName:string;color:string}){
+    if(selectedTeam==='personal')return
+    setTeamBusy(true);setTeamError('')
+    try{await updateTeamIdentity(selectedTeam,identity);await refreshTeamWorkspace()}
+    catch(e){setTeamError(e instanceof Error?e.message:'Erro a alterar a identidade.')}
+    finally{setTeamBusy(false)}
+  }
+  async function doTransferTeamOwner(targetId:string){
+    if(selectedTeam==='personal')return
+    setTeamBusy(true);setTeamError('')
+    try{await transferTeamOwnership(selectedTeam,targetId);await refreshTeamWorkspace()}
+    catch(e){setTeamError(e instanceof Error?e.message:'Não foi possível transferir a equipa.')}
     finally{setTeamBusy(false)}
   }
   const visibleRaces={...collection,races:collection.races.filter(r=>selectedTeam==='personal'?!r.teamId:r.teamId===selectedTeam)}
@@ -798,8 +824,8 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
           if (generation !== liveGeneration.current) return
           setConnected(isOnline)
           if(!isOnline)lastPitObservation.current=null
-          if (message) setConnectionError(message)
-          else if (isOnline) setConnectionError('')
+          // A successful connection is a status, never a red error banner.
+          setConnectionError(isOnline?'':message||'')
         }
       })
     } catch (error) { setConnectionError(error instanceof Error ? error.message : String(error)) }
@@ -1171,7 +1197,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       <div className="brand" aria-label="Pitmaster">
         <div className="brandMark"><Flag size={22} strokeWidth={2.8}/><span className="markPulse"/></div>
         <div className="brandType"><strong>PIT<span>MASTER</span><span className="brandPeriod">.</span></strong><small>RACE INTELLIGENCE</small></div>
-        <span className="version">BETA / 0.43</span>
+        <span className="version">BETA / 0.46</span>
       </div>
       <nav className={`pageNav pm34Nav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label="Navegação principal">
         <button type="button" className={view==='races'?'selected':''} onClick={()=>goToHub('races')}><Flag size={17}/> Provas</button>
@@ -1189,13 +1215,8 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       </nav>
       {insideRace && <div className="topright">
         <span className={`connectionBadge ${mode !== 'live' ? 'isDemo' : liveFresh ? 'isConnected' : 'isOffline'}`}>
-          <i/>{mode === 'sim' ? 'DADOS SIMULADOS' : mode === 'demo' ? 'DADOS HISTÓRICOS' : mode === 'import' ? 'DADOS IMPORTADOS' : mode === 'empty' ? 'SEM CRONOMETRAGEM' : liveFresh ? 'TIMING ONLINE' : connected ? 'SEM DADOS RECENTES' : 'TIMING OFFLINE'}
+          <i/>{mode === 'sim' ? 'DADOS SIMULADOS' : mode === 'demo' ? 'DADOS HISTÓRICOS' : mode === 'import' ? 'DADOS IMPORTADOS' : mode === 'empty' ? 'SEM CRONOMETRAGEM' : liveFresh && data.racers.length>0 ? 'CLASSIFICAÇÃO EM DIRETO' : connected ? 'LIGADO · SEM CLASSIFICAÇÃO' : 'TIMING OFFLINE'}
         </span>
-        {view === 'race' && <button className={`navBtn ${focusMode ? 'active' : ''}`} onClick={() => setFocusMode(f => !f)} title={focusMode ? 'Sair do modo foco' : 'Modo foco'}>
-          {focusMode ? <Expand size={17}/> : <Focus size={17}/>}<span>{focusMode ? 'Vista normal' : 'Modo foco'}</span>
-        </button>}
-        {mode==='sim'?<button className="navBtn simExitTop" onClick={exitSimulation} title="Sair do simulador e regressar à prova real"><X size={17}/> <span>Sair do simulador</span></button>
-          :<button className="navBtn simQuickLaunch" onClick={useSimulation} title="Experimentar com dados fictícios"><Layers3 size={16}/> <span>Simular</span></button>}
         {!activeRace.teamId&&<CloudPanel key={`${activeRace.id}:${universal.activeSessionId||'unassigned'}`}
           raceId={activeRace.id} raceName={activeRace.name} sessionId={universal.activeSessionId||'unassigned'}
           value={cloudSnapshot} onApply={receiveCloudSnapshot} disabled={mode==='sim'||mode==='demo'}/>}
@@ -1246,6 +1267,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
           <button onClick={()=>{setRaceOptionsOpen(false);setArchiveOpen(true)}}><Archive size={18}/><span>Histórico <small>Sessões guardadas da prova</small></span><ArrowRight size={16}/></button>
           <button onClick={()=>{setRaceOptionsOpen(false);openExtras()}}><ShieldAlert size={18}/><span>Penalizações <small>Race Control</small></span><ArrowRight size={16}/></button>
           <button onClick={()=>{setRaceOptionsOpen(false);setSettingsOpen(true)}}><Radio size={18}/><span>Live Timing <small>Fonte de cronometragem da prova</small></span><ArrowRight size={16}/></button>
+          <button onClick={()=>{setRaceOptionsOpen(false);useSimulation()}}><Layers3 size={18}/><span>Abrir simulador <small>Experimentar cenários com dados fictícios</small></span><ArrowRight size={16}/></button>
           <button onClick={()=>{setRaceOptionsOpen(false);setMobileDetails(v=>!v)}}><Activity size={18}/><span>{mobileDetails?'Ocultar indicadores técnicos':'Vista técnica'} <small>Indicadores avançados</small></span><ArrowRight size={16}/></button>
         </div>
       </section>
@@ -1256,10 +1278,10 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     {insideRace && (view==='race'||view==='strategy') && !!hudDriver && <StintHUD driver={hudDriver} result={hudResult} simulated={simulatedTurn} paused={simulatedTurn && !simulation!.running} onManage={openStintFromHud}/>}
 
     <main key={view} className={`workspace workspace--${view}`}>
-      {view === 'races' ? <><TeamHub nextRaceName={visibleRaces.races.find(r=>r.status==='preparation'&&r.name!=='Nova prova')?.name} userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onOpenSettings={()=>{setToolsOpen(false);setView('teams')}} onCalendar={()=>setView('calendar')} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/>
+      {view === 'races' ? <><TeamHub raceCount={visibleRaces.races.length} nextRaceName={visibleRaces.races.find(r=>r.status==='preparation'&&r.name!=='Nova prova')?.name} userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={selectTeam} onCreate={doCreateTeam} onAddMember={doAddMember} onOpenSettings={()=>{setToolsOpen(false);setView('teams')}} onCalendar={()=>setView('calendar')} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}}/>
         {selectedTeam!=='personal'&&teams.some(team=>team.id===selectedTeam)&&<TeamLineup key={selectedTeam} team={teams.find(team=>team.id===selectedTeam)!} memberships={teamMembers} pilots={teamPilots} logoUrl={teamLogoUrl} userId={userId} onManage={()=>setView('teams')} onOpenProfile={onProfileOpen} onOpenMember={openDriverIntelligence}/>}
         <RaceLibrary collection={visibleRaces} onCreate={()=>{void makeRace()}} onOpen={openRace} onDelete={id=>{void removeRace(id)}} onCalendar={()=>setView('calendar')} canCreate={canEditTeam} canDelete={canEditTeam} shared={selectedTeam!=='personal'}/></>
-      : view === 'teams' ? <div className="pm36TeamPage"><div className="pm36TeamPageTop"><div><span className="hubKicker"><Users size={15}/> ESPAÇO DA EQUIPA</span><h1>Gestão de equipas<span>.</span></h1><p>Identidade, membros e permissões, num espaço próprio. As provas ficam na área Provas.</p></div><button type="button" className="quietBtn" onClick={()=>setView('races')}><ArrowLeft size={17}/> Voltar às provas</button></div><TeamHub managementOnly userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={value=>selectTeam(value,false)} onCreate={doCreateTeam} onAddMember={doAddMember} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}} /></div>
+      : view === 'teams' ? <div className="pm36TeamPage"><div className="pm36TeamPageTop"><div><span className="hubKicker"><Users size={15}/> ESPAÇO DA EQUIPA</span><h1>Gestão da equipa<span>.</span></h1><p>Gerir os membros, cargos, alcunhas, identidade e histórico da equipa ativa.</p></div><button type="button" className="quietBtn" onClick={()=>setView('races')}><ArrowLeft size={17}/> Voltar às provas</button></div><TeamHub managementOnly raceCount={visibleRaces.races.length} userId={userId} teams={teams} memberships={teamMembers} pilots={teamPilots} selected={selectedTeam} busy={teamBusy} error={teamError} logoUrl={teamLogoUrl} onUploadLogo={doUploadTeamLogo} onRemoveLogo={doRemoveTeamLogo} onSelect={value=>selectTeam(value,false)} onCreate={doCreateTeam} onAddMember={doAddMember} onUpdateMember={doUpdateTeamMember} onUpdateIdentity={doUpdateTeamIdentity} onTransferOwner={doTransferTeamOwner} onOpenInvite={onProfileOpen} onRefresh={()=>{void refreshTeamWorkspace().catch(e=>setTeamError(e instanceof Error?e.message:'Erro ao atualizar.'))}} /></div>
       : view === 'drivers' ? <DriverIntelligencePanel key={selectedTeam} userId={userId} initialPilotId={pilotStatsFocus} selectedTeam={selectedTeam} teams={teams} memberships={teamMembers} pilots={teamPilots} races={collection.races} onBack={()=>setView('races')}/>
       : view === 'tracks' ? <>{tracksError&&<p className="pmTeamError" role="alert">{tracksError}</p>}<TrackLibrary tracks={tracks} isAdmin={isAdmin} userId={userId} onClose={()=>setView(trackReturn)} onSaved={()=>{void reloadTracks()}} onChoose={trackReturn==='setup'?(track=>{updateRace({...activeRace,trackId:track.id,track:track.name,provider:track.provider,sourceUrl:track.source_url});openSetup('identity')}):undefined}/></>
       : view === 'calendar' ? <RaceCalendar collection={visibleRaces} onOpen={openRace} onCreate={()=>{void makeRace()}}/>
@@ -1304,23 +1326,20 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
         onSimulation={useSimulation} onExitSimulation={exitSimulation}/>
       <div className="raceHeader">
         <div className="raceIdentity">
-          <div className="overline"><span className="limeDot"/> CORRIDA / {liveFresh?'EM DIRETO':'PAINEL'} <span className="headerSlash">/</span> {mode === 'sim' ? 'SIMULAÇÃO' : mode === 'demo' ? 'REPLAY' : mode === 'import' ? 'IMPORTAÇÃO' : mode === 'empty' ? 'SEM FEED' : 'LIVE TIMING'}</div>
+          <div className="overline"><span className="limeDot"/> CORRIDA / {feedHealth.mayUseLivePosition?'EM DIRETO':'PAINEL'} <span className="headerSlash">/</span> {mode === 'sim' ? 'SIMULAÇÃO' : mode === 'demo' ? 'REPLAY' : mode === 'import' ? 'IMPORTAÇÃO' : mode === 'empty' ? 'SEM FEED' : 'LIVE TIMING'}</div>
           <h1>{mode==='sim'?'Laboratório de simulação':activeRace.name || 'A aguardar corrida'}</h1>
           <p><FlagTriangleRight size={15}/>{value(activeRace.track || data.track)}<span className="separator">/</span>{mode==='sim'?'Dados fictícios — não pertencem a esta prova':mode==='live'?value(data.session):mode==='import'?'Importação de dados': 'A aguardar cronometragem da prova'}</p>
         </div>
         <div className="raceControls">
-          <label htmlFor="team" className="selectTitle">A ACOMPANHAR</label>
-          <div className="teamSelect"><span className="hash">{selectedKart?'#':' '}</span><select id="team" value={selectedKart} onChange={e => watchKart(e.target.value)}>
-            <option value="">Escolher kart / equipa</option>
-            {racers.length === 0 && !!selectedKart && <option value={selectedKart}>Kart #{selectedKart} · Configurado</option>}
-            {racers.length > 0 && !!selectedKart && !racers.some(r=>r.kart===selectedKart) && <option value={selectedKart}>#{selectedKart} · Não identificado no feed</option>}
-            {racers.map(r => <option value={r.kart} key={r.id}>{r.kart} · {r.name}</option>)}
-          </select><ChevronDown size={16}/></div>
+          <span className="selectTitle">A ACOMPANHAR</span>
+          <KartPicker value={selectedKart} options={racers.map(r=>({kart:r.kart,name:r.name,position:r.position}))} onChange={watchKart} onOpenTiming={()=>setSettingsOpen(true)}/>
+          <button type="button" className={`pm44RaceFocus ${focusMode?'active':''}`} aria-pressed={focusMode} onClick={()=>setFocusMode(v=>!v)}>{focusMode?<Expand size={17}/>:<Focus size={17}/>} {focusMode?'Vista normal':'Modo foco'}</button>
+          {mode==='sim'&&<button type="button" className="pm44RaceFocus active" onClick={exitSimulation}><X size={17}/> Sair da simulação</button>}
           <button className="linkSettings" onClick={() => openSetup('timing')}><Radio size={15}/> {PROVIDERS[activeRace.provider].label} · Configurar ligação</button>
         </div>
       </div>
 
-      {mode==='live'&&<div className={`pm39FeedAge ${feedHealth.mayUseLivePosition?'ok':'unsafe'}`} role="status" aria-live="polite"><Radio size={16}/><span><strong>{feedHealth.mayUseLivePosition?'Cronometragem recebida':'Cronometragem não confirmada'}</strong> · {timingAgeLabel(lastAge)} · {data.racers.length} karts no último estado</span>{!feedHealth.mayUseLivePosition&&<button type="button" onClick={()=>setSettingsOpen(true)}>Ver ligação <ArrowRight size={14}/></button>}</div>}
+      {mode==='live'&&<div className={`pm39FeedAge ${feedHealth.mayUseLivePosition?'ok':'unsafe'}`} role="status" aria-live="polite"><Radio size={16}/><span><strong>{feedHealth.mayUseLivePosition?'Classificação recebida':apexFeedLabel(connected,lastReceivedAt!==null,data.racers.length)}</strong> · {timingAgeLabel(lastAge)} · {data.racers.length} karts no último estado</span>{!feedHealth.mayUseLivePosition&&<button type="button" onClick={()=>setSettingsOpen(true)}>Ver ligação <ArrowRight size={14}/></button>}</div>}
       {connectionError && <div className="alert"><ShieldAlert size={19}/><span>{connectionError}</span><button onClick={() => setConnectionError('')} aria-label="Fechar alerta"><X size={16}/></button></div>}
 
 
@@ -1612,8 +1631,8 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       <p className="pm33SettingHelp">A fonte Live Timing, os pilotos, as regras e a estratégia são configurados dentro de cada prova.</p>
     </div>,profileSettingsTarget)}
     {settingsOpen && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false) }}><div className="modal settingsModal" role="dialog" aria-modal="true" aria-labelledby="settings-title"><div className="modalHead"><div><div className="overline">CRONOMETRAGEM DA PROVA</div><h2 id="settings-title">Ligação ao Live Timing</h2></div><button className="iconBtn" onClick={() => setSettingsOpen(false)} aria-label="Fechar"><X size={20}/></button></div>
-      <div className="modalSection"><div className="settingsTitle"><Link2 size={19}/> Fonte de cronometragem · {PROVIDERS[activeRace.provider].label}</div><label className="inputLabel" htmlFor="ws-url">{activeRace.provider === 'apex' ? 'ENDEREÇO WEBSOCKET (WSS)' : 'LINK DA PISTA RACEFACER'}</label><input id="ws-url" className="formInput" value={url} onChange={event => {setUrl(event.target.value);setCollection(c=>updateProfile(c,{...activeRace,sourceUrl:event.target.value}))}} placeholder={activeRace.provider === 'apex' ? 'wss://servidor:porta/' : 'https://live.racefacer.com/...'} autoComplete="off"/><p className="hint">{activeRace.provider==='apex'?'O conector Apex é experimental e pode ser recusado pelo servidor. Usa apenas um endereço autorizado.':activeRace.provider==='racefacer'?'Conector Socket.IO experimental baseado em mensagens observadas. A subscrição da pista e o acesso a partir deste navegador ainda não foram validados.':'Utiliza importação de snapshots normalizados.'}</p><div className="modalActions"><button className="solidBtn" disabled={activeRace.provider==='manual'} onClick={connect}><Radio size={17}/> Ligar {PROVIDERS[activeRace.provider].label}</button><button className="quietBtn" onClick={useSimulation}><Layers3 size={17}/> Race Simulator</button>{connected && <button className="quietBtn" onClick={disconnect}><Unplug size={17}/> Desligar</button>}</div><button className="textButton" onClick={() => setShowRaw(s => !s)}>{showRaw ? 'Ocultar' : 'Ver'} última mensagem recebida</button>{showRaw && <pre className="rawBox">{lastMessage || 'Ainda sem mensagens'}</pre>}</div>
-      <button className="quietBtn full" onClick={() => {setSettingsOpen(false);openSetup('identity')}}>Configurar prova e fonte</button><button className="quietBtn full" onClick={() => setSettingsOpen(false)}>Fechar ligação</button>
+      <div className="modalSection"><div className="settingsTitle"><Link2 size={19}/> Fonte de cronometragem · {PROVIDERS[activeRace.provider].label}</div><div className="pm44ProviderQuick" role="group" aria-label="Selecionar fonte Live Timing">{Object.values(PROVIDERS).map(provider=><button type="button" key={provider.id} className={activeRace.provider===provider.id?'active':''} aria-pressed={activeRace.provider===provider.id} onClick={()=>{if(activeRace.provider!==provider.id){setCollection(c=>updateProfile(c,{...activeRace,provider:provider.id,sourceUrl:''}));setUrl('')}}}>{provider.label}</button>)}</div><label className="inputLabel" htmlFor="ws-url">{activeRace.provider === 'apex' ? 'ENDEREÇO WEBSOCKET (WSS)' : 'LINK DA PISTA RACEFACER'}</label><input id="ws-url" className="formInput" value={url} onChange={event => {setUrl(event.target.value);setCollection(c=>updateProfile(c,{...activeRace,sourceUrl:event.target.value}))}} placeholder={activeRace.provider === 'apex' ? 'wss://servidor:porta/' : 'https://live.racefacer.com/...'} autoComplete="off"/><p className="hint">{activeRace.provider==='apex'?'O conector Apex é experimental e pode ser recusado pelo servidor. Usa apenas um endereço autorizado.':activeRace.provider==='racefacer'?'Conector Socket.IO experimental baseado em mensagens observadas. A subscrição da pista e o acesso a partir deste navegador ainda não foram validados.':'Utiliza importação de snapshots normalizados.'}</p><div className="modalActions"><button className="solidBtn" disabled={activeRace.provider==='manual'} onClick={connect}><Radio size={17}/> Ligar {PROVIDERS[activeRace.provider].label}</button><button className="quietBtn" onClick={useSimulation}><Layers3 size={17}/> Race Simulator</button>{connected && <button className="quietBtn" onClick={disconnect}><Unplug size={17}/> Desligar</button>}</div><button className="textButton" onClick={() => setShowRaw(s => !s)}>{showRaw ? 'Ocultar' : 'Ver'} última mensagem recebida</button>{showRaw && <pre className="rawBox">{lastMessage || 'Ainda sem mensagens'}</pre>}</div>
+      <button className="quietBtn full" onClick={() => {setSettingsOpen(false);openSetup('timing')}}>Configurar prova e fonte</button><button className="quietBtn full" onClick={() => setSettingsOpen(false)}>Fechar ligação</button>
     </div></div>}
   </div>
 }

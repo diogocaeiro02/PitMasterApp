@@ -14,7 +14,7 @@ export function TeamLineup({team,memberships,pilots,logoUrl,userId,onManage,onOp
   const [revision,setRevision]=useState(0)
   const members=useMemo<Entry[]>(()=>memberships.filter(m=>m.team_id===team.id).map(m=>{
     const user=pilots.find(p=>p.id===m.user_id)
-    return {id:m.user_id,name:user?.display_name||'Membro da equipa',username:user?.pilot_username||user?.display_name||'Piloto',avatar:user?.avatar_path||null,role:roleNames[m.role]||'Membro'}
+    return {id:m.user_id,name:user?.display_name||'Membro da equipa',username:m.nickname?.trim()||user?.pilot_username||user?.display_name||'Piloto',avatar:user?.avatar_path||null,role:roleNames[m.role]||'Membro'}
   }).sort((a,b)=>a.id===userId?-1:b.id===userId?1:a.username.localeCompare(b.username)),[memberships,pilots,team.id,userId])
   const signature=members.map(member=>`${member.id}:${member.avatar||''}`).join('|')
   useEffect(()=>{

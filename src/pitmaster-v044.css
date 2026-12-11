@@ -1,0 +1,38 @@
+/* V0.44 — consistent navigation, session controls and accessible kart selection */
+.app .raceWizardPage .wizardSteps.pm42WizardSteps{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:stretch;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;gap:7px!important;flex-wrap:nowrap!important}
+.app .raceWizardPage .wizardSteps.pm42WizardSteps>.wizardStep{min-width:0!important;width:100%;padding-inline:7px;box-sizing:border-box;display:flex;justify-content:center;align-items:center}
+.app .topright{flex-wrap:nowrap!important;align-items:center;gap:8px;min-width:0}
+.app .topright>.connectionBadge{white-space:nowrap;min-width:0;max-width:155px;overflow:hidden;text-overflow:ellipsis}
+.app .activeRaceStrip{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;overflow:visible}
+.app .activeRaceStage{flex:1 1 190px;min-width:0;max-width:310px;display:grid;gap:5px}
+.app .activeRaceStage select{width:100%;max-width:none;min-height:42px;font-size:13px;border-radius:10px}
+.app .activeRaceConfig{min-height:42px;white-space:nowrap}
+.app .pm44RaceFocus{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border-radius:10px;border:1px solid #395162;background:#182735;color:#d9e7ee;padding:8px 13px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.app .pm44RaceFocus.active{border-color:#eaa56f;background:#3e312b;color:#ffcfac}
+.app .raceControls{flex-wrap:wrap;gap:9px;min-width:0}
+.app .raceControls .pm44KartPicker{min-width:min(100%,230px);width:min(100%,330px)}
+.pm44KartPicker{position:relative;display:block;min-width:0;max-width:100%;z-index:15}
+.pm44KartPicker.isOpen{z-index:50}
+.pm44KartButton{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:49px;padding:8px 11px;background:#172b3b;border:1px solid #466072;border-radius:11px;color:#eaf3f8;cursor:pointer;font:inherit;box-sizing:border-box}
+.pm44KartButton:hover{border-color:#7c9fae;background:#20384a}.pm44KartButton:focus-visible,.pm44KartOption:focus-visible,.pm44KartHelp:focus-visible{outline:2px solid #ffa975;outline-offset:2px}
+.pm44KartIcon{flex:0 0 30px;height:30px;display:grid;place-items:center;background:#2c414d;border-radius:8px;color:#f6b17e}
+.pm44KartValue{min-width:0;flex:1;display:grid;gap:3px}.pm44KartValue strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pm44KartValue small{font-size:10px;color:#9eb4c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm44KartMenu{position:absolute;top:calc(100% + 6px);right:0;min-width:min(340px,88vw);width:max(100%,340px);max-width:calc(100vw - 30px);box-sizing:border-box;background:#101e2b;border:1px solid #567083;border-radius:13px;padding:9px;box-shadow:0 17px 45px #000b;z-index:80}
+.pm44KartSearch{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #3b5365;border-radius:8px;margin-bottom:8px;color:#9db7c7}
+.pm44KartSearch input{width:100%;min-width:0;background:transparent;color:#fff;border:0;outline:0;font:inherit;font-size:16px}
+.pm44KartOptions{max-height:min(350px,48vh);overflow-y:auto;overscroll-behavior:contain;display:grid;gap:4px}
+.pm44KartOption{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;padding:8px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e7f0f5;font:inherit;cursor:pointer}
+.pm44KartOption:hover,.pm44KartOption.selected{background:#263b49;border-color:#536b7d}
+.pm44KartNumber{min-width:46px;color:#ffbb88;font-weight:900;font-size:14px}
+.pm44KartOptionName{display:grid;gap:3px;flex:1;min-width:0}.pm44KartOptionName strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm44KartOptionName small{color:#aabdc8;font-size:10px}.pm44KartOption svg{color:#a6f1c2}
+.pm44KartEmpty{display:flex;align-items:center;gap:10px;padding:18px 10px;color:#a6b8c5;font-size:12px;line-height:1.55}.pm44KartOld,.pm44KartHelp{width:100%;background:#213340;border:1px solid #405968;border-radius:8px;color:#d6e8f1;min-height:40px;margin-top:8px;font-size:12px;cursor:pointer}
+.pm34KartGate .pm44KartPicker{width:min(350px,100%)}.pm34mKart .pm44KartPicker{flex:1;min-width:0}
+@media (max-width:1000px){.app .raceWizardPage .wizardSteps.pm42WizardSteps{grid-template-columns:repeat(6,minmax(128px,1fr))!important}.app .raceWizardPage .wizardSteps.pm42WizardSteps>.wizardStep{min-width:128px!important}}
+@media (max-width:760px){.app .topright>.connectionBadge{max-width:120px}.app .activeRaceStrip{padding:9px 13px!important}.app .activeRaceStage{flex:1 1 150px;max-width:none}.app .activeRaceConfig{min-height:44px}.pm44KartMenu{position:absolute;min-width:min(330px,90vw);right:0}.pm34mKart{align-items:stretch;flex-direction:column;gap:7px}.pm34mKart .pm44KartPicker{width:100%}.pm44KartOption{min-height:48px}}
+@media (max-width:430px){.app .raceWizardPage .wizardSteps.pm42WizardSteps{grid-template-columns:repeat(6,minmax(112px,1fr))!important}.app .raceWizardPage .wizardSteps.pm42WizardSteps>.wizardStep{min-width:112px!important}.app .activeRaceConfig{min-width:44px}.app .pm44RaceFocus{min-height:44px}.pm44KartMenu{left:0;right:auto;max-width:min(90vw,340px)}}
+
+.pm44ProviderQuick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 16px}.pm44ProviderQuick>button{min-height:44px;background:#1a2c39;color:#b9d0dc;border:1px solid #425f70;border-radius:9px;cursor:pointer;font:inherit;font-weight:800;font-size:12px;padding:8px}.pm44ProviderQuick>button.active{background:#234043;color:#aff2e9;border-color:#68c6c2}.pm44ProviderQuick>button:focus-visible{outline:2px solid #ffb182;outline-offset:2px}
+@media (max-width:480px){.pm44ProviderQuick{grid-template-columns:1fr}.pm44ProviderQuick>button{min-height:44px}}
+
+.pm34KartGate>.pm44KartPicker{display:block;flex:0 1 350px;min-width:220px}.pm34KartGate>.pm44KartPicker .pm44KartMenu{z-index:90}
+@media (max-width:760px){.pm34KartGate>.pm44KartPicker{flex:1 1 100%;min-width:0}}

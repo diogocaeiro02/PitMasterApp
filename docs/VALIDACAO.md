@@ -1,34 +1,30 @@
-# Validação da Pitmaster V0.43
+# Validação da Pitmaster V0.46
 
-## Automatização
+`npm test` inclui a regressão do protocolo Apex.
 
-```bash
-npm install
-npm test
-npm run build
-```
+`npm run test:v044` reproduz os pacotes observados da corrida normal Race 31, incluindo os 12 karts na tabela inicial, posições, voltas, atualizações de células, mensagens com múltiplos comandos, contagem decrescente e passagens.
 
-`npm test` executa os testes de lógica de todas as gerações conservadas, incluindo a V0.43, e uma auditoria da estrutura de release. Os testes TSX usam a dependência **local** de TypeScript quando está instalada; em execução offline podem recorrer ao compilador global. Há apenas um workflow CI em `.github/workflows/ci.yml` (Node 22).
+`npm run build` executa `tsc -b && vite build`. Só declarar o deployment pronto após `Ready` na Vercel.
 
-**Estado desta revisão:** `npm test` passou. O ambiente de preparação não conseguiu instalar bibliotecas devido a `EAI_AGAIN` para `registry.npmjs.org`, pelo que `npm run build` com dependências reais e testes E2E no navegador **não foram confirmados**. Não confundir compilação parcial de sintaxe com build de produção.
+Verificar no iPhone e desktop: criar a prova, os 6 passos de preparação, ativar sessão, abrir cockpit, selecionar kart, receber classificação e ficar sem mensagens durante mais de 45 s. Não confiar em dados desatualizados.
 
-## Percursos manuais essenciais
+## Casos novos V0.45
 
-1. Login e logout; seleção de equipa e de provas privadas/partilhadas, verificação de permissões.
-2. Confirmar só um separador **Pilotos** no desktop e mobile; alternar entre áreas globais e contexto de prova.
-3. Criar uma prova; usar «Qualificação + Endurance» e confirmar que a qualificação aparece antes da endurance; voltar a aplicar e confirmar que não duplica; editar duração/kart sem alterar a sessão em curso.
-4. Copiar regras de uma prova anterior guardada neste dispositivo e confirmar que não são copiados stints, voltas ou resultados. Reordenar fases; ativar explicitamente outra sessão e confirmar que o feed é revalidado; voltar à anterior e verificar o histórico preservado.
-5. Configurar pilotos e regras, iniciar e concluir um stint, confirmar entrada/saída da pit manual e evitar duplicações após reconexão.
-6. Cortar/restabelecer o Live Timing; observar indicadores de dado antigo e proximidade indisponível sem voltas comparáveis.
-7. Testar plano e comparação da Estratégia sem alterar stints já concluídos; validar alertas de stint regulamentar.
-8. Confirmar que as estatísticas só atribuem stints a contas identificadas, sem duplicar provas entre cloud e dispositivo.
-9. Carregar foto e logo no Safari iOS, confirmar fallback de formatos e tratamento de erros de upload.
-10. Consultar contas e convites como administrador; confirmar que um utilizador sem papel administrador não acede ao diretório. Validar o limite de emails e o estado de convites pendentes.
-11. Confirmar que os alertas operacionais indicam feed antigo, penalizações e limite de stint sem aparecerem como decisões oficiais.
-12. Exportar backup, restaurar numa prova de teste, confirmar separação entre sessões.
+- Com uma conta responsável, editar alcunha, cargo de piloto, identidade e consultar o audit log; confirmar persistência ao atualizar a página. Testar criar nova equipa e ver o respetivo responsável sem violação de RLS.
+- Com conta gestor, tentar alterar/remover outro gestor e responsável: a API tem de rejeitar.
+- Remover um membro de teste deve retirar apenas a associação à equipa, nunca eliminar a conta ou os stints.
+- Selecionar provas privadas, depois outra equipa, e verificar que o seletor não é cortado por containers. Em «Gerir equipa» não deve existir selector ou botão criar equipa.
+- Piloto com provas em duas pistas: sem melhor volta global; recordes apenas por pista, e comparação condicionada a provas/voltas comuns.
+- Apex Race 31 identifica 12 karts, mantém atualizações; sessões Sessie 36 → Sessie 37 apresentam 2 e depois 10 karts e não misturam as voltas. Temporizador `dyn1|text`, marcador `*out` e chegada de bandeira de xadrez não geram passagens falsas.
+- Confirmar ecrã desktop, tablet e iPhone com zoom 100%, dropdowns completos e áreas de toque.
 
-### Tamanhos e acessibilidade
+**Compilação real pendente:** o npm externo não estava acessível no ambiente que criou a versão. Exigir Vercel `Ready` antes de usar em corrida.
 
-Verificar 320–360, 375–430, 768–850, 1024–1280 e 1440+ px. Testar orientação retrato/paisagem, teclado aberto, scroll horizontal, área fixa do stint, menus, modais e redução de movimento. Confirmar que informações urgentes permanecem acessíveis sem operador dedicado.
+## Casos novos V0.46
 
-**Atenção:** não usar a aplicação como referência única de tempo ou penalizações oficiais numa prova real sem validação do feed e do regulamento aplicável.
+1. Durante uma sessão Apex real, forçar/esperar uma nova grelha integral sem novo `init`. O número de voltas e passagens já recebidas não pode descer a zero.
+2. Iniciar outra sessão (`init|p|` ou `init|r|`) e confirmar que os dados da sessão anterior não reaparecem.
+3. Confirmar no perfil de carreira uma volta de ~30 s e outra de duração maior que quatro minutos numa pista identificada, desde que os dados e o stint sejam reais. Leituras inferiores a 10 s e de outro kart não devem ser contadas.
+4. No contexto «Provas privadas», não carregar estatísticas de provas de equipas e não sugerir outro piloto no seletor. Num contexto de equipa, mostrar apenas membros da equipa selecionada.
+5. Em mobile, testar o dropdown das equipas, foco de teclado, acessibilidade e scroll dos separadores. Confirmar que «Gerir equipa» não inclui criação ou mudança de equipa.
+6. No GitHub/Vercel, verificar `npm test`, `npm run build` e deployment `Ready`; testar integração Supabase e feed live com permissões reais.

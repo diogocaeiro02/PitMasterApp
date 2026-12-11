@@ -27,3 +27,21 @@ As mensagens observadas utilizam Socket.IO e a estrutura/identificador da sessã
 ## Teste antes de uma corrida
 
 Confirmar endpoint/autorização, volta e kart corretos, diferença entre qualificação e endurance, perda/retoma da rede, pit manual e automática, mudança de piloto, dobragens, ordem das mensagens e casos de zero voltas. As recomendações nunca substituem o regulamento ou a cronometragem oficial.
+
+## Apex Timing — V0.44
+
+O protocolo Apex pode enviar `init|r|` seguido de `grid||<tbody>...</tbody>` com vários comandos **separados por espaços** no mesmo pacote (não apenas por novas linhas). O parser deve restaurar `<table>` antes de analisar o HTML e mapear as colunas usando `data-type` no cabeçalho, porque os índices `c1`, `c2`, etc. variam conforme a pista e a sessão.
+
+As atualizações `rNcM|classe|valor` alteram uma célula da linha `rN`; `rN|#|posição` altera a posição; `rN|*|...` e `rN|*i1|...` representam marcadores de passagens que devem ser interpretados de forma conservadora. O conteúdo numérico desses marcadores não é automaticamente o tempo da volta. A contagem `dyn1|countdown|valor` é observada em milissegundos.
+
+A captura de teste de **Race 31 / KIP 1270m** contém 12 karts. É uma corrida normal, não uma endurance: não se deve inferir o número de pits, duração dos stints ou regras de endurance. A outra captura de um servidor Apex tem atualizações `r5c6`, `r5c9`, mas o respetivo cabeçalho inicial não foi fornecido; não inventar o significado das colunas.
+
+O estado **WebSocket ligado** não significa **classificação interpretada**. Confirmar participantes e frescura dos pacotes antes de utilizar dados operacionais. Esta versão não descobre automaticamente a ligação WSS a partir de uma página HTTPS.
+
+## Capturas e correções adicionais V0.45
+
+Fixtures em `tests/fixtures/`: Race 31 (12 participantes) e Sessie 36/37 (2 → 10 participantes). As mensagens `dyn1|text|00:13:30` definem temporizador em formato humano; `rN|*out|0` não é uma nova volta; `light|lf|` com comunicado `com||...data-flag="chequered"` sinaliza conclusão. `init|p|` de uma nova sessão reinicia os dados anteriores. Um WebSocket ligado pode estar sem classificação, e o URL HTTPS público não é automaticamente equivalente a uma API de cronometragem.
+
+## Nota V0.46 — atualização completa da grelha sem reinício
+
+Em Apex, receber `grid||<tbody>…</tbody>` durante a **mesma sessão** atualiza a tabela atual de participantes, mas não apaga passagens nem históricos de voltas previamente confirmados. O reset mantém-se associado a `init`, para não misturar duas sessões. O teste utiliza uma grelha capturada e compara os históricos antes e depois do refresh.

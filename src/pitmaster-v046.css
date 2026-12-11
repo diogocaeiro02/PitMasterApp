@@ -1,0 +1,9 @@
+/* V0.46: legible contexts on compact screens without altering cockpit density. */
+.pm45ScopeTrigger:focus-visible,.pm45ScopeOption:focus-visible,.pm45MemberExpand:focus-visible,
+.pm45TeamTabs button:focus-visible,.pm45CareerTabs button:focus-visible{outline:2px solid #ffc397;outline-offset:3px}
+.pm45ScopeSelected{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm45ScopeOption{min-height:54px}
+.pm45TeamTabs button,.pm45CareerTabs button{white-space:nowrap}
+.pm45MemberText{min-width:0}
+.pm45MemberText strong,.pm45MemberText small{overflow-wrap:anywhere}
+@media (max-width:680px){.pm45TeamTabs,.pm45CareerTabs{scrollbar-width:thin;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.pm45ScopeOption{min-height:60px}}

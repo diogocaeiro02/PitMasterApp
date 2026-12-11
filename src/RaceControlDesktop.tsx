@@ -10,6 +10,7 @@ import {RACE_CONTROL_PREFS_KEY,readRaceControlPrefs} from './raceControlPrefs'
 import type {CopilotAction,CopilotActionKind} from './copilot'
 import {raceDecision,type DecisionAction} from './raceDecision'
 import {OperationsInbox} from './OperationsInbox'
+import {KartPicker} from './KartPicker'
 
 type Category={category:string;rank:number|null;total:number}|null
 
@@ -23,7 +24,7 @@ type Props={
  onPit:()=>void;onCopilot:(kind:CopilotActionKind)=>void;onPenalties:()=>void;onSetup:()=>void;onArchive:()=>void
 }
 const asTime=(value:string|null)=>value||'—'
-const labelMode=(mode:Props['mode'],fresh:boolean)=>mode==='sim'?'SIMULAÇÃO':mode==='demo'?'ARQUIVO':mode==='import'?'IMPORTADO':mode==='empty'?'SEM TIMING':fresh?'AO VIVO':'LIGAÇÃO SEM DADOS'
+const labelMode=(mode:Props['mode'],fresh:boolean,participants:number)=>mode==='sim'?'SIMULAÇÃO':mode==='demo'?'ARQUIVO':mode==='import'?'IMPORTADO':mode==='empty'?'SEM TIMING':fresh&&participants>0?'CLASSIFICAÇÃO EM DIRETO':fresh?'LIGADO · SEM CLASSIFICAÇÃO':'LIGAÇÃO SEM DADOS'
 
 export function RaceControlDesktop(p:Props){
  const [prefs,setPrefs]=useState(()=>readRaceControlPrefs(localStorage.getItem(RACE_CONTROL_PREFS_KEY)))
@@ -36,11 +37,10 @@ export function RaceControlDesktop(p:Props){
  const ours=p.racers.find(r=>r.kart===p.kart)
  const hasFeed=p.racers.length>0
  const decision=raceDecision({mode:p.mode,liveFresh:p.liveFresh,hasFeed,selectedKart:!!ours,penaltyCount:p.penalties,pitActive:p.pitActive,action:p.action})
- const [kartSelectOpen,setKartSelectOpen]=useState(false)
  const [inspectKart,setInspectKart]=useState<string|null>(null)
  function act(kind:DecisionAction){
   if(kind==='setup')p.onSetup()
-  else if(kind==='select-kart'){setKartSelectOpen(true);document.getElementById('pm34-kart-select')?.focus()}
+  else if(kind==='select-kart'){document.querySelector<HTMLButtonElement>('.pm34KartGate .pm44KartButton')?.click()}
   else if(kind==='penalties')p.onPenalties()
   else if(kind==='ranking')p.onRanking()
   else if(kind==='strategy')p.onStrategy()
@@ -60,7 +60,7 @@ export function RaceControlDesktop(p:Props){
    <div className="pm34HeadIdentity">{p.logoUrl&&<img className="pm34HeadLogo" src={p.logoUrl} alt="Emblema da equipa"/>}<div><span className="pm34Kicker"><Activity size={15}/> PIT WALL · CENTRO DE DECISÃO</span><h2>O que importa. Agora.</h2><p>Próxima decisão, estado do stint e informação confirmada — num único olhar.</p></div></div>
    <div className={`pm34DataState ${statusOkay?'live':p.mode==='sim'?'sim':p.mode==='empty'?'empty':'stale'}`} role="status">
     {statusOkay?<Radio size={16}/>:p.mode==='empty'||p.mode==='live'&&!p.liveFresh?<WifiOff size={16}/>:<Layers3 size={16}/>}
-    <span>{labelMode(p.mode,p.liveFresh)}{p.mode==='live'&&<> · {timingAgeLabel(p.feedAgeMs)}</>}</span>
+    <span>{labelMode(p.mode,p.liveFresh,p.racers.length)}{p.mode==='live'&&<> · {timingAgeLabel(p.feedAgeMs)}</>}</span>
    </div>
   </div>
   <div className={`pm34CommandGrid ${prefs.reverseColumns?'isReversed':''}`}>
@@ -81,7 +81,7 @@ export function RaceControlDesktop(p:Props){
     else if(action==='notices')p.onPenalties()
     else p.onStrategy()
   }}/>
-  {hasFeed&&!ours&&<div className="pm34KartGate" role="status"><Flag size={19}/><div><strong>Identifica o teu kart</strong><span>Os indicadores de equipa só ficam disponíveis após selecionares o kart.</span></div><select id="pm34-kart-select" aria-label="Selecionar kart da equipa" value={p.kart&&ours?p.kart:''} onChange={event=>{p.onSelectKart(event.target.value);setKartSelectOpen(false)}} autoFocus={kartSelectOpen}><option value="">Escolher kart</option>{p.racers.map(r=><option key={r.id} value={r.kart}>#{r.kart} · {r.name}</option>)}</select></div>}
+  {hasFeed&&!ours&&<div className="pm34KartGate" role="status"><Flag size={19}/><div><strong>Identifica o teu kart</strong><span>Os indicadores de equipa só ficam disponíveis após selecionares o kart.</span></div><KartPicker value={p.kart&&ours?p.kart:''} options={p.racers.map(r=>({kart:r.kart,name:r.name,position:r.position}))} onChange={p.onSelectKart}/></div>}
   <div className="pm34AtAGlance" aria-label="Indicadores essenciais da corrida">
    <div className="pm34RankMetric"><span>POSIÇÃO OFICIAL</span><strong>{p.mode==='live'&&!p.liveFresh?'—':ours?.position!=null?`P${ours.position}`:'—'}</strong><small>{p.mode==='live'&&!p.liveFresh?`Última leitura: ${ours?.position!=null?`P${ours.position}`:'—'} · não atualizada`:hasFeed?`de ${p.racers.length} karts`:'Sem classificação'}</small><button type="button" onClick={p.onRanking}>Ver classificação <ArrowRight size={14}/></button></div>
    <div className="pm34PaceMetric"><span>RITMO RECENTE</span><strong>{p.pace.label}</strong><small>{p.pace.compared?p.pace.compared+' karts comparados':'Aguarda voltas suficientes'}</small><button type="button" onClick={p.onPace}>Analisar ritmo <ArrowRight size={14}/></button></div>

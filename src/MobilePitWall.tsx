@@ -10,6 +10,7 @@ import type {Penalty} from './raceAddons'
 import type {CopilotAction,CopilotActionKind} from './copilot'
 import {raceDecision,type DecisionAction} from './raceDecision'
 import {OperationsInbox} from './OperationsInbox'
+import {KartPicker} from './KartPicker'
 
 type Kart={kart:string;name:string;position:number|null}
 type Category={category:string;rank:number|null;total:number}|null
@@ -25,11 +26,11 @@ export type MobilePitWallProps={
 }
 
 export function MobilePitWall(p:MobilePitWallProps){
- const kartSelectRef=useRef<HTMLSelectElement>(null)
+ const kartSelectRef=useRef<HTMLButtonElement>(null)
  const hasKart=p.karts.some(k=>k.kart===p.kart)
  const decision=raceDecision({mode:p.mode,liveFresh:p.liveFresh,hasFeed:p.karts.length>0,selectedKart:hasKart,penaltyCount:p.pendingPenalties.length+p.feedPenalties,pitActive:p.pitActive,action:p.action})
  const noFeed=p.mode==='empty'||p.mode==='live'&&!p.liveFresh
- const modeText=p.mode==='sim'?'DADOS SIMULADOS':p.mode==='demo'?'ARQUIVO':p.mode==='import'?'IMPORTADO':p.mode==='live'&&p.liveFresh?'AO VIVO':p.mode==='live'?'SEM DADOS RECENTES':'SEM TIMING'
+ const modeText=p.mode==='sim'?'DADOS SIMULADOS':p.mode==='demo'?'ARQUIVO':p.mode==='import'?'IMPORTADO':p.mode==='live'&&p.liveFresh&&p.karts.length>0?'CLASSIFICAÇÃO EM DIRETO':p.mode==='live'&&p.liveFresh?'LIGADO · SEM CLASSIFICAÇÃO':p.mode==='live'?'SEM DADOS RECENTES':'SEM TIMING'
  const remainingPits=p.pitMinimum===null?null:Math.max(0,p.pitMinimum-p.pitCount)
  const steps=[{id:'prepare',label:'PREPARAR'},{id:'follow',label:'ACOMPANHAR'},{id:'pit',label:'BOXES'}] as const
  const step=p.pitActive?'pit':noFeed?'prepare':'follow'
@@ -37,7 +38,7 @@ export function MobilePitWall(p:MobilePitWallProps){
  function act(action:DecisionAction){
   switch(action){
    case 'setup':p.onOpenSetup();break
-   case 'select-kart':kartSelectRef.current?.focus();break
+   case 'select-kart':kartSelectRef.current?.click();break
    case 'penalties':p.onOpenPenalties();break
    case 'copilot':p.onAction(decision.copilotKind||p.action.kind);break
    case 'ranking':p.onOpenRanking();break
@@ -46,10 +47,10 @@ export function MobilePitWall(p:MobilePitWallProps){
   }
  }
  return <section className="mobilePitWall pm34Mobile" aria-label="Cockpit mobile da Pitmaster">
-   <header className="pm34mHead"><div className="pm34mRace">{p.logoUrl&&<img src={p.logoUrl} alt="Emblema da equipa" className="pm34mLogo"/>}<div className="pm34mRaceText"><span className="pm34Kicker"><Flag size={14}/> PIT WALL · {p.team||'EQUIPA POR DEFINIR'}</span><h1 title={p.race}>{p.race||'Nova prova'}</h1></div></div><div className={`pm34DataState ${p.mode==='live'&&p.liveFresh?'live':p.mode==='sim'?'sim':noFeed?'empty':'stale'}`} role="status">{p.mode==='live'&&p.liveFresh?<Radio size={14}/>:<Layers3 size={14}/>}<span>{modeText}</span></div></header>{p.mode==='live'&&<div className={`pm39MobileFeedAge ${p.liveFresh?'isFresh':'isStale'}`} role="status">{timingAgeLabel(p.feedAgeMs)}{!p.liveFresh?' · Confirma a ligação antes de agir':''}</div>}
+   <header className="pm34mHead"><div className="pm34mRace">{p.logoUrl&&<img src={p.logoUrl} alt="Emblema da equipa" className="pm34mLogo"/>}<div className="pm34mRaceText"><span className="pm34Kicker"><Flag size={14}/> PIT WALL · {p.team||'EQUIPA POR DEFINIR'}</span><h1 title={p.race}>{p.race||'Nova prova'}</h1></div></div><div className={`pm34DataState ${p.mode==='live'&&p.liveFresh&&p.karts.length>0?'live':p.mode==='sim'?'sim':noFeed?'empty':'stale'}`} role="status">{p.mode==='live'&&p.liveFresh?<Radio size={14}/>:<Layers3 size={14}/>}<span>{modeText}</span></div></header>{p.mode==='live'&&<div className={`pm39MobileFeedAge ${p.liveFresh?'isFresh':'isStale'}`} role="status">{timingAgeLabel(p.feedAgeMs)}{!p.liveFresh?' · Confirma a ligação antes de agir':''}</div>}
    <nav className="pm34mJourney" aria-label="Estado da operação">{steps.map(s=><span key={s.id} className={s.id===step?'isCurrent':''}>{s.label}</span>)}</nav>
    {(p.mode==='sim'||p.mode==='demo')&&<div className="pm34mSandbox" role="status"><Layers3 size={17}/><span>{p.mode==='sim'?'Simulador: estes números não representam uma corrida real.':'Dados históricos: não usar para decisões em direto.'}</span>{p.mode==='sim'&&<button type="button" onClick={p.onExitSimulation}>Sair</button>}</div>}
-   <label className="pm34mKart"><span>KART A ACOMPANHAR</span><select ref={kartSelectRef} value={p.kart} onChange={event=>p.onSelectKart(event.target.value)} aria-label="Escolher kart"><option value="">Selecionar kart</option>{p.kart&&!hasKart&&<option value={p.kart}>#{p.kart} · Não identificado no feed</option>}{p.karts.map(k=><option key={k.kart} value={k.kart}>#{k.kart} · {k.name}</option>)}</select></label>
+   <div className="pm34mKart"><span>KART A ACOMPANHAR</span><KartPicker buttonRef={kartSelectRef} value={p.kart} options={p.karts} onChange={p.onSelectKart}/></div>
    {noFeed&&<div className="pm34mFeedWarning"><WifiOff size={17}/><span>{p.mode==='empty'?'Liga a cronometragem para obter dados reais.':'Sem dados recentes: não assumes que as posições estão atualizadas.'}</span></div>}
    <section className={`pm34mDecision pm34Tone--${decision.tone}`} aria-label="Próxima decisão"><div className="pm34mDecisionTop"><span>01 / O QUE FAZER AGORA</span>{decision.tone==='critical'?<AlertTriangle size={18}/>:decision.tone==='neutral'?<CheckCircle2 size={18}/>:<Activity size={18}/>}</div><h2>{decision.title}</h2><p>{decision.description}</p><button type="button" onClick={()=>act(decision.action)}>{decision.button}<ArrowRight size={18}/></button><small>{decision.source}</small></section>
    <OperationsInbox input={{mode:p.mode,liveFresh:p.liveFresh,penalties:Math.max(p.pendingPenalties.length,p.feedPenalties),warnings:p.warnings,pitActive:p.pitActive,stintRemaining:p.stintRemaining}} onAction={action=>{

@@ -30,7 +30,10 @@ function validLap(input:unknown):input is DriverIntelLap {
  if(!input||typeof input!=='object')return false
  const l=input as DriverIntelLap
  return typeof l.id==='string'&&l.id.length<=150&&typeof l.kart==='string'&&
-   Number.isFinite(l.receivedAt)&&Number.isFinite(l.durationMs)&&l.durationMs>=40_000&&l.durationMs<=240_000
+   Number.isFinite(l.receivedAt)&&Number.isInteger(l.durationMs)&&
+   // Indoor sprints can have ~30s laps and long circuits can exceed 4min.
+   // Discard implausible telemetry, not legitimate track-dependent durations.
+   l.durationMs>=10_000&&l.durationMs<=1_200_000
 }
 export function normalizedDriverTurn(input:unknown):DriverIntelTurn|null{
  if(!validTurn(input))return null

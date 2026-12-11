@@ -1,4 +1,4 @@
-# Instalação, Supabase e Vercel — Pitmaster V0.43
+# Instalação, Supabase e Vercel — Pitmaster V0.46
 
 ## Antes de atualizar
 
@@ -21,12 +21,14 @@ A chave indicada é a **publicável/anon**, nunca `service_role`, `sb_secret_*`,
 ## Supabase
 
 - O acesso requer uma conta válida; convites de novos utilizadores são geridos pela administração da aplicação.
-- A V0.43 acrescenta `supabase/functions/pitmaster-admin-directory/index.ts`, que já foi publicada no projeto Supabase utilizado nesta aplicação. Para outros projetos, publica esta função como `pitmaster-admin-directory` com verificação de JWT ativa e credencial `SUPABASE_SERVICE_ROLE_KEY` exclusivamente no servidor. A função valida ainda o papel administrador na tabela `pitmaster_admins`. Não coloques esta chave no frontend.
-- **SMTP próprio ainda não configurado:** o serviço de emails integrado tem limites muito baixos e pode bloquear convites após poucos envios. A V0.43 apresenta o erro mas não contorna estes limites. Configura um fornecedor SMTP nas definições de Authentication do Supabase para maior capacidade; nunca partilhes passwords SMTP no código.
+- A V0.43 acrescentou `supabase/functions/pitmaster-admin-directory/index.ts`, que já foi publicada no projeto Supabase utilizado nesta aplicação. Para outros projetos, publica esta função como `pitmaster-admin-directory` com verificação de JWT ativa e credencial `SUPABASE_SERVICE_ROLE_KEY` exclusivamente no servidor. A função valida ainda o papel administrador na tabela `pitmaster_admins`. Não coloques esta chave no frontend.
+- **SMTP próprio ainda não configurado:** o serviço de emails integrado tem limites muito baixos e pode bloquear convites após poucos envios. A aplicação apresenta o erro mas não contorna estes limites. Configura um fornecedor SMTP nas definições de Authentication do Supabase para maior capacidade; nunca partilhes passwords SMTP no código.
 - Define em Authentication → URL Configuration o Site URL do deployment e os Redirect URLs autorizados (inclui `http://localhost:5173` para desenvolvimento).
 - O diretório `supabase/` contém scripts SQL históricos ordenados e `email-templates/invite.html`. **No projeto existente, já foram aplicadas as migrações correspondentes; não voltes a executá-las por rotina.** Para um projeto novo, revê cada script, permissões e dependências antes de aplicar por ordem.
 - Mantém as políticas de Row Level Security nas tabelas e no Storage. Não concedas acesso de escrita indiscriminado ao papel `anon`.
 - Provas privadas guardadas localmente não passam automaticamente para a cloud. A partilha entre membros de equipa tem regras de acesso diferentes das salas antigas.
+
+- **A V0.45 exige as novas colunas e funções de equipas**: `supabase/008_pitmaster_team_operations.sql` foi aplicada ao projeto Supabase atual. Noutro projeto, esta migração deve existir antes de publicar o frontend V0.45. Os RPCs validam os cargos e a auditoria tem RLS.
 
 ## GitHub e Vercel
 
@@ -39,4 +41,8 @@ A chave indicada é a **publicável/anon**, nunca `service_role`, `sb_secret_*`,
 
 ## Verificação após deployment
 
-Inicia sessão; abre Provas, Equipa e Pilotos; no Perfil de administrador testa «Contas e convites»; cria uma prova de teste; em Preparar → Sessões cria uma Qualificação e uma Endurance, altera duração/kart sem mudar a sessão ativa; testa ativação explícita; confirma a disponibilidade do Live Timing e de uma prova partilhada; faz um backup. Revisa as permissões e os dados em dois dispositivos antes de usar em corrida real.
+Inicia sessão; abre Provas, Equipa e Pilotos; testa o novo seletor pessoal/equipas; na gestão de equipas testa as alcunhas, cargos (inclusive rejeições), transferência de responsável e remoção, sem apagar utilizadores de teste sem autorização; no Perfil de administrador testa «Contas e convites»; cria uma prova de teste; em Preparar → Sessões cria uma Qualificação e uma Endurance, altera duração/kart sem mudar a sessão ativa; testa ativação explícita; confirma a disponibilidade do Live Timing e de uma prova partilhada; faz um backup. Revisa as permissões e os dados em dois dispositivos antes de usar em corrida real.
+
+## V0.46
+
+Atualização apenas de frontend/Parser: **não existem alterações de schema nem RPCs novas**. A migração 008 da V0.45 já foi aplicada no projeto atual; não a correr novamente.

@@ -1,4 +1,4 @@
-# Arquitetura e navegação — Pitmaster V0.43
+# Arquitetura e navegação — Pitmaster V0.46
 
 ## Âmbitos de interface
 
@@ -33,10 +33,14 @@
 Unificar fases legadas e sessões universais com migração versionada; modularizar `main.tsx`; consolidar as camadas CSS (`pitmaster.css` + `pitmaster-v0xx.css`) após testes visuais; testes ponta-a-ponta com browsers reais; eventual migração de dados locais volumosos para IndexedDB. Nenhum destes trabalhos é realizado nesta revisão documental.
 
 
-## Extensões V0.43
+## Extensões V0.44
 
 - `src/sessionTemplates.ts`: definição central dos modelos expressos de prova; a inclusão de uma fase usa `planSession` e não altera `activeSessionId`.
 - `src/operationsAlerts.ts` e `src/OperationsInbox.tsx`: filas de prioridades operacionais calculadas sem afirmar tempos oficiais, reutilizadas nos dois formatos de cockpit.
 - `src/cloud/AdminDirectory.tsx` e `src/cloud/account.ts`: consulta administrativa com JWT de utilizador à Edge Function `pitmaster-admin-directory`, sem acesso direto a `auth.users` ou `service_role` a partir do cliente.
 - `supabase/functions/pitmaster-admin-directory/index.ts`: valida JWT e autorização na tabela `pitmaster_admins` do lado do servidor; consulta uma página limitada a 200 contas, sem alterações de utilizadores. Para escalas maiores será necessária paginação do lado do servidor.
 - Reutilização de regulamentos: apenas o estado local de outras provas do mesmo espaço de equipa, com confirmação de substituição. Não constitui importação de históricos de outra prova.
+
+## V0.45: separação conta / equipa / piloto / sessão
+
+A criação de equipas pertence ao contexto global. A gestão funciona apenas na equipa selecionada; os cargos são verificados por RPC no servidor. Alcunhas existem por relação membro/equipa, e não substituem username, identidade real nem a identificação do piloto no histórico. Remover um membro não reescreve históricos. A análise de carreira separa recordes de pista e exige proveniência confirmada, evitando comparações absolutas entre pistas. O parser Apex observa a mudança de sessão e reinicia as entidades de cronometragem sem manipular por si só a fase operacional da prova.
