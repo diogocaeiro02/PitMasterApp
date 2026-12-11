@@ -1,5 +1,5 @@
 import type { TimedLap } from './pace.ts'
-import {median} from './pace.ts'
+import {median,isPlausibleLapMs} from './pace.ts'
 export type PaceRank = {rank:number|null;total:number;compared:number;sampleOwn:number;label:string}
 export function calculatePaceRank(
   laps:TimedLap[], kart:string, participantKarts:string[], sampleSize=5
@@ -11,7 +11,7 @@ export function calculatePaceRank(
   const groups=new Map<string,number[]>()
   const allowed=new Set(unique)
   for(const lap of laps){
-    if(!allowed.has(lap.kart)||!Number.isFinite(lap.durationMs)||lap.durationMs<10_000||lap.durationMs>600_000)continue
+    if(!allowed.has(lap.kart)||!Number.isFinite(lap.durationMs)||!isPlausibleLapMs(lap.durationMs))continue
     const values=groups.get(lap.kart)??[]
     values.push(lap.durationMs)
     if(values.length>sampleSize)values.shift()

@@ -1,4 +1,4 @@
-# PITMASTER — Race Intelligence (V0.46)
+# PITMASTER — Race Intelligence (V0.48)
 
 Webapp de apoio a equipas de karting, para preparação, qualificação, corridas endurance e análise de pilotos. React 19, TypeScript, Vite 6 e Supabase. Interface em português (Portugal).
 
@@ -14,6 +14,26 @@ npm run dev
 ```
 
 A Vercel executa `npm run build` (`tsc -b && vite build`) e publica `dist/`. **Os testes Node passaram nesta versão; a compilação completa React/Vite não foi executável no ambiente de preparação devido à indisponibilidade das dependências npm.** Não publiques em corrida real sem verificar Vercel `Ready`, navegação e uma sessão Apex real.
+
+## Atualização V0.48 — interpretação de META com precisão de milissegundos
+
+- **Correção comprovada com frames reais Apex fornecidos a 11/12/2026:** `r4971|*|51387|` indica passagem pela meta com provável volta de **51.387 s**; `r4972|*|49807|` indica **49.807 s**. O parser anterior guardava a célula `Last lap` da grelha, que pode ainda conter o tempo anterior, como `52.452` e `51.537`.
+- O evento `*` com duração inteira válida passa a ser fonte prioritária para histórico e última volta; aceita-se um segundo campo numérico sem o transformar numa volta nova.
+- Atualização tardia do contador de voltas, nos cinco segundos depois da passagem, completa o registo em vez de duplicar a volta. Reenvios de META no prazo de três segundos são ignorados para histórico.
+- Estilos não confirmados, como `*in`, e texto do relógio numa célula de grelha são conservados sem gerar voltas falsas. O identificador `r4971` é **ID de linha Apex**; só a `grid` inicial permite obter o número verdadeiro do kart.
+- **Limitações:** esta captura tem apenas ~13 segundos e não permite confirmar ritmo recente, voltas anteriores à ligação, setores ou posição física entre karts. Tal requer mais eventos e a grelha inicial. Não foi realizado deployment nem testes de browser; não é necessária nova migração Supabase.
+
+## Atualização V0.47 — cockpit com leitura parcial do Apex
+
+- **Problema identificado no ecrã:** a grelha Apex fornece posições, última e melhor volta, mas só fornece histórico em tempo real quando o navegador recebe passagens/contadores novos. Ao iniciar o stint há 14 segundos, é normal ainda não existir uma volta desse stint; o cockpit deixava vários indicadores sem explicação, mesmo com dados da tabela.
+- **Voltado ao utilizador:** mostra rivais adjacentes da **classificação** quando ainda não existem passagens comparáveis, mas nunca os apresenta como proximidade física nem inventa segundos. Continua a privilegiar intervalos no mesmo ponto e mesma volta quando estes são recebidos.
+- **Cobertura do feed:** nova faixa com número de karts na grelha, voltas recebidas desde a ligação e passagens confirmadas. É possível perceber claramente o que já existe e o que ainda é desconhecido.
+- **Última volta:** quando não existe uma volta registada no stint, apresenta a última volta comunicada pelo feed com o rótulo «Última volta (feed)»; não a atribui falsamente ao stint em curso.
+- **Apex sem marcadores `rN|*`:** se o contador de voltas aumentar e o fornecedor enviar `llp`, regista a duração comunicada como volta com origem no contador. Não gera uma passagem artificial para calcular gaps de milissegundos. Eventos META posteriores confirmam a mesma volta sem a duplicar.
+- **Pistas rápidas e longas:** remove limites fixos de 40 s/240 s que ainda ocultavam voltas válidas no dashboard, gráficos, análise de stints, arquivo, comparação de rivais e alertas. Leituras inferiores a 10 s ou superiores a 20 min continuam excluídas; a mediana de referência desconsidera outliers muito lentos.
+- **Testes:** toda a bateria `npm test` passou, incluindo `test:v047` com fixtures Apex, 30 s, classificação sem passagens e separação entre sessões.
+
+**Limitação importante:** a página não consegue recuperar, só por ver a tabela inicial, a sequência de voltas anterior à ligação nem o gap real em pista. Se o servidor não enviar eventos suficientemente informativos, os campos dependentes dessas medições continuam indisponíveis e explicados. O build React/Vite e o QA no navegador não foram certificados neste ambiente porque faltam as dependências npm. A V0.47 não foi publicada automaticamente na Vercel. Nenhuma migração Supabase é necessária.
 
 ## Atualização V0.46 — estabilidade e dados fiáveis
 

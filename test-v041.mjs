@@ -42,7 +42,7 @@ assert.equal(summarizeDriver(u,team).completedStints,1)
 assert.equal(formatDrivingTime(65000),'0h 01m')
 assert.equal(formatDrivingLap(64987),'1:04.987')
 const main=readFileSync('src/main.tsx','utf8')
-for(const marker of ['BETA / 0.46','DriverIntelligencePanel','onOpenMember={openDriverIntelligence}','openDriverIntelligence(userId)','accountId:d.accountLinks[name]','src/pitmaster-v041.css'.replace('src/','')])assert.ok(main.includes(marker),marker)
+for(const marker of ['BETA / 0.48','DriverIntelligencePanel','onOpenMember={openDriverIntelligence}','openDriverIntelligence(userId)','accountId:d.accountLinks[name]','src/pitmaster-v041.css'.replace('src/','')])assert.ok(main.includes(marker),marker)
 // Verify TS and TSX parsing with installed TypeScript, even without npm dependencies.
 const ts = loadTypeScript
 for(const path of ['src/main.tsx','src/DriverIntelligencePanel.tsx','src/cloud/TeamLineup.tsx','src/driverIntelligence.ts','src/strategy.ts','src/raceNavigation.ts']){

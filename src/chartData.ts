@@ -1,9 +1,9 @@
-import { median, type TimedLap } from './pace.ts'
+import { median, isPlausibleLapMs, type TimedLap } from './pace.ts'
 import type { StintSummary } from './stintAnalysis.ts'
 
 export type PacePoint = { label: string; own: number; field: number | null }
 export type RankPoint = { label: string; rank: number; total: number }
-const valid = (lap: TimedLap) => Number.isFinite(lap.durationMs) && lap.durationMs >= 40_000 && lap.durationMs <= 240_000 && Number.isFinite(lap.receivedAt)
+const valid = (lap: TimedLap) => isPlausibleLapMs(lap.durationMs) && Number.isFinite(lap.receivedAt)
 
 export function buildPaceSeries(laps: TimedLap[], myKart: string, maxPoints = 14): PacePoint[] {
   const sorted = laps.filter(valid).sort((a,b) => a.receivedAt-b.receivedAt)

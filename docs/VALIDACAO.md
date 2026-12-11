@@ -1,4 +1,4 @@
-# Validação da Pitmaster V0.46
+# Validação da Pitmaster V0.48
 
 `npm test` inclui a regressão do protocolo Apex.
 
@@ -28,3 +28,17 @@ Verificar no iPhone e desktop: criar a prova, os 6 passos de preparação, ativa
 4. No contexto «Provas privadas», não carregar estatísticas de provas de equipas e não sugerir outro piloto no seletor. Num contexto de equipa, mostrar apenas membros da equipa selecionada.
 5. Em mobile, testar o dropdown das equipas, foco de teclado, acessibilidade e scroll dos separadores. Confirmar que «Gerir equipa» não inclui criação ou mudança de equipa.
 6. No GitHub/Vercel, verificar `npm test`, `npm run build` e deployment `Ready`; testar integração Supabase e feed live com permissões reais.
+
+## Casos novos V0.47 — leitura incompleta sem números inventados
+
+1. Ligação Apex imediatamente após abrir a prova: posições/nomes/última/melhor volta devem aparecer a partir do `grid` recebido; o ritmo pode aguardar. A faixa de cobertura mostra quantas voltas e passagens foram observadas **desde a ligação**, não totais históricos.
+2. Com P4 e grelha de 7 karts mas sem passagens, mostrar P3 e P5 como **referências na classificação**, sem inventar intervalos em pista. Com passagens válidas no mesmo ponto e volta, voltar a mostrar intervalos estimados.
+3. Com stint de 14 segundos e nenhuma volta concluída, a «Última volta (feed)» deve ser identificada como anterior ao stint. O melhor e a última do stint só se preenchem quando chegam voltas posteriores ao início registado.
+4. Quando uma atualização Apex só eleva `tlp` e atualiza `llp`, registar a volta real uma vez, sem passagem virtual. Se depois chegar `rN|*`, confirmar a volta sem duplicar. Após `grid` da mesma sessão preservar o histórico; após `init` reiniciar.
+5. Pistas com voltas de 30 s: comparar ritmo, gráficos de evolução, arquivo, análise de stint e previsão do pit sem filtros antigos de 40 s. Testar também uma pista com voltas acima de 4 min e valores falsos extremos.
+6. Confirmar `npm test`, `npm run build`, Vercel READY, UI no desktop e mobile, e pelo menos uma prova Apex real. Sem estes últimos, classificar a versão como **testada no código**, não certificada em produção.
+
+## Casos novos V0.48 — captura parcial 18:42
+
+- `test-v048.mjs`: 15 frames parciais da captura enviada, eventos de meta com tempos medidos (51.387/51.118/49.807 s), diferença textual `Tour 46`, estilo desconhecido `*in`, atualização tardia do contador, replay de META, modo sem contador de voltas.
+- **Pendente:** teste end-to-end com `grid` da MESMA sessão `r497x`; build React/Vite; ligação e UX em navegador real; comparações com Live Timing oficial.

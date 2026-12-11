@@ -1,5 +1,5 @@
 import type { TimedLap } from './pace.ts'
-import { median } from './pace.ts'
+import { median, isPlausibleLapMs } from './pace.ts'
 import type { Passage } from './timing/types.ts'
 
 export type TrafficInsight = {
@@ -14,7 +14,7 @@ export type TrafficInsight = {
   samplePeers: number
 }
 
-const validLap = (lap:TimedLap) => Number.isFinite(lap.durationMs) && lap.durationMs>=20_000 && lap.durationMs<=240_000
+const validLap = (lap:TimedLap) => isPlausibleLapMs(lap.durationMs)
 const med = (v:number[]) => median(v) ?? 0
 const unique = (laps:TimedLap[]) => {
   const seen=new Set<string>()

@@ -1,4 +1,4 @@
-import { median, type TimedLap } from './pace.ts'
+import { median, isPlausibleLapMs, type TimedLap } from './pace.ts'
 export type RivalPace = {
   rivalMedianMs: number
   ownMedianMs: number
@@ -7,13 +7,11 @@ export type RivalPace = {
   rivalSamples: number
   ownSamples: number
 }
-const VALID_MIN_MS = 40_000
-const VALID_MAX_MS = 240_000
 const MAX_AGE_MS = 5 * 60_000
 const WINDOW_MS = 10 * 60_000
 export function compareRivalPace(laps: TimedLap[], ownKart: string, rivalKart: string, now: number, sampleSize = 5): RivalPace | null {
   if (!ownKart || !rivalKart || ownKart === rivalKart) return null
-  const lapsFor = (kart: string) => laps.filter(l => l.kart === kart && l.durationMs >= VALID_MIN_MS && l.durationMs <= VALID_MAX_MS && Number.isFinite(l.receivedAt) && l.receivedAt <= now && l.receivedAt >= now - WINDOW_MS).slice(-sampleSize)
+  const lapsFor = (kart: string) => laps.filter(l => l.kart === kart && isPlausibleLapMs(l.durationMs) && Number.isFinite(l.receivedAt) && l.receivedAt <= now && l.receivedAt >= now - WINDOW_MS).slice(-sampleSize)
   const ours = lapsFor(ownKart), rival = lapsFor(rivalKart)
   if (ours.length < 2 || rival.length < 2 || now - ours.at(-1)!.receivedAt > MAX_AGE_MS || now - rival.at(-1)!.receivedAt > MAX_AGE_MS) return null
   const ownMedianMs = median(ours.map(l => l.durationMs))!

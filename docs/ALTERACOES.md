@@ -1,3 +1,22 @@
+# Pitmaster V0.48 — Voltas medidas no evento de meta
+
+- Corrigida a interpretação do protocolo Apex `r<ID>|*|<milissegundos>|`: o valor temporal da própria passagem ganha prioridade sobre a última volta que ainda consta da grelha.
+- Reconciliados eventos de meta com contadores de volta recebidos alguns milissegundos depois, sem duplicação do histórico.
+- Eventos desconhecidos (`*in`) e segundos de relógio recebidos em células não produzem voltas falsas.
+- Suportado `r<ID>|*|<ms>|<meta>` sem assumir que o segundo número é uma volta.
+- Adicionado `test-v048.mjs`, incluindo os frames partilhados de 18:42:26 a 18:42:39 e regressão com 2 eventos de META.
+- **Não certificado:** build com npm, testes e2e, leitura da `grid` original da sessão r497x, comparação das classificações no servidor.
+
+# Pitmaster V0.47 — Leitura completa do feed sem inventar dados
+
+**Diagnóstico a partir do screenshot do cockpit:** havia classificação e melhores voltas, mas o ritmo recente, voltas do stint e intervalos em pista permaneciam vazios. Causas: o fornecedor enviava a classificação sem histórico temporal anterior à ligação; alguns módulos ainda excluíam durações inferiores a 40 s; em determinadas pistas o Apex pode atualizar `llp/tlp` sem emitir `META`.
+
+**Corrigido:** fallback de rivais por **classificação**, sempre distinguido de vizinhos físicos; última volta do feed identificada mesmo antes da primeira volta do stint; faixa de cobertura (karts, voltas e passagens); recolha de voltas `llp + tlp` sem duplicação e sem inventar passagens; critérios de duração alinhados nos módulos de gráficos, ritmo, alertas, arquivo, stints, comparações e Copilot.
+
+**Verificado:** `npm test` passou incluindo teste de regressão `test-v047.mjs`; não foi instalado nenhum pacote nem efetuado deploy. Necessário `npm run build` no CI/Vercel e QA visual e live numa sessão real. Não é uma garantia de que o fornecedor ofereça todos os dados necessários.
+
+---
+
 # Pitmaster V0.46 — Estabilidade de live timing e estatísticas
 
 ## Melhorias desta versão

@@ -29,7 +29,7 @@ assert.equal(operationsAlerts({mode:'live',liveFresh:true,penalties:0,warnings:0
 assert.equal(operationsAlerts({mode:'live',liveFresh:true,penalties:0,warnings:1,pitActive:false,stintRemaining:'08:00'})[0].id,'warnings')
 const read=path=>readFileSync(path,'utf8')
 const main=read('src/main.tsx'),auth=read('src/cloud/AuthShell.tsx'),setup=read('src/RaceSetup.tsx'),sessions=read('src/UniversalSessions.tsx'),mobile=read('src/MobilePitWall.tsx'),desktop=read('src/RaceControlDesktop.tsx')
-assert.ok(main.includes('BETA / 0.46'))
+assert.ok(main.includes('BETA / 0.48'))
 assert.ok(main.includes("import './pitmaster-v043.css'"))
 assert.ok(setup.includes('onReuseRules={')===false,'RaceSetup must accept the callback, not invoke it at the call site')
 assert.ok(setup.includes('onReuseRules?:(raceId:string)=>boolean'))
@@ -48,5 +48,5 @@ for(const filename of ['src/main.tsx','src/UniversalSessions.tsx','src/RaceSetup
  const source=read(filename),file=ts.createSourceFile(filename,source,ts.ScriptTarget.Latest,true,filename.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
  assert.equal(file.parseDiagnostics.length,0,filename+': '+file.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join(';'))
 }
-assert.equal(JSON.parse(read('package.json')).version,'0.46.0')
+assert.equal(JSON.parse(read('package.json')).version,'0.48.0')
 console.log('V0.43: sessões, segurança dos convites, regras reutilizáveis, prioridades operacionais, mobile e sintaxe TS — PASS')

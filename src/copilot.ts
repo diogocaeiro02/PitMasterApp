@@ -1,5 +1,5 @@
 import type { Projection } from './projection.ts'
-import type { PaceSummary } from './pace.ts'
+import {isPlausibleLapMs, type PaceSummary } from './pace.ts'
 import type { RaceRules, ActualTurn } from './strategy.ts'
 import { formatPitDurationMs } from './pitTime.ts'
 import type { TrafficInsight } from './traffic.ts'
@@ -104,7 +104,7 @@ export function chooseCopilotDriver(input: Pick<CopilotInput,'driverNames'|'plan
 }
 
 export function evaluatePitWindows(elapsedMs:number|null, lapMs:number|null, rules:Pick<CopilotInput,'rules'>['rules'], paceDeltaMs:number|null):CopilotWindow[] {
-  if(!valid(elapsedMs)||!valid(lapMs)||lapMs<20_000 || lapMs>240_000)return []
+  if(!valid(elapsedMs)||!valid(lapMs)||!isPlausibleLapMs(lapMs))return []
   return [0,1,2,4].map(laps=>{
     const delayMs=Math.round(lapMs*laps)
     const target=elapsedMs+delayMs
@@ -133,7 +133,7 @@ export function buildCopilot(input:CopilotInput):CopilotAnalysis {
   const minMs=rules.minStintMinutes===null?null:rules.minStintMinutes*60000
   const maxMs=rules.maxStintMinutes===null?null:rules.maxStintMinutes*60000
   const left=maxMs===null||elapsed===null?null:maxMs-elapsed
-  const lap=valid(input.lapMs)&&input.lapMs>=20_000&&input.lapMs<=240_000?input.lapMs:null
+  const lap=valid(input.lapMs)&&isPlausibleLapMs(input.lapMs)?input.lapMs:null
   const active=!!input.activeDriver && elapsed!==null
   const scenarios=!input.pitActive && active && !input.waitingForDriver ? evaluatePitWindows(elapsed,lap,rules,input.pace?.deltaMs??null):[]
   const reliability:CopilotAnalysis['reliability']=mode==='sim'?'simulada':mode==='live' && input.timingFresh && input.hasKart?'moderada':mode==='live'?'limitada':'indisponível'

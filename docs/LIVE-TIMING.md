@@ -45,3 +45,26 @@ Fixtures em `tests/fixtures/`: Race 31 (12 participantes) e Sessie 36/37 (2 → 
 ## Nota V0.46 — atualização completa da grelha sem reinício
 
 Em Apex, receber `grid||<tbody>…</tbody>` durante a **mesma sessão** atualiza a tabela atual de participantes, mas não apaga passagens nem históricos de voltas previamente confirmados. O reset mantém-se associado a `init`, para não misturar duas sessões. O teste utiliza uma grelha capturada e compara os históricos antes e depois do refresh.
+
+## V0.47 — o que a grelha Apex consegue e não consegue provar
+
+Um `grid` inicial pode trazer posições e tempos recentes sem **qualquer histórico temporal** de eventos recebidos pelo navegador. `llp` e `blp` são dados utilizáveis da tabela, mas não constituem por si 2+ voltas para Pace Intelligence. O início de um stint local exige voltas **recebidas depois do início registado**: nunca atribuir retroativamente ao piloto voltas que ele não completou nesse stint.
+
+Há duas origens distintas para registos de voltas: `passage` (META observado) e `lap-counter` (aumento do contador de voltas com `llp` disponível). Um registo `lap-counter` fornece um tempo de volta comunicado pelo servidor, mas **não** prova o instante exato da passagem; por isso não se acrescenta à lista `passages`. O mesmo `kart + lap` não pode ser contado duas vezes; um marcador confirmado substitui a observação inferida. Uma atualização `grid` sem `init` não reinicia o histórico.
+
+Na ausência de passagens comparáveis mostra-se, se existir, o kart imediatamente antes e depois na **classificação oficial**. Essa associação nunca é apresentada como proximidade física, nem se inventam gaps. Sem posição válida, o fallback permanece vazio.
+
+## V0.48 — valor numérico de passagem Apex
+
+Em atualizações parciais, a grelha e os eventos podem apresentar valores diferentes:
+
+```text
+r4971c5|tn|52.452 ... r4971|*|51387|
+r4972c5|tn|51.537 ... r4972|*|49807|
+```
+
+A V0.47 tratava `*` como META mas guardava a célula de última volta, potencialmente desatualizada. A V0.48 considera o primeiro valor inteiro de `*` a duração da volta medida em milissegundos (só quando plausível). A informação de volta da `grid` continua a servir de fallback quando o evento não oferece duração validável.
+
+Os IDs `r4971` são linhas transitórias da sessão, não números de kart. Sem a mensagem completa `grid||<tbody>...` não é possível ligar com certeza `r4971` ao nome ou número do kart. O texto `Tour 46` representa uma diferença por voltas, não um intervalo de 46 segundos. O marcador `*in` não tem semântica de META confirmada e é ignorado como passagem de corrida.
+
+Para proximidade por passagem são necessários timestamps de META/setor comparáveis e o contador de voltas confirmado. O feed não disponibiliza GPS; a classificação não deve ser apresentada como posição física relativa.

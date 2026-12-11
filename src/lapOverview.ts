@@ -1,4 +1,4 @@
-import {parseLapTime, type TimedLap} from './pace.ts'
+import {parseLapTime, isPlausibleLapMs, type TimedLap} from './pace.ts'
 import type {Racer} from './timing/types.ts'
 
 export type LapOverview={
@@ -9,9 +9,7 @@ export type LapOverview={
   stintLaps:number
 }
 
-const VALID_MIN=40_000
-const VALID_MAX=240_000
-function valid(ms:number){return Number.isFinite(ms)&&ms>=VALID_MIN&&ms<=VALID_MAX}
+const valid = isPlausibleLapMs
 function show(ms:number|null):string|null{
   if(ms===null)return null
   const total=Math.floor(ms/60000)

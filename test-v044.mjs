@@ -42,7 +42,7 @@ const mod={exports:{}}
 const deps=(id)=>{
  if(id.includes('apexProtocol'))return {apexCommands}
  if(id.includes('raceControl'))return {parseRaceControl:()=>[]}
- if(id.includes('pace'))return {parseLapTime:v=>{if(!v)return null;const p=v.split(':');const n=p.length===2?(Number(p[0])*60+Number(p[1])):Number(v);return Number.isFinite(n)?Math.round(n*1000):null}}
+ if(id.includes('pace'))return {isPlausibleLapMs:ms=>ms>=10_000&&ms<=1_200_000,parseLapTime:v=>{if(!v)return null;const p=v.split(':');const n=p.length===2?(Number(p[0])*60+Number(p[1])):Number(v);return Number.isFinite(n)?Math.round(n*1000):null}}
  if(id.includes('timing/types'))return {emptyTiming:{racers:[],title:'',session:'',track:'',passages:[],lapHistory:[],counter:'',raceControl:[]}}
  return {passageNeighbors:()=>null}
 }

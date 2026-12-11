@@ -1,0 +1,7 @@
+/* V0.47 — timing coverage and honest classification fallback */
+.pm47FeedCoverage{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:11px 15px;margin-top:12px;border:1px solid #335164;border-radius:12px;background:#10212dbf;color:#bdd2dc;font-size:12px}
+.pm47FeedCoverage span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:720}
+.pm47FeedCoverage span svg{color:#8ed8eb}
+.pm47FeedCoverage small{flex:1 1 270px;color:#8fb4c5;font-size:11px;line-height:1.55}
+.pm38NeighborPrimary .pm38NeighborGap{white-space:nowrap}
+@media(max-width:680px){.pm47FeedCoverage{gap:7px 12px}.pm47FeedCoverage span{font-size:10px;white-space:normal}.pm47FeedCoverage small{flex-basis:100%}}

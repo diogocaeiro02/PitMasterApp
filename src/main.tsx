@@ -1,3 +1,4 @@
+import {isPlausibleLapMs} from './pace.ts'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal } from 'react-dom'
@@ -92,6 +93,7 @@ import './pitmaster-v043.css'
 import './pitmaster-v044.css'
 import './pitmaster-v045.css'
 import './pitmaster-v046.css'
+import './pitmaster-v047.css'
 
 type Turn = { driver: string; startedAt: number; endedAt?: number; accountId?: string }
 type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null; accountLinks?: Record<string,string> }
@@ -530,7 +532,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const projectedNeighbors = neighboringProjected(projection.rows,selectedKart)
   const projectedCategory = categoryProjectedNeighbors(projection.rows,selectedKart,raceAddons.kartClasses)
   const projectedRivalKarts = projection.rows.flatMap(r=>projectedNeighbors.ours&&Math.abs(r.predictedPosition-projectedNeighbors.ours.predictedPosition)<=2&&r.kart!==selectedKart?[r.kart]:[])
-  const previousLap = data.lapHistory.filter(l=>l.kart===selectedKart && l.durationMs>40_000 && l.durationMs<240_000).slice(-2)
+  const previousLap = data.lapHistory.filter(l=>l.kart===selectedKart && isPlausibleLapMs(l.durationMs)).slice(-2)
   const lastLapDeltaMs = previousLap.length===2? previousLap[1].durationMs-previousLap[0].durationMs : null
   const lastMs = mine?.lastLap ? parseLapTime(mine.lastLap) : null
   const bestMs = mine?.bestLap ? parseLapTime(mine.bestLap) : null
@@ -1197,7 +1199,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       <div className="brand" aria-label="Pitmaster">
         <div className="brandMark"><Flag size={22} strokeWidth={2.8}/><span className="markPulse"/></div>
         <div className="brandType"><strong>PIT<span>MASTER</span><span className="brandPeriod">.</span></strong><small>RACE INTELLIGENCE</small></div>
-        <span className="version">BETA / 0.46</span>
+        <span className="version">BETA / 0.48</span>
       </div>
       <nav className={`pageNav pm34Nav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label="Navegação principal">
         <button type="button" className={view==='races'?'selected':''} onClick={()=>goToHub('races')}><Flag size={17}/> Provas</button>
@@ -1344,7 +1346,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
 
 
       <RaceControlDesktop logoUrl={teamLogoUrl} racers={racers} kart={selectedKart} lapSummary={lapSummary} pace={paceRank} category={mode==='sim'?null:myCategory} lapRank={lapRank?{rank:lapRank.rank,total:lapRank.total}:null}
-        action={copilot.action} mode={mode} liveFresh={liveFresh} feedAgeMs={lastAge} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
+        action={copilot.action} mode={mode} liveFresh={liveFresh} feedAgeMs={lastAge} observedLaps={data.lapHistory.length} observedPassages={data.passages.length} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
         stintDriver={hudDriver} stintElapsed={hudDriver?clock(hudElapsed):null} stintRemaining={limitLeft===null?null:clock(Math.max(0,limitLeft))}
         penalties={mode==='sim'?0:pendingPenalties.length} warnings={warningCount} proximity={proximity} paceAhead={proximity?.ahead?compareRivalPace(data.lapHistory,selectedKart,proximity.ahead.kart,timingNow):null} paceBehind={proximity?.behind?compareRivalPace(data.lapHistory,selectedKart,proximity.behind.kart,timingNow):null} notices={data.raceControl.map(n=>({kart:n.kart,type:n.type}))} onSelectKart={watchKart} onPace={()=>setPaceOpen(true)} onRanking={()=>setView('ranking')}
         onStrategy={()=>setView('strategy')} onPit={mode==='sim'?simPit:pits.active?exitPit:enterPit} onCopilot={handleCopilotAction} onPenalties={openExtras}

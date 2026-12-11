@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react'
 import {Archive,Download,RefreshCcw,Trash2,X,Flag,Timer,History} from 'lucide-react'
 import {downloadArchive,listArchivedSessions,removeArchivedSession,type ArchivedSession} from './sessionArchive'
 import {formatPitDurationMs} from './pitTime'
+import {isPlausibleLapMs} from './pace'
 
 type Props={raceId:string;onClose:()=>void}
 const time=(n:number)=>new Date(n).toLocaleString('pt-PT',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
@@ -23,7 +24,7 @@ export function SessionArchivePanel({raceId,onClose}:Props){
     return ()=>{document.body.style.overflow=old;document.removeEventListener('keydown',escape)}
   },[onClose])
   const chosen=records.find(r=>r.key===selected)??records[0]
-  const myLaps=chosen?.lapHistory.filter(l=>l.kart===chosen.selectedKart&&l.durationMs>=20_000&&l.durationMs<=240_000)??[]
+  const myLaps=chosen?.lapHistory.filter(l=>l.kart===chosen.selectedKart&&isPlausibleLapMs(l.durationMs))??[]
   const best=myLaps.length?Math.min(...myLaps.map(l=>l.durationMs)):null
   const latestPosition=chosen?.samples.at(-1)?.selectedPosition??chosen?.latestRacers.find(r=>r.kart===chosen.selectedKart)?.position??null
   async function remove(record:ArchivedSession){

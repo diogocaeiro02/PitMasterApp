@@ -11,12 +11,13 @@ import type {CopilotAction,CopilotActionKind} from './copilot'
 import {raceDecision,type DecisionAction} from './raceDecision'
 import {OperationsInbox} from './OperationsInbox'
 import {KartPicker} from './KartPicker'
+import {classificationNeighbors} from './classificationNeighbors'
 
 type Category={category:string;rank:number|null;total:number}|null
 
 type Props={
  racers:Racer[];kart:string;logoUrl:string|null;pace:PaceRank;category:Category;lapSummary:LapOverview;lapRank:{rank:number;total:number}|null;
- action:CopilotAction;mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;feedAgeMs:number|null;
+ action:CopilotAction;mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;feedAgeMs:number|null;observedLaps:number;observedPassages:number;
  pitActive:boolean;pitTime:string;pitCount:number;pitMinimum:number|null;
  stintDriver:string|null;stintElapsed:string|null;stintRemaining:string|null;
  penalties:number;warnings:number;proximity:ReturnType<typeof passageNeighbors>;paceAhead:RivalPace|null;paceBehind:RivalPace|null;notices:Array<{kart:string|null;type:string}>;
@@ -36,6 +37,8 @@ export function RaceControlDesktop(p:Props){
  },[])
  const ours=p.racers.find(r=>r.kart===p.kart)
  const hasFeed=p.racers.length>0
+ const officialNeighbors=classificationNeighbors(p.racers,p.kart)
+ const anyOfficialFallback=(!p.proximity?.ahead&&!!officialNeighbors.ahead)||(!p.proximity?.behind&&!!officialNeighbors.behind)
  const decision=raceDecision({mode:p.mode,liveFresh:p.liveFresh,hasFeed,selectedKart:!!ours,penaltyCount:p.penalties,pitActive:p.pitActive,action:p.action})
  const [inspectKart,setInspectKart]=useState<string|null>(null)
  function act(kind:DecisionAction){
@@ -52,7 +55,7 @@ export function RaceControlDesktop(p:Props){
   {label:'VOLTA MAIS RÁPIDA (PROVA)',value:p.lapSummary.raceBest,note:'Todos os karts'},
   {label:'VOLTA MAIS RÁPIDA (EQUIPA)',value:p.lapSummary.teamBest,note:'Kart selecionado'},
   {label:'MELHOR VOLTA (STINT)',value:p.lapSummary.stintBest,note:'Desde o início registado'},
-  {label:'ÚLTIMA VOLTA (STINT)',value:p.lapSummary.stintLast,note:`${p.lapSummary.stintLaps} voltas no stint`},
+  {label:p.lapSummary.stintLast?'ÚLTIMA VOLTA (STINT)':'ÚLTIMA VOLTA (FEED)',value:p.lapSummary.stintLast||ours?.lastLap||null,note:p.lapSummary.stintLaps?`${p.lapSummary.stintLaps} voltas neste stint`:ours?.lastLap?'Ainda sem volta registada neste stint':'Sem volta disponível no feed'},
  ]
  const statusOkay=p.mode==='live'&&p.liveFresh
  return <section className="pm34Control" aria-label="Cockpit da corrida">
@@ -81,35 +84,39 @@ export function RaceControlDesktop(p:Props){
     else if(action==='notices')p.onPenalties()
     else p.onStrategy()
   }}/>
+  {p.mode==='live'&&<div className="pm47FeedCoverage" aria-label="Cobertura da cronometragem" role="status"><span><Radio size={13}/> {p.racers.length} karts na grelha</span><span>{p.observedLaps} voltas recebidas desde a ligação</span><span>{p.observedPassages} passagens registadas</span><small>{p.observedLaps===0?'A grelha pode conter melhores/últimos tempos, mas ainda não há histórico de voltas para calcular ritmo.':p.observedPassages===0?'Histórico de voltas disponível; sem passagens confirmadas para calcular intervalos em pista.':'Histórico e passagens a atualizar em direto.'}</small></div>}
   {hasFeed&&!ours&&<div className="pm34KartGate" role="status"><Flag size={19}/><div><strong>Identifica o teu kart</strong><span>Os indicadores de equipa só ficam disponíveis após selecionares o kart.</span></div><KartPicker value={p.kart&&ours?p.kart:''} options={p.racers.map(r=>({kart:r.kart,name:r.name,position:r.position}))} onChange={p.onSelectKart}/></div>}
   <div className="pm34AtAGlance" aria-label="Indicadores essenciais da corrida">
    <div className="pm34RankMetric"><span>POSIÇÃO OFICIAL</span><strong>{p.mode==='live'&&!p.liveFresh?'—':ours?.position!=null?`P${ours.position}`:'—'}</strong><small>{p.mode==='live'&&!p.liveFresh?`Última leitura: ${ours?.position!=null?`P${ours.position}`:'—'} · não atualizada`:hasFeed?`de ${p.racers.length} karts`:'Sem classificação'}</small><button type="button" onClick={p.onRanking}>Ver classificação <ArrowRight size={14}/></button></div>
-   <div className="pm34PaceMetric"><span>RITMO RECENTE</span><strong>{p.pace.label}</strong><small>{p.pace.compared?p.pace.compared+' karts comparados':'Aguarda voltas suficientes'}</small><button type="button" onClick={p.onPace}>Analisar ritmo <ArrowRight size={14}/></button></div>
+   <div className="pm34PaceMetric"><span>RITMO RECENTE</span><strong>{p.pace.rank!==null?p.pace.label:'—'}</strong><small>{p.pace.rank!==null?`${p.pace.compared} de ${p.pace.total} karts com ritmo comparável`:p.pace.sampleOwn?`${p.pace.sampleOwn} volta(s) registada(s) · aguarda comparações`:ours?.lastLap?`Feed: ${ours.lastLap} na última volta · aguarda histórico`:'Aguarda voltas completas no feed'}</small><button type="button" onClick={p.onPace}>Analisar ritmo <ArrowRight size={14}/></button></div>
    {p.category&&<div className="pm34CategoryMetric"><span>CATEGORIA {p.category.category}</span><strong>{p.category.rank!=null?`P${p.category.rank}`:'—'}</strong><small>{p.category.total} karts na categoria</small></div>}
    <div className="pm34HealthMetric"><span>RACE CONTROL</span><strong>{p.penalties>0?`${p.penalties} penal.`:p.warnings>0?`${p.warnings} aviso(s)`:'Sem alertas'}</strong><small>{p.mode==='live'&&p.liveFresh?'Comunicados no feed':'Informação não confirmada em direto'}</small><button type="button" onClick={p.onPenalties}>Ver ocorrências <ArrowRight size={14}/></button></div>
   </div>
   <section className="pm34LapSector" aria-label="Quatro tempos de volta essenciais"><div className="pm34SectorTitle"><span className="pm34ActionIndex">03 / DESEMPENHO</span><button type="button" onClick={p.onPace}>Abrir análise de voltas <ArrowRight size={15}/></button></div><div className="pm34LapGrid">{lapCells.map(item=><div key={item.label} className="pm34LapCell"><span>{item.label}</span><strong>{item.value||'—'}</strong><small>{item.note}</small></div>)}</div></section>
   <section className="pm34StandingsSector pm38Proximity" aria-label="Karts à frente e atrás em pista">
    <div className="pm34SectorTitle"><div><span className="pm34ActionIndex">04 / TRACK INTELLIGENCE</span><h3>Quem está à tua volta</h3></div><button type="button" onClick={p.onRanking}>Classificação oficial <ArrowRight size={15}/></button></div>
-   <p className="pm38ProximityHint">Intervalos provisórios apenas entre passagens na <strong>mesma volta e no mesmo ponto</strong>. Não são GPS nem intervalos oficiais. {p.mode==='sim'?'Dados simulados.':p.mode==='live'&&p.liveFresh?'Feed em direto.':'Dados em arquivo, ausentes ou por confirmar.'}</p>
+   <p className="pm38ProximityHint">Intervalos em pista apenas entre passagens na <strong>mesma volta e no mesmo ponto</strong>. Não são GPS. {anyOfficialFallback?'Quando faltam passagens, mostramos rivais pela classificação oficial — a posição na tabela não prova proximidade em pista. ':''}{p.mode==='sim'?'Dados simulados.':p.mode==='live'&&p.liveFresh?'Feed em direto.':'Dados em arquivo, ausentes ou por confirmar.'}</p>
    <div className="pm38ProximityGrid">
     {(['ahead','mine','behind'] as const).map(slot=>{
-      const peer=slot==='ahead'?p.proximity?.ahead:slot==='behind'?p.proximity?.behind:null
-      const racer=peer?p.racers.find(r=>r.kart===peer.kart):slot==='mine'?ours:undefined
-      const pace=slot==='ahead'?p.paceAhead:p.paceBehind
+      const passage=slot==='ahead'?p.proximity?.ahead:slot==='behind'?p.proximity?.behind:null
+      const standing=slot==='ahead'?officialNeighbors.ahead:slot==='behind'?officialNeighbors.behind:null
+      const fromClassification=!passage&&!!standing
+      const racer=passage?p.racers.find(r=>r.kart===passage.kart):slot==='mine'?ours:standing??undefined
+      const kart=passage?.kart??racer?.kart
+      const pace=passage?(slot==='ahead'?p.paceAhead:p.paceBehind):null
       const paceLabel=pace?pace.differenceMs>150?`Nós +${(pace.differenceMs/1000).toFixed(2)} s/volta mais rápidos`:pace.differenceMs < -150?`Rival +${(-pace.differenceMs/1000).toFixed(2)} s/volta mais rápido`:'Ritmo semelhante':'Ritmo por comparar'
-      const noticeCount=peer?p.notices.filter(n=>n.kart===peer.kart&&['warning','penalty'].includes(n.type)).length:0
-      if(slot==='mine')return <div className="pm38Neighbor pm38NeighborMine" key={slot}><span className="pm38NeighborTag">TU NA PISTA</span><strong className="pm38NeighborName">{ours?`#${ours.kart} · ${ours.name}`:p.kart?`Kart #${p.kart} · Ainda sem dados`:'Seleciona o teu kart'}</strong><div className="pm38NeighborMetrics"><span>{ours?.position?`P${ours.position}`:'Sem posição'} · {ours?.laps??'—'} voltas</span><span>Última: {ours?.lastLap||'—'}</span></div><small>{p.proximity?`Ponto ${p.proximity.mine.marker} · ${new Date(p.proximity.mine.receivedAt).toLocaleTimeString('pt-PT')}`:'À espera de passagem comparável'}</small></div>
-      return <div className={`pm38Neighbor ${slot==='ahead'?'pm38NeighborAhead':'pm38NeighborBehind'}`} key={slot}><span className="pm38NeighborTag">{slot==='ahead'?<ArrowUp size={15}/>:<ArrowDown size={15}/>} {slot==='ahead'?'À TUA FRENTE':'ATRÁS DE TI'}</span>
-       <div className="pm38NeighborPrimary"><strong className="pm38NeighborName">{peer?`#${peer.kart} · ${racer?.name||peer.name}`:'— · Sem passagem comparável'}</strong><div><strong className="pm38NeighborGap">{peer?`${peer.seconds.toFixed(3)} s`:'—'}</strong><small>Intervalo estimado</small></div></div>
+      const noticeCount=kart?p.notices.filter(n=>n.kart===kart&&['warning','penalty'].includes(n.type)).length:0
+      if(slot==='mine')return <div className="pm38Neighbor pm38NeighborMine" key={slot}><span className="pm38NeighborTag">TU NA PISTA</span><strong className="pm38NeighborName">{ours?`#${ours.kart} · ${ours.name}`:p.kart?`Kart #${p.kart} · Ainda sem dados`:'Seleciona o teu kart'}</strong><div className="pm38NeighborMetrics"><span>{ours?.position?`P${ours.position}`:'Sem posição'} · {ours?.laps??'—'} voltas</span><span>Última: {ours?.lastLap||'—'}</span></div><small>{p.proximity?`Ponto ${p.proximity.mine.marker} · ${new Date(p.proximity.mine.receivedAt).toLocaleTimeString('pt-PT')}`:'Sem passagem comparável desde que ligaste'}</small></div>
+      return <div className={`pm38Neighbor ${slot==='ahead'?'pm38NeighborAhead':'pm38NeighborBehind'}`} key={slot}><span className="pm38NeighborTag">{slot==='ahead'?<ArrowUp size={15}/>:<ArrowDown size={15}/>} {fromClassification?(slot==='ahead'?'À FRENTE NA CLASSIFICAÇÃO':'ATRÁS NA CLASSIFICAÇÃO'):slot==='ahead'?'À TUA FRENTE EM PISTA':'ATRÁS DE TI EM PISTA'}</span>
+       <div className="pm38NeighborPrimary"><strong className="pm38NeighborName">{kart?`#${kart} · ${racer?.name||passage?.name||'Kart'}`:'— · Sem dados comparáveis'}</strong><div><strong className="pm38NeighborGap">{passage?`${passage.seconds.toFixed(3)} s`:'—'}</strong><small>{passage?'Intervalo estimado':fromClassification?'Intervalo em pista não disponível':'Sem intervalo comparável'}</small></div></div>
        <div className="pm38NeighborMetrics"><span>{racer?.position?`Posição P${racer.position}`:'Posição não confirmada'}</span><span>Última: {racer?.lastLap||'—'}</span><span>Pits: {racer?.pitCount??(racer?.pits||'—')}</span></div>
        <div className={`pm38NeighborPace ${pace?.status==='faster'?'risk':pace?.status==='slower'?'gain':''}`}><Activity size={15}/><span>{paceLabel}</span>{noticeCount>0&&<strong>{noticeCount} aviso(s)</strong>}</div>
-       {peer&&<button type="button" className="pm38NeighborInspect" aria-expanded={inspectKart===peer.kart} onClick={()=>setInspectKart(current=>current===peer.kart?null:peer.kart)}>{inspectKart===peer.kart?'Recolher detalhes':'Analisar rival'} <ArrowRight size={14}/></button>}
+       {kart&&<button type="button" className="pm38NeighborInspect" aria-expanded={inspectKart===kart} onClick={()=>setInspectKart(current=>current===kart?null:kart)}>{inspectKart===kart?'Recolher detalhes':'Analisar rival'} <ArrowRight size={14}/></button>}
       </div>
     })}
    </div>
    {inspectKart&&(()=>{const peer=p.racers.find(r=>r.kart===inspectKart);const pace=p.proximity?.ahead?.kart===inspectKart?p.paceAhead:p.proximity?.behind?.kart===inspectKart?p.paceBehind:null;return peer?<div className="pm38NeighborDetail" role="region" aria-label={`Detalhes do kart ${inspectKart}`}><div><strong>#{peer.kart} · {peer.name}</strong><button type="button" onClick={()=>setInspectKart(null)}>Fechar</button></div><dl><div><dt>Posição oficial</dt><dd>{peer.position?`P${peer.position}`:'—'}</dd></div><div><dt>Última / melhor</dt><dd>{peer.lastLap||'—'} / {peer.bestLap||'—'}</dd></div><div><dt>Pits registados</dt><dd>{peer.pitCount??(peer.pits||'—')}</dd></div><div><dt>Ritmo recente (mediana)</dt><dd>{pace?`${(pace.rivalMedianMs/1000).toFixed(3)} s · ${pace.rivalSamples} voltas`:'Aguarda dados'}</dd></div><div><dt>Penalizações / avisos no feed</dt><dd>{p.notices.filter(n=>n.kart===inspectKart&&['warning','penalty'].includes(n.type)).length}</dd></div></dl><small>Os detalhes de passagem são estimativas. Pits e posições dependem do fornecedor de cronometragem.</small></div>:null})()}
-   <div className="pm34SectorFoot"><span><CheckCircle2 size={15}/> À frente / atrás em pista. Rivais virtuais e classificação completa estão em Análise.</span><button type="button" onClick={p.onArchive}>Consultar histórico <ArrowRight size={15}/></button></div>
+   <div className="pm34SectorFoot"><span><CheckCircle2 size={15}/> {anyOfficialFallback?'Sem passagens suficientes: referências pela classificação, não pela posição física.':'À frente / atrás em pista por passagens comparáveis.'} Rivais virtuais e classificação completa estão em Análise.</span><button type="button" onClick={p.onArchive}>Consultar histórico <ArrowRight size={15}/></button></div>
   </section>
   <div className="pm34ControlExit"><span><Gauge size={17}/> Precisas de preparar regras, pilotos ou trocar a fonte?</span><button type="button" onClick={p.onSetup}>Configurar esta prova <ArrowRight size={16}/></button><button type="button" onClick={p.onStrategy}>Estratégia <ArrowRight size={16}/></button></div>
  </section>

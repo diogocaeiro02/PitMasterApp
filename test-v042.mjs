@@ -46,7 +46,7 @@ assert.equal(editSession(timed,'q',{durationMinutes:null}).sessions[0].durationM
 assert.equal(deleteSession(reordered,'q2').activeSessionId,'q')
 
 const main=readFileSync('src/main.tsx','utf8'),setup=readFileSync('src/RaceSetup.tsx','utf8'),sessions=readFileSync('src/UniversalSessions.tsx','utf8'),qualification=readFileSync('src/QualificationPanel.tsx','utf8')
-assert.ok(main.includes('BETA / 0.46'))
+assert.ok(main.includes('BETA / 0.48'))
 assert.ok(main.includes('planSession(prev,id,kind)'))
 assert.ok(main.includes('activateUniversalSession('))
 assert.ok(main.includes('if((mode===\'live\'||connected||pitVisits.length>0||drivers.turns.length>0)'))
@@ -69,5 +69,5 @@ for(const name of ['main.tsx','RaceSetup.tsx','UniversalSessions.tsx','Qualifica
   const file=ts.createSourceFile(pathname,source,ts.ScriptTarget.Latest,true,name.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
   assert.equal(file.parseDiagnostics.length,0,pathname+': '+file.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join(';'))
 }
-assert.equal(JSON.parse(readFileSync('package.json','utf8')).version,'0.46.0')
+assert.equal(JSON.parse(readFileSync('package.json','utf8')).version,'0.48.0')
 console.log('V0.42: sessão ativa preservada, templates, duração, organização, navegação, Qualificação e sintaxe TS — PASS')

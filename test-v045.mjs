@@ -44,7 +44,7 @@ assert.ok(!driver.includes('MELHOR VOLTA</span><strong>{formatDrivingLap(summary
 const sql=fs.readFileSync('supabase/008_pitmaster_team_operations.sql','utf8')
 for(const marker of ['pitmaster_manage_member','pitmaster_transfer_owner','pitmaster_update_team_identity','pitmaster_team_audit','SECURITY DEFINER','pm_one_team_owner'])assert.ok(sql.includes(marker),marker)
 const app=fs.readFileSync('src/main.tsx','utf8')
-assert.ok(/BETA \/ 0\.(45|46)/.test(app))
+assert.ok(/BETA \/ 0\.(45|46|47|48)/.test(app))
 assert.ok(app.includes('onUpdateMember={doUpdateTeamMember}'))
 assert.ok(app.includes('pitmaster-v045.css'))
 console.log('Pitmaster V0.45: career by track, conditional driver comparison, team permissions and UI contracts OK')

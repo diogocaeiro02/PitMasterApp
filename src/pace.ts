@@ -1,3 +1,6 @@
+export const MIN_PLAUSIBLE_LAP_MS = 10_000
+export const MAX_PLAUSIBLE_LAP_MS = 1_200_000
+export function isPlausibleLapMs(ms:number):boolean {return Number.isFinite(ms)&&ms>=MIN_PLAUSIBLE_LAP_MS&&ms<=MAX_PLAUSIBLE_LAP_MS}
 export type TimedLap = {
   id: string
   kart: string
@@ -5,6 +8,7 @@ export type TimedLap = {
   durationMs: number
   receivedAt: number
   sectors: [number | null, number | null, number | null]
+  evidence?: 'passage'|'lap-counter'
 }
 export type PaceSummary = {
   ownMedianMs: number
@@ -35,8 +39,7 @@ export function median(values: number[]): number | null {
 export function lastValidByKart(laps: TimedLap[], count = 5): Map<string, TimedLap[]> {
   const result = new Map<string, TimedLap[]>()
   for (const item of laps) {
-    // 40–240 seconds default bounds protect against box/pause times; configurable later by circuit.
-    if (item.durationMs < 40_000 || item.durationMs > 240_000) continue
+    if (!isPlausibleLapMs(item.durationMs)) continue
     const group = result.get(item.kart) || []
     group.push(item)
     if (group.length > count * 2) group.shift()
@@ -48,7 +51,7 @@ export function lastValidByKart(laps: TimedLap[], count = 5): Map<string, TimedL
 function mediansOfField(laps: TimedLap[], myKart: string, sampleSize: number, offset: number): number[] {
   const groups = new Map<string, number[]>()
   for (const item of laps) {
-    if (item.kart === myKart || item.durationMs < 40_000 || item.durationMs > 240_000) continue
+    if (item.kart === myKart || !isPlausibleLapMs(item.durationMs)) continue
     const arr = groups.get(item.kart) || []
     arr.push(item.durationMs)
     groups.set(item.kart, arr)
@@ -57,7 +60,7 @@ function mediansOfField(laps: TimedLap[], myKart: string, sampleSize: number, of
     .filter((v):v is number => v !== null)
 }
 export function paceSummary(laps: TimedLap[], myKart: string, sampleSize = 5): PaceSummary | null {
-  const ours = laps.filter(l => l.kart === myKart && l.durationMs >= 40_000 && l.durationMs <= 240_000)
+  const ours = laps.filter(l => l.kart === myKart && isPlausibleLapMs(l.durationMs))
   const latestOwn = ours.slice(-sampleSize)
   if (latestOwn.length < 2) return null
   const ownMedianMs = median(latestOwn.map(l => l.durationMs))!
@@ -76,7 +79,7 @@ export function paceSummary(laps: TimedLap[], myKart: string, sampleSize = 5): P
     ownChangeMs, fieldChangeMs, sampleKarts: others.length, sampleOwn: latestOwn.length, status }
 }
 export function lapPerformance(laps: TimedLap[], myKart: string, partial: { sectors: [string,string,string], checkpoint?: string, lastEvent?: string }, sampleSize = 5): LapRank | null {
-  const ours = laps.filter(l => l.kart === myKart && l.durationMs >= 40_000 && l.durationMs <= 240_000)
+  const ours = laps.filter(l => l.kart === myKart && isPlausibleLapMs(l.durationMs))
   const checkpoints = partial.checkpoint || partial.lastEvent
   const ownHistory = ours.slice(-sampleSize)
   const ownSectorTimes = [0,1,2].map(i => median(ownHistory.map(l => l.sectors[i]).filter((v):v is number => v !== null)))
