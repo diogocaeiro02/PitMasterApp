@@ -249,7 +249,7 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
             <button type="submit" className="authSubmit" disabled={busy||!inviteEmail.trim()||!pilotUsername(inviteFirstName,inviteLastName)}><Mail size={17}/> {busy?'A enviar…':'Enviar convite'}</button>
           </form>
           {inviteMessage&&<p role="status" className="authMessage">{inviteMessage}</p>}
-          {config&&<AdminDirectory config={config} session={identity.session} revision={inviteRevision}/>}
+          {config&&<AdminDirectory config={config} revision={inviteRevision}/>}
         </section></details>}
         <details className="pm37ProfileDisclosure pm37AccountDisclosure"><summary><KeyRound size={19}/><span>Segurança da conta<small>Alterar palavra-passe</small></span><ChevronDown size={18}/></summary><section className="authPassword" aria-label="Segurança da conta">
           <h3><KeyRound size={19}/> Palavra-passe</h3>
