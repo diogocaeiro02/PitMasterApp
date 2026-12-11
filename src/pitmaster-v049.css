@@ -1,0 +1,29 @@
+/* V0.49 — Live race stint chronology. Always distinguish projections and measurements. */
+.pm49AutoStints{margin:12px 0 16px;padding:18px 20px;border:1px solid #31515d;border-radius:14px;background:#111c26;color:#dce8ed}
+.pm49AutoStintsHeading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.pm49AutoStintsHeading h3{margin:5px 0 5px;font-size:19px;color:#f4fbfc}
+.pm49AutoStintsHeading p,.pm49AutoDisclaimer,.pm49AutoMissing{margin:0;color:#a8b8c2;font-size:12px;line-height:1.55}
+.pm49AutoActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pm49AutoActions button{white-space:nowrap;min-height:34px}
+.pm49StintRail{display:flex;overflow-x:auto;gap:8px;margin:14px 0 10px;padding-bottom:6px;scrollbar-width:thin}
+.pm49StintSegment{flex:1 0 130px;max-width:215px;min-width:0;padding:11px 12px;border-radius:9px;border:1px dashed #47606b;background:#16222b;display:flex;flex-direction:column;gap:5px}
+.pm49StintSegment span{font-size:9px;letter-spacing:.7px;font-weight:800;color:#9eb2bd}
+.pm49StintSegment strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm49StintSegment small{font-size:11px;color:#acbdc7}
+.pm49StintSegment.isCurrent{border-style:solid;border-color:#95d969;background:#22312a}
+.pm49StintSegment.isCurrent span{color:#b6ff78}
+.pm49StintSegment.isPast{opacity:.67}
+.pm49AutoMissing{margin-top:12px;max-width:760px}
+.pm49AutoDisclaimer{margin-top:6px}
+@media (max-width:640px){.pm49AutoStints{padding:14px}.pm49AutoStintsHeading{flex-direction:column}.pm49AutoActions{width:100%}.pm49StintSegment{flex-basis:160px}}
+
+/* Classify competitors in-place without affecting the official live timing. */
+.rankingCategoryCell{min-width:122px;text-align:left!important}
+.rankingCategorySelect{width:100%;min-width:106px;max-width:155px;height:36px;border-radius:8px;padding:5px 7px;border:1px solid #456273;background:#152733;color:#c3d5df;font-size:12px;font-weight:800;cursor:pointer}
+.rankingCategorySelect.isAssigned{border-color:#84b95d;color:#dcffb8;background:#1a3327}
+.rankingCategorySelect:focus-visible,.rankingCategoryManage:focus-visible{outline:2px solid #a3f16b;outline-offset:3px}
+.rankingCategoryReadOnly{font-size:11px;color:#90a2ad;font-weight:700}
+.rankingCategoryReadOnly.isAssigned{color:#cbfda4}
+.rankingCategoryManage{padding:10px 12px;color:#c9e6d6;border:1px solid #425d6c;background:#1b2e3b;border-radius:8px;font-size:11px;font-weight:750;cursor:pointer}
+.rankingCategoryManage:hover{border-color:#a1e65d;color:#e3ffc6}
+@media (max-width:600px){.rankingCategoryCell{min-width:112px}.rankingCategorySelect{min-width:103px;height:38px}}

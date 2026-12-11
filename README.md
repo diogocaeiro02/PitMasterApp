@@ -1,4 +1,4 @@
-# PITMASTER — Race Intelligence (V0.48)
+# PITMASTER — Race Intelligence (V0.49)
 
 Webapp de apoio a equipas de karting, para preparação, qualificação, corridas endurance e análise de pilotos. React 19, TypeScript, Vite 6 e Supabase. Interface em português (Portugal).
 
@@ -14,6 +14,21 @@ npm run dev
 ```
 
 A Vercel executa `npm run build` (`tsc -b && vite build`) e publica `dist/`. **Os testes Node passaram nesta versão; a compilação completa React/Vite não foi executável no ambiente de preparação devido à indisponibilidade das dependências npm.** Não publiques em corrida real sem verificar Vercel `Ready`, navegação e uma sessão Apex real.
+
+## Atualização V0.49 — Fim de corrida, stints automáticos e categorias PRO/AM
+
+- **Fim de prova**: marcador Apex de bandeira de xadrez (`light|lf` + `com` com `data-flag="chequered"`) ou encerramento manual da sessão fecha os stints abertos e congela o tempo do HUD e do cartão Operar. Perda de ligação e countdown 0 **não** são prova suficiente para fechar automaticamente. Há opção de reabrir a sessão, sem recriar histórico falso.
+- **Acompanhamento automático**: quando há evidência de corrida em direto, inicia um turno inferido se ainda não existe nenhum; uma alteração observada `+1` no contador de pits pode marcar uma fronteira de stint **estimada**, não um pit confirmado. A atribuição de pilotos provém do plano, ou, havendo um único piloto, desse piloto; caso contrário mostra «Piloto por confirmar». Uma estimativa não deve ser interpretada como registo oficial.
+- **Simulação de stints**: uma linha temporal distribui os stints previstos pela duração e plano da prova; pode ser consultada mesmo quando o feed deixa de publicar tempo restante no fim da prova. Sem relógio disponível, todos os segmentos ficam como `previstos`, não é inferido o stint ativo. Sem duração e plano suficientes não são fabricados stints.
+- **Classificação PRO / AM**: cada kart/equipa dispõe de dropdown diretamente na tabela de classificação oficial e virtual. As opções **PRO** e **AM** estão disponíveis imediatamente; classes adicionais podem ser definidas em «Gerir categorias». O resultado é guardado nos add-ons da sessão, sincronizado pelo mecanismo de snapshot existente e utilizado no filtro e ranking por classe. Não altera posições oficiais nem os dados da fonte Apex/RaceFacer. Edição apenas para operadores com permissão na prova; vista histórica e simulação não alteram dados reais.
+- **Âmbito da categoria**: por sessão, chave do kart reportada pelo timing. Se o kart de uma equipa mudar, é necessário voltar a atribuir a categoria nessa sessão; não se presume identidade entre números diferentes.
+- **Limites**: quando Apex não transmite paragens ou identificação do piloto, a sequência automática é uma **estimativa** e não confirma duração de box ou mudanças reais. O frontend ainda necessita `npm ci/npm install` e `npm run build` num ambiente com dependências. Sem publicação na Vercel.
+
+### Validação
+
+`npm test` executa os testes anteriores e `test-v049.mjs`, incluindo fim, cronómetro congelado, projeções, atribuições PRO/AM e isolamento por sessão. Não substitui QA visual e em pista.
+
+---
 
 ## Atualização V0.48 — interpretação de META com precisão de milissegundos
 

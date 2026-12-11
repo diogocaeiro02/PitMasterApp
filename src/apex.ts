@@ -49,7 +49,7 @@ function parseGrid(grid:string):{racers:Racer[];colTypes:Record<string,string>} 
       return {
         id:tr.getAttribute('data-id')||'',position,
         kart:get('no'),name:get('dr'),gap:get('gap'),interval:get('int'),
-        lastLap:get('llp'),bestLap:get('blp'),onTrack:get('otr'),pits:get('pit'),
+        lastLap:get('llp'),bestLap:get('blp'),onTrack:get('otr'),pits:get('pit'),pitCount:/^\d+$/.test(get('pit'))?Number(get('pit')):undefined,
         laps:count!==''&&/^\d+$/.test(count)?Number(count):null,
         sectors:[get('s1'),get('s2'),get('s3')] as [string,string,string]
       }
@@ -183,7 +183,7 @@ export class ApexParser {
           else if(field==='int')racer.interval=value
           else if(field==='llp')racer.lastLap=value
           else if(field==='blp')racer.bestLap=value
-          else if(field==='pit')racer.pits=value
+          else if(field==='pit'){racer.pits=value;racer.pitCount=/^\d+$/.test(value)?Number(value):undefined}
           else if(field==='otr')racer.onTrack=value
           else if(field==='tlp')racer.laps=/^\d+$/.test(value)?Number(value):null
           else if(field==='s1')racer.sectors[0]=value

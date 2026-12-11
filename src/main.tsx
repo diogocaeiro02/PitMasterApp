@@ -48,6 +48,7 @@ import {activeRacePhase,qualifyingSnapshotPhase} from './sessionPhase'
 import { palmelaSprintRules, palmelaSprintPhases } from './sprintPreset'
 import {medianRaceLap,stintAlertStage,stintStagePriority,type StintAlertStage} from './stintAlerts'
 import {pitTransition,type PitObservation} from './pitAutomation'
+import {projectRaceStints,proposedDriver,shouldAutoStartTurn,pitCountAdvanced,stopOpenTurnsAtFinish,finishStorageKey,parseFinishAt} from './autoStints'
 import {shouldCelebrate} from './finishCelebration'
 import {resumeAfterSimulation, type SessionOrigin} from './simulatorSession'
 import {buildCopilot, type CopilotActionKind} from './copilot'
@@ -69,7 +70,7 @@ import type {SharedSnapshot} from './cloud/snapshot'
 import {RaceControlDesktop} from './RaceControlDesktop'
 import {makeLocalBackup,restoreLocalBackup,saveBackupFile} from './localBackup'
 import {RaceExtrasPanel} from './RaceExtrasPanel'
-import {ADDONS_PREFIX,addonsKey,restoreAddons,categoryRank,type RaceAddons} from './raceAddons'
+import {ADDONS_PREFIX,addonsKey,restoreAddons,categoryRank,availableClasses,assignClassFromStandings,type RaceAddons} from './raceAddons'
 import {sessionOpsKey,restoreSessionOps,makeSessionOps,SESSION_OPS_PREFIX} from './sessionOps'
 import {SessionArchivePanel} from './SessionArchivePanel'
 import {DASHBOARD_LAYOUT_STORE,HERO_LAYOUT_STORE,readHeroOrder,readDashboardOrder,reorderDashboard,moveDashboard,type DashboardItem,type HeroItem} from './dashboardLayout'
@@ -94,6 +95,7 @@ import './pitmaster-v044.css'
 import './pitmaster-v045.css'
 import './pitmaster-v046.css'
 import './pitmaster-v047.css'
+import './pitmaster-v049.css'
 
 type Turn = { driver: string; startedAt: number; endedAt?: number; accountId?: string }
 type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null; accountLinks?: Record<string,string> }
@@ -361,6 +363,8 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const [stintBanner,setStintBanner]=useState<{stage:StintAlertStage;remainingMs:number;lapMs:number|null}|null>(null)
   const [celebration,setCelebration]=useState<{position:number|null;team:string}|null>(null)
   const lastPitObservation=useRef<{raceId:string;session:string;value:PitObservation}|null>(null)
+  const lastPitCounter=useRef<{key:string;value:number}|null>(null)
+  const [finishRevision,setFinishRevision]=useState(0)
   const stintNotified=useRef<{key:string;priority:number}>({key:'',priority:0})
   const [soundOn, setSoundOn] = useState(()=>{try{return localStorage.getItem('pitmaster-general-sound-v033')!=='false'}catch{return true}})
   const [profileSettingsTarget,setProfileSettingsTarget]=useState<HTMLElement|null>(null)
@@ -516,6 +520,25 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     setRaceAddons(a=>({...a,...snapshot.addons}))
   }
   const sessionKind = effectiveSessionKind(selectedSession, mode==='live' ? data.meta : undefined)
+  const finishKey=finishStorageKey(activeRace.id,universal.activeSessionId,mode==='live'?data.meta?.sessionId??null:null)
+  const finishAt=useMemo(()=>{try{return parseFinishAt(localStorage.getItem(finishKey))}catch{return null}},[finishKey,finishRevision])
+  const officialFinished=mode==='live'&&data.meta?.isFinished===true
+  const raceFinished=mode!=='sim'&&(officialFinished||finishAt!==null||selectedSession?.status==='finished'||activeRace.status==='finished')
+  // Only an explicit official or user-set finish closes the session; zero on the countdown
+  // and a lost connection are NOT a reliable checkered flag.
+  useEffect(()=>{
+    if(mode==='sim'||!(officialFinished||selectedSession?.status==='finished'||activeRace.status==='finished'))return
+    const stamp=finishAt??Date.now()
+    if(finishAt===null){try{localStorage.setItem(finishKey,String(stamp))}catch{};setFinishRevision(n=>n+1)}
+    setDrivers(previous=>{
+      if(!previous.turns.some(t=>t.endedAt===undefined))return previous
+      return {...previous,turns:stopOpenTurnsAtFinish(previous.turns,stamp)}
+    })
+    setStintBanner(null)
+    if(officialFinished&&selectedSession?.id&&selectedSession.status!=='finished'){
+      setUniversal(current=>editSession(current,selectedSession.id,{status:'finished'}))
+    }
+  },[mode,officialFinished,activeRace.status,selectedSession?.id,selectedSession?.status,finishAt,finishKey])
   const sessionKindLabel = {unknown:'Formato por identificar',practice:'Treinos', 'time-attack':'Time Attack',qualifying:'Qualificação',superqualifying:'Superqualificação',sprint:'Sprint',endurance:'Endurance',custom:'Personalizada'}[sessionKind]
   const racers = useMemo(() => [...data.racers].sort((a, b) => (a.position ?? 999) - (b.position ?? 999)), [data.racers])
   const mine = racers.find(r => r.kart === selectedKart)
@@ -540,6 +563,44 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const feedHealth=timingHealth(mode,connected,lastReceivedAt,now,data.racers.length)
   const liveFresh=feedHealth.fresh
   const lastAge=feedHealth.ageMs
+  // Start tracking automatically when the team's kart is first seen in a genuinely live
+  // racing session. The receiver's timestamp is a lower bound, NOT the official start.
+  useEffect(()=>{
+    if(!shouldAutoStartTurn({isLive:mode==='live',finished:raceFinished,fresh:liveFresh,
+      racePhase:activeRacePhase(selectedSession,phases.current,data.meta),hasKart:!!mine,
+      turns:drivers.turns,pitActive:pitVisits.some(p=>p.exitedAt===undefined)}))return
+    const at=Date.now()
+    setDrivers(current=>{
+      if(current.turns.length)return current
+      const suggested=proposedDriver(strategy.plan,current.names,0)
+      return {...current,turns:[{driver:suggested.name,startedAt:at,source:'estimated',
+        ...(suggested.source!=='unconfirmed'&&current.accountLinks?.[suggested.name]?{accountId:current.accountLinks[suggested.name]}:{})}]}
+    })
+  },[mode,raceFinished,liveFresh,selectedKart,mine?.kart,selectedSession?.id,phases.current,data.meta?.sessionId,drivers.turns.length,pitVisits,strategy.plan])
+  // When the feed exposes only a cumulative pit count, infer a boundary on an
+  // observed +1 change. It is not a measured entry/exit or a verified driver swap.
+  useEffect(()=>{
+    const context=`${activeRace.id}:${universal.activeSessionId??'unassigned'}:${data.meta?.sessionId??''}:${selectedKart}`
+    const count=mine?.pitCount
+    if(mode!=='live'||raceFinished||!liveFresh||!data.meta?.sessionId||!selectedKart||
+       typeof count!=='number'||typeof mine?.inPit==='boolean'){
+      lastPitCounter.current=null
+      return
+    }
+    const previous=lastPitCounter.current
+    lastPitCounter.current={key:context,value:count}
+    // Providers with explicit inPit booleans already use the pit transition flow.
+    // Avoid a second synthetic split for the same pit when both signals exist.
+    if(typeof mine?.inPit==='boolean'||!previous||previous.key!==context||!pitCountAdvanced(previous.value,count))return
+    const at=Date.now()
+    setDrivers(previous=>{
+      if(!previous.turns.length||!previous.turns.some(t=>t.endedAt===undefined))return previous
+      const next=proposedDriver(strategy.plan,previous.names,previous.turns.length)
+      return {...previous,turns:[...stopOpenTurnsAtFinish(previous.turns,at),
+        {driver:next.name,startedAt:at,source:'estimated',
+          ...(next.source!=='unconfirmed'&&previous.accountLinks?.[next.name]?{accountId:previous.accountLinks[next.name]}:{})}]}
+    })
+  },[mode,raceFinished,liveFresh,activeRace.id,universal.activeSessionId,data.meta?.sessionId,selectedKart,mine?.pitCount,mine?.inPit,strategy.plan])
   // In live mode never show a passage-based gap when the timing feed is stale.
   const proximity = mode==='live'&&!feedHealth.mayUseLivePosition?null:passageNeighbors(data, selectedKart, mode === 'sim' && simulation ? simulatedNow(simulation) : now)
   const rivalKarts = [...new Set([...(projectedRivalKarts.length ? projectedRivalKarts : directRivalKarts(racers,selectedKart,[])),...followedRivals,...(proximity?.ahead?[proximity.ahead.kart]:[]),...(proximity?.behind?[proximity.behind.kart]:[])])]
@@ -551,6 +612,13 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const frontPace = proximity?.ahead ? rivalPaceText(compareRivalPace(data.lapHistory, selectedKart, proximity.ahead.kart, timingNow), 'ahead') : null
   const rearPace = proximity?.behind ? rivalPaceText(compareRivalPace(data.lapHistory, selectedKart, proximity.behind.kart, timingNow), 'behind') : null
   
+  const previewPlan=useMemo(()=>{
+    if(strategy.plan.length)return strategy.plan
+    return generatePlan(strategy.rules,drivers.names).plan
+  },[strategy.plan,strategy.rules,drivers.names])
+  const autoTimeline=useMemo(()=>projectRaceStints({plan:previewPlan,rules:strategy.rules,
+    timeLeftSeconds:mode==='live'?data.meta?.timeLeftSeconds??null:null,finished:raceFinished}),
+    [previewPlan,strategy.rules,data.meta?.timeLeftSeconds,mode,raceFinished])
   const stintHistory = mode === 'sim' && simulation ? simulation.stints : drivers.turns
   const stintDetails = useMemo(() => stintSummaries(stintHistory, data.lapHistory, selectedKart, timingNow), [stintHistory, data.lapHistory, selectedKart, timingNow])
   const pits = pitOverview(mode === 'sim' && simulation ? simulation.pitVisits : pitVisits, mode === 'sim' && simulation ? simulatedNow(simulation) : now, strategy.rules.minPitSeconds, strategy.rules.minPitStops)
@@ -572,7 +640,10 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const warningCount = myNotices.filter(notice => notice.type === 'warning').length
   const penaltyCount = myNotices.filter(notice => notice.type === 'penalty').length
   const active = [...drivers.turns].reverse().find(turn => turn.endedAt === undefined)
-  const turnMs = active ? Math.max(0, now - active.startedAt) : 0
+  const lastTurn=drivers.turns[drivers.turns.length-1]
+  const shownTurn=raceFinished?lastTurn:active
+  const effectiveStintNow=raceFinished?(finishAt??now):now
+  const turnMs = shownTurn ? Math.max(0, (shownTurn.endedAt??effectiveStintNow) - shownTurn.startedAt) : 0
   const maxStint = strategy.rules.maxStintMinutes
   const minStint = strategy.rules.minStintMinutes
   const turnLimitMs = maxStint === null ? null : maxStint * 60_000
@@ -583,9 +654,9 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const nextPlanned = strategy.plan[drivers.turns.length]
   
   const simulatedTurn = mode === 'sim' && simulation !== null
-  const hudDriver = simulatedTurn ? simulation!.driverNames[simulation!.driverIndex] : (active?.driver || null)
+  const hudDriver = simulatedTurn ? simulation!.driverNames[simulation!.driverIndex] : (shownTurn?.driver || null)
   const hudElapsed = simulatedTurn ? Math.max(0, simulation!.timeMs - simulation!.driverStartedMs) : turnMs
-  const stintStartedAt = simulatedTurn ? simulation!.epochMs+simulation!.driverStartedMs : active?.startedAt ?? null
+  const stintStartedAt = simulatedTurn ? simulation!.epochMs+simulation!.driverStartedMs : shownTurn?.startedAt ?? null
   const lapSummary=useMemo(()=>lapOverview(racers,data.lapHistory,selectedKart,stintStartedAt),[racers,data.lapHistory,selectedKart,stintStartedAt])
   const hudStintIndex = simulatedTurn ? simulation!.turnCount - 1 : drivers.turns.length - 1
   const hudPlannedStint = strategy.plan[hudStintIndex]
@@ -593,7 +664,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   const hudResult = computeStintHud({
     driver: hudDriver, elapsedMs: hudElapsed, plannedMinutes: hudPlannedMinutes,
     minMinutes: minStint, maxMinutes: maxStint,
-    inPit: Boolean(pits.active),
+    inPit: Boolean(pits.active),finished:raceFinished,
   })
   const recentOurLaps=data.lapHistory.filter(l=>l.kart===selectedKart).map(l=>l.durationMs)
   const referenceLap=medianRaceLap(recentOurLaps,bestMs)
@@ -666,19 +737,19 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
   useEffect(()=>{
     const key=`${activeRace.id}:${mode}:${simulatedTurn ? simulation?.turnCount : active?.startedAt || 'none'}`
     if(stintNotified.current.key!==key){stintNotified.current={key,priority:0};setStintBanner(null)}
-    if(!hudDriver||pits.active||!soundOn && alertStage==='none')return
+    if(raceFinished||!hudDriver||pits.active||!soundOn && alertStage==='none')return
     const priority=stintStagePriority[alertStage]
     if(priority>stintNotified.current.priority){
       stintNotified.current.priority=priority
       setStintBanner({stage:alertStage,remainingMs:limitLeft??0,lapMs:referenceLap.ms})
       if(mode==='live'||mode==='sim')playSignal(priority>=3?'penalty':'warning')
     }
-  },[activeRace.id,mode,simulatedTurn,simulation?.turnCount,active?.startedAt,hudDriver,alertStage,pits.active,referenceLap.ms,limitLeft])
+  },[activeRace.id,mode,simulatedTurn,simulation?.turnCount,active?.startedAt,hudDriver,alertStage,pits.active,referenceLap.ms,limitLeft,raceFinished])
 
   // O contador de pits não confirma uma entrada.
   useEffect(()=>{
     // A reconnect or a stale feed MUST NOT be interpreted as a fresh pit transition.
-    if(mode!=='live'||!liveFresh||!data.meta?.sessionId||!selectedKart){lastPitObservation.current=null;return}
+    if(mode!=='live'||!liveFresh||raceFinished||!data.meta?.sessionId||!selectedKart){lastPitObservation.current=null;return}
     const racer=data.racers.find(r=>r.kart===selectedKart)
     if(!racer||typeof racer.inPit!=='boolean'||!data.meta.hasPits)return
     const current={kart:racer.kart,inPit:racer.inPit,pitCount:racer.pitCount,lastPassing:racer.lastPassing}
@@ -709,7 +780,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
         }
       }
     }
-  },[mode,liveFresh,data,selectedKart,activeRace.id])
+  },[mode,raceFinished,liveFresh,data,selectedKart,activeRace.id])
 
   // Só celebrar quando o nosso kart terminar.
   useEffect(()=>{
@@ -1034,6 +1105,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     setSimulation(sim=>sim ? triggerSimulationPit(sim) : sim)
   }
   function enterPit() {
+    if(raceFinished)return
     if (mode === 'sim') { simPit(); return }
     if (pits.active) return
     const timestamp=Date.now()
@@ -1041,6 +1113,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     setDrivers(current=>({...current,turns:current.turns.map(turn=>turn.endedAt===undefined?{...turn,endedAt:timestamp}:turn)}))
   }
   function exitPit() {
+    if(raceFinished)return
     if (mode === 'sim') return
     if (!pits.active) return
     if (pits.minTimeRemainingMs !== null && pits.minTimeRemainingMs > 0 &&
@@ -1053,6 +1126,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     setShowSwap(true)
   }
   function changeDriver(name: string) {
+    if(raceFinished)return
     if (mode === 'sim') return
     if (!name) return
     if (active && minStint !== null && turnMs < minStint * 60_000 && !window.confirm(`O stint mínimo configurado é ${minStint} min. Este piloto só conduziu ${clock(turnMs)}. Confirmar a troca antecipada?`)) return
@@ -1065,13 +1139,34 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
     setShowSwap(false)
     setNextDriver('')
   }
+  function finishRaceManually(){
+    if(mode==='sim'||raceFinished)return
+    if(!window.confirm('Marcar esta sessão como terminada? O tempo do stint fica congelado e os turnos em aberto serão fechados.'))return
+    const at=Date.now()
+    try{localStorage.setItem(finishKey,String(at))}catch{}
+    setFinishRevision(n=>n+1)
+    setDrivers(current=>({...current,turns:stopOpenTurnsAtFinish(current.turns,at)}))
+    if(selectedSession)setUniversal(current=>editSession(current,selectedSession.id,{status:'finished'}))
+    else setCollection(current=>updateProfile(current,{...activeRace,status:'finished'}))
+    setStintBanner(null)
+  }
+  function reopenRace(){
+    if(mode==='sim'||!raceFinished)return
+    if(!window.confirm('Reabrir esta sessão? O cronómetro não recupera períodos que não foram observados. Os stints já concluídos ficam fechados.'))return
+    try{localStorage.removeItem(finishKey)}catch{}
+    setFinishRevision(n=>n+1)
+    if(selectedSession)setUniversal(current=>editSession(current,selectedSession.id,{status:'live'}))
+    setCollection(current=>updateProfile(current,{...activeRace,status:'live'}))
+  }
   function finishTurn() {
+    if(raceFinished)return
     if (mode === 'sim') return
     if (active && minStint !== null && turnMs < minStint * 60_000 && !window.confirm(`O stint mínimo é ${minStint} min. Confirmar o fim antecipado do turno?`)) return
     const time = Date.now()
     setDrivers(d => ({ ...d, turns: d.turns.map(t => t.endedAt === undefined ? { ...t, endedAt: time } : t) }))
   }
   function launchTurn() {
+    if(raceFinished){setStintsOpen(true);return}
     if (mode === 'sim') return
     setNextDriver(nextPlanned?.driver || drivers.names.find(name => name !== active?.driver) || drivers.names[0] || '')
     setShowSwap(true)
@@ -1199,7 +1294,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       <div className="brand" aria-label="Pitmaster">
         <div className="brandMark"><Flag size={22} strokeWidth={2.8}/><span className="markPulse"/></div>
         <div className="brandType"><strong>PIT<span>MASTER</span><span className="brandPeriod">.</span></strong><small>RACE INTELLIGENCE</small></div>
-        <span className="version">BETA / 0.48</span>
+        <span className="version">BETA / 0.49</span>
       </div>
       <nav className={`pageNav pm34Nav ${insideRace ? 'raceNav' : 'hubNav'}`} aria-label="Navegação principal">
         <button type="button" className={view==='races'?'selected':''} onClick={()=>goToHub('races')}><Flag size={17}/> Provas</button>
@@ -1317,7 +1412,7 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
       : view === 'qualifying' ? <QualificationPanel config={{...phases,current:activeRacePhase(selectedSession,phases.current,mode==='live'?data.meta:undefined)}}
         onChange={next=>setPhases(next)} sessions={universal.sessions} activeSessionId={universal.activeSessionId} onSelectSession={activateUniversalSession} onConfigureSessions={()=>openSetup('sessions')}
         data={qualSnapshots[qualifyingSnapshotPhase(selectedSession,phases.current,mode==='live'?data.meta:undefined)||'qualifying']||emptyTiming} selectedKart={selectedKart} onRace={()=>{const endurance=universal.sessions.find(session=>session.kind==='endurance');if(endurance&&!activateUniversalSession(endurance.id))return;setPhases(p=>({...p,current:'race'}));setView('race')}} activeSource={PROVIDERS[activeRace.provider].label}/>
-      : view === 'ranking' ? <RankingPanel categoryAssignments={raceAddons.kartClasses} racers={racers} selectedKart={selectedKart} onSelectKart={watchKart} onBack={()=>setView('race')} source={PROVIDERS[activeRace.provider].label} mode={mode} projection={projection} projectionMode={rankingMode} onProjectionMode={setRankingMode} settings={projectionSettings} onSettings={setProjectionSettings} minPits={strategy.rules.minPitStops} onGoRules={()=>openSetup('rules')}/>
+      : view === 'ranking' ? <RankingPanel categoryAssignments={raceAddons.kartClasses} categoryOptions={availableClasses(raceAddons)} canEditCategories={canEditActiveRace&&mode!=='sim'&&mode!=='demo'} onAssignCategory={(kart,category)=>{if(!canEditActiveRace||mode==='sim'||mode==='demo')return;setRaceAddons(current=>assignClassFromStandings(current,kart,category))}} onManageCategories={openExtras} racers={racers} selectedKart={selectedKart} onSelectKart={watchKart} onBack={()=>setView('race')} source={PROVIDERS[activeRace.provider].label} mode={mode} projection={projection} projectionMode={rankingMode} onProjectionMode={setRankingMode} settings={projectionSettings} onSettings={setProjectionSettings} minPits={strategy.rules.minPitStops} onGoRules={()=>openSetup('rules')}/>
       : view === 'race' ? <>
       <MobilePitWall logoUrl={teamLogoUrl} lapSummary={lapSummary} race={activeRace.name} team={activeRace.teamName||''} kart={selectedKart} karts={racers.map(r=>({kart:r.kart,name:r.name,position:r.position}))} racers={racers} proximity={proximity} paceAhead={proximity?.ahead?compareRivalPace(data.lapHistory,selectedKart,proximity.ahead.kart,timingNow):null} paceBehind={proximity?.behind?compareRivalPace(data.lapHistory,selectedKart,proximity.behind.kart,timingNow):null} onSelectKart={watchKart}
         mode={mode} liveFresh={liveFresh} feedAgeMs={lastAge} rank={paceRank} position={mine?.position??null} category={mode==='sim'?null:myCategory}
@@ -1347,9 +1442,10 @@ function App({onProfileOpen,onProfileClose,profileOpen,displayName,userId,profil
 
       <RaceControlDesktop logoUrl={teamLogoUrl} racers={racers} kart={selectedKart} lapSummary={lapSummary} pace={paceRank} category={mode==='sim'?null:myCategory} lapRank={lapRank?{rank:lapRank.rank,total:lapRank.total}:null}
         action={copilot.action} mode={mode} liveFresh={liveFresh} feedAgeMs={lastAge} observedLaps={data.lapHistory.length} observedPassages={data.passages.length} pitActive={!!pits.active} pitTime={formatPitDurationMs(pits.currentMs)} pitCount={pits.completed} pitMinimum={strategy.rules.minPitStops}
-        stintDriver={hudDriver} stintElapsed={hudDriver?clock(hudElapsed):null} stintRemaining={limitLeft===null?null:clock(Math.max(0,limitLeft))}
+        stintDriver={hudDriver} stintElapsed={hudDriver?clock(hudElapsed):null} stintRemaining={raceFinished?null:limitLeft===null?null:clock(Math.max(0,limitLeft))}
+        raceFinished={raceFinished} canReopenRace={!officialFinished} stintAutomatic={shownTurn?.source==='estimated'} autoTimeline={autoTimeline} recordedStints={drivers.turns.length} onFinishRace={finishRaceManually} onReopenRace={reopenRace} onStints={()=>setStintsOpen(true)}
         penalties={mode==='sim'?0:pendingPenalties.length} warnings={warningCount} proximity={proximity} paceAhead={proximity?.ahead?compareRivalPace(data.lapHistory,selectedKart,proximity.ahead.kart,timingNow):null} paceBehind={proximity?.behind?compareRivalPace(data.lapHistory,selectedKart,proximity.behind.kart,timingNow):null} notices={data.raceControl.map(n=>({kart:n.kart,type:n.type}))} onSelectKart={watchKart} onPace={()=>setPaceOpen(true)} onRanking={()=>setView('ranking')}
-        onStrategy={()=>setView('strategy')} onPit={mode==='sim'?simPit:pits.active?exitPit:enterPit} onCopilot={handleCopilotAction} onPenalties={openExtras}
+        onStrategy={()=>setView('strategy')} onPit={raceFinished?()=>setStintsOpen(true):mode==='sim'?simPit:pits.active?exitPit:enterPit} onCopilot={handleCopilotAction} onPenalties={openExtras}
         onSetup={()=>setSettingsOpen(true)} onArchive={()=>setArchiveOpen(true)}/>
       <details ref={advancedDetails} className="rc25Advanced"><summary>Vista avançada e ferramentas de corrida <ChevronDown size={18}/></summary><div className="rc25Legacy">
       {mode === 'empty' || (mode === 'live' && !racers.length) ? <section className="raceAwaiting" aria-label="A aguardar dados desta corrida">

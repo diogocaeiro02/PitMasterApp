@@ -1,6 +1,6 @@
 {
   "name": "pitmaster",
-  "version": "0.48.0",
+  "version": "0.49.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
     "test:incidents": "node --experimental-strip-types test-incident-signals.mjs",
     "test:rivals": "node --experimental-strip-types test-rival-pace.mjs",
     "test:pit": "node --experimental-strip-types test-pit.mjs",
-    "test": "npm run test:strategy && npm run test:pace && npm run test:rivals && npm run test:incidents && npm run test:pit && npm run test:oracle && npm run test:simulator && npm run test:charts && npm run test:stint-hud && npm run test:projection && npm run test:races && npm run test:racefacer && npm run test:pit-auto && npm run test:stint-alerts && npm run test:celebration && npm run test:phases && npm run test:live-strategy && npm run test:pit-time && npm run test:sprint-preset && npm run test:simulator-session && npm run test:copilot && npm run test:race-navigation && npm run test:ui && npm run test:universal && npm run test:traffic && npm run test:archive && npm run test:dashboard && npm run test:traffic-copilot && npm run test:pace-rank && npm run test:race-addons && npm run test:session-ops && npm run test:kart-selection && npm run test:race-control-focus && npm run test:race-control-prefs && npm run test:local-backup && npm run test:ux-v25 && npm run test:architecture && npm run test:auth && npm run test:v031 && npm run test:team && npm run test:v033 && npm run test:v034 && npm run test:v035 && npm run test:v036 && npm run test:v037 && npm run test:v038 && npm run test:v039 && npm run test:v040 && npm run test:v041 && npm run test:v042 && npm run test:maintenance && npm run test:v043 && npm run test:v044 && npm run test:v045 && npm run test:v046 && npm run test:v047 && npm run test:v048",
+    "test": "npm run test:strategy && npm run test:pace && npm run test:rivals && npm run test:incidents && npm run test:pit && npm run test:oracle && npm run test:simulator && npm run test:charts && npm run test:stint-hud && npm run test:projection && npm run test:races && npm run test:racefacer && npm run test:pit-auto && npm run test:stint-alerts && npm run test:celebration && npm run test:phases && npm run test:live-strategy && npm run test:pit-time && npm run test:sprint-preset && npm run test:simulator-session && npm run test:copilot && npm run test:race-navigation && npm run test:ui && npm run test:universal && npm run test:traffic && npm run test:archive && npm run test:dashboard && npm run test:traffic-copilot && npm run test:pace-rank && npm run test:race-addons && npm run test:session-ops && npm run test:kart-selection && npm run test:race-control-focus && npm run test:race-control-prefs && npm run test:local-backup && npm run test:ux-v25 && npm run test:architecture && npm run test:auth && npm run test:v031 && npm run test:team && npm run test:v033 && npm run test:v034 && npm run test:v035 && npm run test:v036 && npm run test:v037 && npm run test:v038 && npm run test:v039 && npm run test:v040 && npm run test:v041 && npm run test:v042 && npm run test:maintenance && npm run test:v043 && npm run test:v044 && npm run test:v045 && npm run test:v046 && npm run test:v047 && npm run test:v048 && npm run test:v049",
     "test:oracle": "node --experimental-strip-types test-oracle.mjs",
     "test:simulator": "node --experimental-strip-types test-simulator.mjs",
     "test:charts": "node --experimental-strip-types test-chart-data.mjs",
@@ -65,7 +65,8 @@
     "test:v045": "node --experimental-strip-types test-v045.mjs",
     "test:v046": "node --experimental-strip-types test-v046.mjs",
     "test:v047": "node --experimental-strip-types test-v047.mjs",
-    "test:v048": "node --experimental-strip-types test-v048.mjs"
+    "test:v048": "node --experimental-strip-types test-v048.mjs",
+    "test:v049": "node --experimental-strip-types test-v049.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

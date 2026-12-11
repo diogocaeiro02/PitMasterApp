@@ -5,8 +5,9 @@ export type StintHudInput = {
   minMinutes: number | null
   maxMinutes: number | null
   inPit: boolean
+  finished?: boolean
 }
-export type StintHudStatus = 'idle' | 'running' | 'approaching' | 'late' | 'limit-exceeded' | 'pit'
+export type StintHudStatus = 'idle' | 'running' | 'approaching' | 'late' | 'limit-exceeded' | 'pit' | 'finished'
 export type StintHudResult = {
   status: StintHudStatus
   elapsedMs: number
@@ -31,6 +32,10 @@ export function computeStintHud(input: StintHudInput): StintHudResult {
   if (!input.driver) {
     return { status: 'idle', elapsedMs: 0, remainingMs: null, progress: 0,
       targetLabel: 'BOX POR DEFINIR', explanation: 'Inicia um turno para ativar o contador.', isPlan: false }
+  }
+  if(input.finished){
+    return {status:'finished',elapsedMs,remainingMs:null,progress:100,
+      targetLabel:'PROVA TERMINADA',explanation:'Cronómetro parado. Consulta os stints registados e as projeções.',isPlan:false}
   }
   if (input.inPit) {
     return { status: 'pit', elapsedMs, remainingMs: null,

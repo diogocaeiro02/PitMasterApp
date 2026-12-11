@@ -40,6 +40,20 @@ export function assignClass(data:RaceAddons,kart:string,name:string):RaceAddons{
   if(name)kartClasses[kart]=name;else delete kartClasses[kart]
   return {...data,kartClasses}
 }
+/** The most common classes can be assigned directly from standings without
+ * forcing race setup. Any custom category must already be defined in Extras. */
+export const QUICK_CATEGORIES=['PRO','AM'] as const
+export function availableClasses(data:Pick<RaceAddons,'classes'>):string[]{
+  const values=[...QUICK_CATEGORIES.map(preset=>data.classes.find(name=>name.toLocaleLowerCase('pt-PT')===preset.toLocaleLowerCase('pt-PT'))||preset),...data.classes]
+  return values.filter((name,index)=>values.findIndex(other=>other.toLocaleLowerCase('pt-PT')===name.toLocaleLowerCase('pt-PT'))===index)
+}
+export function assignClassFromStandings(data:RaceAddons,kart:string,name:string):RaceAddons{
+  if(!name)return assignClass(data,kart,'')
+  const existing=data.classes.find(c=>c.toLocaleLowerCase('pt-PT')===name.toLocaleLowerCase('pt-PT'))
+  if(existing)return assignClass(data,kart,existing)
+  if(!QUICK_CATEGORIES.some(value=>value===name))return data
+  return assignClass(addClass(data,name),kart,name)
+}
 export function categoryRank(racers:ReadonlyArray<{kart:string;position:number|null}>,kart:string,assignments:Record<string,string>){
   const category=assignments[kart]
   if(!category)return null

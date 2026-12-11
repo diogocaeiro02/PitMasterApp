@@ -29,7 +29,7 @@ assert.deepEqual([...visibleDriverIds(me,'team-a',memberships)].sort(),[me,other
 const app=fs.readFileSync('./src/main.tsx','utf8')
 const panel=fs.readFileSync('./src/DriverIntelligencePanel.tsx','utf8')
 const apex=fs.readFileSync('./src/apex.ts','utf8')
-assert.ok(app.includes('BETA / 0.48'))
+assert.ok(app.includes('BETA / 0.49'))
 assert.ok(app.includes("import './pitmaster-v046.css'"))
 assert.ok(panel.includes('scopedDriverRaces(shared,teamId)'))
 assert.ok(panel.includes('visibleDriverIds(userId,selectedTeam,memberships)'))

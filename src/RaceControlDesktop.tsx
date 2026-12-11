@@ -12,6 +12,7 @@ import {raceDecision,type DecisionAction} from './raceDecision'
 import {OperationsInbox} from './OperationsInbox'
 import {KartPicker} from './KartPicker'
 import {classificationNeighbors} from './classificationNeighbors'
+import type {StintProjection} from './autoStints'
 
 type Category={category:string;rank:number|null;total:number}|null
 
@@ -20,6 +21,7 @@ type Props={
  action:CopilotAction;mode:'demo'|'live'|'sim'|'import'|'empty';liveFresh:boolean;feedAgeMs:number|null;observedLaps:number;observedPassages:number;
  pitActive:boolean;pitTime:string;pitCount:number;pitMinimum:number|null;
  stintDriver:string|null;stintElapsed:string|null;stintRemaining:string|null;
+ raceFinished:boolean;canReopenRace:boolean;stintAutomatic:boolean;autoTimeline:StintProjection[];recordedStints:number;onFinishRace:()=>void;onReopenRace:()=>void;onStints:()=>void;
  penalties:number;warnings:number;proximity:ReturnType<typeof passageNeighbors>;paceAhead:RivalPace|null;paceBehind:RivalPace|null;notices:Array<{kart:string|null;type:string}>;
  onSelectKart:(kart:string)=>void;onPace:()=>void;onRanking:()=>void;onStrategy:()=>void;
  onPit:()=>void;onCopilot:(kind:CopilotActionKind)=>void;onPenalties:()=>void;onSetup:()=>void;onArchive:()=>void
@@ -57,28 +59,37 @@ export function RaceControlDesktop(p:Props){
   {label:'MELHOR VOLTA (STINT)',value:p.lapSummary.stintBest,note:'Desde o início registado'},
   {label:p.lapSummary.stintLast?'ÚLTIMA VOLTA (STINT)':'ÚLTIMA VOLTA (FEED)',value:p.lapSummary.stintLast||ours?.lastLap||null,note:p.lapSummary.stintLaps?`${p.lapSummary.stintLaps} voltas neste stint`:ours?.lastLap?'Ainda sem volta registada neste stint':'Sem volta disponível no feed'},
  ]
- const statusOkay=p.mode==='live'&&p.liveFresh
+ const statusOkay=p.mode==='live'&&p.liveFresh&&!p.raceFinished
  return <section className="pm34Control" aria-label="Cockpit da corrida">
   <div className="pm34ControlHeading">
    <div className="pm34HeadIdentity">{p.logoUrl&&<img className="pm34HeadLogo" src={p.logoUrl} alt="Emblema da equipa"/>}<div><span className="pm34Kicker"><Activity size={15}/> PIT WALL · CENTRO DE DECISÃO</span><h2>O que importa. Agora.</h2><p>Próxima decisão, estado do stint e informação confirmada — num único olhar.</p></div></div>
    <div className={`pm34DataState ${statusOkay?'live':p.mode==='sim'?'sim':p.mode==='empty'?'empty':'stale'}`} role="status">
     {statusOkay?<Radio size={16}/>:p.mode==='empty'||p.mode==='live'&&!p.liveFresh?<WifiOff size={16}/>:<Layers3 size={16}/>}
-    <span>{labelMode(p.mode,p.liveFresh,p.racers.length)}{p.mode==='live'&&<> · {timingAgeLabel(p.feedAgeMs)}</>}</span>
+    <span>{p.raceFinished?'PROVA TERMINADA':labelMode(p.mode,p.liveFresh,p.racers.length)}{p.mode==='live'&&!p.raceFinished&&<> · {timingAgeLabel(p.feedAgeMs)}</>}</span>
    </div>
   </div>
   <div className={`pm34CommandGrid ${prefs.reverseColumns?'isReversed':''}`}>
    <section className={`pm34Decision pm34Tone--${decision.tone}`} aria-label="Ação prioritária">
-    <div className="pm34DecisionHeader"><span className="pm34ActionIndex">01 / DECIDIR</span><span className="pm34DecisionSource">{decision.source}</span></div>
-    <div className="pm34DecisionBody"><span className="pm34Kicker">{decision.eyebrow}</span><h3>{decision.title}</h3><p>{decision.description}</p></div>
-    <div className="pm34DecisionFooter"><button type="button" className="pm34PrimaryAction" onClick={()=>act(decision.action)}>{decision.button}<ArrowRight size={19}/></button><span>{p.mode==='sim'?'SIMULAÇÃO · NÃO É UMA CORRIDA REAL':'Confirma sempre as instruções do regulamento'}</span></div>
+    <div className="pm34DecisionHeader"><span className="pm34ActionIndex">01 / DECIDIR</span><span className="pm34DecisionSource">{p.raceFinished?'Resultado final':decision.source}</span></div>
+    <div className="pm34DecisionBody"><span className="pm34Kicker">{p.raceFinished?'SESSÃO CONCLUÍDA':decision.eyebrow}</span><h3>{p.raceFinished?'Corrida terminada':decision.title}</h3><p>{p.raceFinished?'Cronómetro congelado. Consulta os stints registados, a classificação e as estimativas da estratégia.':decision.description}</p></div>
+    <div className="pm34DecisionFooter"><button type="button" className="pm34PrimaryAction" onClick={()=>p.raceFinished?p.onStints():act(decision.action)}>{p.raceFinished?'Ver stints':decision.button}<ArrowRight size={19}/></button><span>{p.mode==='sim'?'SIMULAÇÃO · NÃO É UMA CORRIDA REAL':'Confirma sempre as instruções do regulamento'}</span></div>
    </section>
    <section className="pm34StintCard" aria-label="Estado operacional do piloto">
-    <div className="pm34StintHead"><span className="pm34ActionIndex">02 / OPERAR</span><span className="pm34PitsLabel">{p.pitActive?'NA BOX':p.stintDriver?'EM PISTA':'POR INICIAR'}</span></div>
-    <div className="pm34DriverBox"><span>PILOTO ATUAL</span><strong title={p.stintDriver||'Sem piloto registado'}>{p.stintDriver||'Por definir'}</strong></div>
-    <div className="pm34TimeRow"><div><span><Clock3 size={13}/> TEMPO DE STINT</span><strong>{asTime(p.stintElapsed)}</strong></div><div><span><Timer size={13}/> {p.pitActive?'EM BOX':'ATÉ AO LIMITE'}</span><strong className={p.stintRemaining?.startsWith('00:')?'pm34ClockAttention':''}>{p.pitActive?p.pitTime:asTime(p.stintRemaining)}</strong></div></div>
-    <div className="pm34OperationalFoot">{prefs.showPits&&<div><span>PARAGENS</span><strong>{p.pitCount}{p.pitMinimum!==null?` / ${p.pitMinimum}`:''}</strong><small>{pitsLeft===null?'Mínimo não definido':pitsLeft===0?'Mínimo registado':`${pitsLeft} por realizar`}</small></div>}<button type="button" className="pm34PitButton" onClick={p.onPit}><FlagTriangleRight size={17}/>{p.pitActive?'Registar saída':'Registar entrada'}</button></div>
+    <div className="pm34StintHead"><span className="pm34ActionIndex">02 / OPERAR</span><span className="pm34PitsLabel">{p.raceFinished?'TERMINADA':p.pitActive?'NA BOX':p.stintDriver?'EM PISTA':'POR INICIAR'}</span></div>
+    <div className="pm34DriverBox"><span>{p.raceFinished?'ÚLTIMO PILOTO':'PILOTO ATUAL'}{p.stintAutomatic?' · INFERIDO':''}</span><strong title={p.stintDriver||'Sem piloto registado'}>{p.stintDriver||'Por definir'}</strong></div>
+    <div className="pm34TimeRow"><div><span><Clock3 size={13}/> {p.raceFinished?'DURAÇÃO FINAL':'TEMPO DE STINT'}</span><strong>{asTime(p.stintElapsed)}</strong></div><div><span><Timer size={13}/> {p.raceFinished?'ESTADO':p.pitActive?'EM BOX':'ATÉ AO LIMITE'}</span><strong className={p.stintRemaining?.startsWith('00:')?'pm34ClockAttention':''}>{p.raceFinished?'FIM':p.pitActive?p.pitTime:asTime(p.stintRemaining)}</strong></div></div>
+    <div className="pm34OperationalFoot">{prefs.showPits&&<div><span>PARAGENS</span><strong>{p.pitCount}{p.pitMinimum!==null?` / ${p.pitMinimum}`:''}</strong><small>{pitsLeft===null?'Mínimo não definido':pitsLeft===0?'Mínimo registado':`${pitsLeft} por realizar`}</small></div>}<button type="button" className="pm34PitButton" onClick={p.raceFinished?p.onStints:p.onPit}><FlagTriangleRight size={17}/>{p.raceFinished?'Ver stints':p.pitActive?'Registar saída':'Registar entrada'}</button></div>
    </section>
   </div>
+  {p.mode==='live'&&<section className="pm49AutoStints" aria-label="Simulação automática dos stints">
+    <div className="pm49AutoStintsHeading"><div><span className="pm34ActionIndex">STINTS · ACOMPANHAMENTO AUTOMÁTICO</span><h3>{p.raceFinished?'Resumo dos stints':'Stints previstos durante a prova'}</h3><p>{p.recordedStints} stint(s) registado(s) desde que começaste a acompanhar · Previsões não são passagens oficiais.</p></div>
+      <div className="pm49AutoActions"><button type="button" className="quietBtn" onClick={p.onStints}>Ver histórico</button>{p.raceFinished?<button type="button" className="quietBtn" onClick={p.onReopenRace} disabled={!p.canReopenRace} title={!p.canReopenRace?'O Live Timing ainda assinala fim de prova. Não é possível reabrir sem nova sessão.':'Reabrir sessão terminada manualmente'}>Reabrir sessão</button>:<button type="button" className="quietBtn" onClick={p.onFinishRace}>Terminar sessão</button>}</div>
+    </div>
+    {p.autoTimeline.length&&p.mode==='live'&&!p.raceFinished&&p.autoTimeline.every(item=>item.status==='future')?<p className="pm49AutoMissing">Plano estimado disponível. A aguardar o tempo restante para identificar automaticamente o stint atual.</p>:null}
+    {p.autoTimeline.length? <div className="pm49StintRail">{p.autoTimeline.map(item=><div key={item.number} className={`pm49StintSegment ${item.status==='current-estimate'?'isCurrent':item.status==='completed-estimate'?'isPast':'isFuture'}`}><span>STINT {item.number} · {item.status==='completed-estimate'?'ESTIMADO CONCLUÍDO':item.status==='current-estimate'?'ESTIMADO EM CURSO':'PREVISTO'}</span><strong>{item.driver}</strong><small>{Math.floor(item.startMs/60000)}–{Math.floor(item.endMs/60000)} min de prova</small></div>)}</div>
+      :<p className="pm49AutoMissing">Sem simulação do calendário completo: configura a duração da prova, os pilotos e um plano (ou limites que permitam gerar o plano automaticamente).</p>}
+    <p className="pm49AutoDisclaimer">O tempo e o piloto do stint observado são inferidos até confirmação. O histórico real apenas incorpora dados observados/registados; o plano automático não cria pits fictícios.</p>
+  </section>}
   <OperationsInbox input={{mode:p.mode,liveFresh:p.liveFresh,penalties:p.penalties,warnings:p.warnings,pitActive:p.pitActive,stintRemaining:p.stintRemaining}} onAction={action=>{
     if(action==='timing')p.onSetup()
     else if(action==='notices')p.onPenalties()
