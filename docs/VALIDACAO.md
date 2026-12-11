@@ -42,3 +42,11 @@ Verificar no iPhone e desktop: criar a prova, os 6 passos de preparação, ativa
 
 - `test-v048.mjs`: 15 frames parciais da captura enviada, eventos de meta com tempos medidos (51.387/51.118/49.807 s), diferença textual `Tour 46`, estilo desconhecido `*in`, atualização tardia do contador, replay de META, modo sem contador de voltas.
 - **Pendente:** teste end-to-end com `grid` da MESMA sessão `r497x`; build React/Vite; ligação e UX em navegador real; comparações com Live Timing oficial.
+
+
+## V0.49.1 — Correcao de compilacao TypeScript
+
+- Corrigido `src/main.tsx` para importar o tipo `DriverData` de `src/raceWorkspace.ts`, em vez de declarar localmente uma variante de `Turn` sem `source`.
+- `DriverTurn.source` continua opcional (`manual | live | estimated`) e e agora reconhecido pelo cockpit.
+- Erro da Vercel corrigido no codigo: `TS2339: Property 'source' does not exist on type 'Turn'`.
+- Validar com `npm install` seguido de `npm run build` num ambiente com acesso ao registo npm (CI/Vercel).

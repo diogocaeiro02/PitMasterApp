@@ -30,7 +30,7 @@ import { EMPTY_RULES, restoreStrategy, validateStrategy, type PlannedStint } fro
 import palmela from './palmela.json'
 import { RaceSetup } from './RaceSetup'
 import { RACES_STORE, WORKSPACE_PREFIX, createRace, restoreRaces, removeRaceFromCollection, updateProfile, type RaceProfile } from './races'
-import { restoreWorkspace, newWorkspace } from './raceWorkspace'
+import { restoreWorkspace, newWorkspace, type DriverData } from './raceWorkspace'
 import { connectTiming, type TimingConnection } from './timing/connection'
 import { importTimingJSON } from './timing/importer'
 import { PROVIDERS } from './timing/types'
@@ -97,8 +97,6 @@ import './pitmaster-v046.css'
 import './pitmaster-v047.css'
 import './pitmaster-v049.css'
 
-type Turn = { driver: string; startedAt: number; endedAt?: number; accountId?: string }
-type DriverData = { names: string[]; turns: Turn[]; maxMinutes: number | null; accountLinks?: Record<string,string> }
 type RaceFlash = { id: string; type: 'warning' | 'penalty'; message: string; kart: string; ours: boolean }
 const PROJECTION_STORE = 'pitmaster-projection-race-'
 const PHASES_STORE='pitmaster-phases-'

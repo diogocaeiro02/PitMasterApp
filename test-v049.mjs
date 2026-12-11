@@ -70,6 +70,13 @@ assert.notEqual(addonsKey('r1','s1'),addonsKey('r1','s2'))
 const panel=fs.readFileSync('src/RankingPanel.tsx','utf8')
 const app=fs.readFileSync('src/main.tsx','utf8')
 const cockpit=fs.readFileSync('src/RaceControlDesktop.tsx','utf8')
+const workspace=fs.readFileSync('src/raceWorkspace.ts','utf8')
+// Regression: the UI must share the same DriverData/DriverTurn type as persistence.
+// A duplicate Turn type without `source` caused Vercel TS2339 in V0.49.0.
+assert.match(app,/import \{ restoreWorkspace, newWorkspace, type DriverData \} from '\.\/raceWorkspace'/)
+assert.doesNotMatch(app,/type Turn =/)
+assert.match(workspace,/source\?: 'manual'\|'live'\|'estimated'/)
+assert.match(app,/shownTurn\?\.source==='estimated'/)
 const css=fs.readFileSync('src/pitmaster-v049.css','utf8')
 assert.match(panel,/className="rankingCategoryCell"/)
 assert.match(panel,/Categoria do kart/)

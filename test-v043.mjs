@@ -48,5 +48,5 @@ for(const filename of ['src/main.tsx','src/UniversalSessions.tsx','src/RaceSetup
  const source=read(filename),file=ts.createSourceFile(filename,source,ts.ScriptTarget.Latest,true,filename.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
  assert.equal(file.parseDiagnostics.length,0,filename+': '+file.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join(';'))
 }
-assert.equal(JSON.parse(read('package.json')).version,'0.49.0')
+assert.equal(JSON.parse(read('package.json')).version,'0.49.1')
 console.log('V0.43: sessões, segurança dos convites, regras reutilizáveis, prioridades operacionais, mobile e sintaxe TS — PASS')

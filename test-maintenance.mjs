@@ -5,7 +5,7 @@ import loadTypeScript from './test-support/typescript.mjs'
 
 const read = file => readFileSync(file, 'utf8')
 const pkg = JSON.parse(read('package.json'))
-assert.equal(pkg.version, '0.49.0')
+assert.equal(pkg.version, '0.49.1')
 assert.equal(readdirSync('.github/workflows').filter(name=>/\.ya?ml$/.test(name)).length,1,'Must have just one CI workflow')
 const ci = read('.github/workflows/ci.yml')
 assert.match(ci, /npm test/)

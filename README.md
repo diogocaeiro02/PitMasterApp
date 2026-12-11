@@ -1,4 +1,4 @@
-# PITMASTER — Race Intelligence (V0.49)
+# PITMASTER — Race Intelligence (V0.49.1)
 
 Webapp de apoio a equipas de karting, para preparação, qualificação, corridas endurance e análise de pilotos. React 19, TypeScript, Vite 6 e Supabase. Interface em português (Portugal).
 
@@ -14,6 +14,14 @@ npm run dev
 ```
 
 A Vercel executa `npm run build` (`tsc -b && vite build`) e publica `dist/`. **Os testes Node passaram nesta versão; a compilação completa React/Vite não foi executável no ambiente de preparação devido à indisponibilidade das dependências npm.** Não publiques em corrida real sem verificar Vercel `Ready`, navegação e uma sessão Apex real.
+
+## Correção V0.49.1 — Build TypeScript na Vercel
+
+- Corrigido `TS2339` na chamada do cockpit `stintAutomatic={shownTurn?.source==='estimated'}`.
+- `src/main.tsx` importa agora `DriverData` de `raceWorkspace.ts` (tipo único, incluindo o campo opcional `source` em cada stint), em vez de declarar um `Turn` local incompatível.
+- Incluído teste de regressão para evitar que um tipo duplicado sem `source` volte a entrar no projeto.
+- Sem alterações ao comportamento funcional, Supabase ou estratégia; é uma correção de compilação da V0.49.
+- Todos os testes Node passaram. **Build completo ainda não foi reproduzido aqui** porque o registo npm está inacessível (`EAI_AGAIN`). É necessário confirmar `npm run build` no próximo deploy da Vercel.
 
 ## Atualização V0.49 — Fim de corrida, stints automáticos e categorias PRO/AM
 

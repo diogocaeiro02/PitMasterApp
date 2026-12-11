@@ -69,5 +69,5 @@ for(const name of ['main.tsx','RaceSetup.tsx','UniversalSessions.tsx','Qualifica
   const file=ts.createSourceFile(pathname,source,ts.ScriptTarget.Latest,true,name.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
   assert.equal(file.parseDiagnostics.length,0,pathname+': '+file.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join(';'))
 }
-assert.equal(JSON.parse(readFileSync('package.json','utf8')).version,'0.49.0')
+assert.equal(JSON.parse(readFileSync('package.json','utf8')).version,'0.49.1')
 console.log('V0.42: sessão ativa preservada, templates, duração, organização, navegação, Qualificação e sintaxe TS — PASS')
