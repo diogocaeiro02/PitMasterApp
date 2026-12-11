@@ -1,6 +1,6 @@
+import loadTypeScript from './test-support/typescript.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createRequire} from 'node:module'
 import {compareStrategyImpact, protectRecordedStints, applyStrategyQuickChange} from './src/strategyIntelligence.ts'
 import {validateStrategy} from './src/strategy.ts'
 
@@ -83,7 +83,7 @@ assert.ok(main.includes("import './pitmaster-v040.css'"))
 for(const needle of ['StrategyImpactPanel','compareStrategyImpact(','protectRecordedStints(','scenarioStale','Simular alterações','Aplicar cenário','Pit futura +30 s','Próximo stint −5 min','Trocar piloto seguinte']){
  assert.ok(panel.includes(needle),`Missing Strategy Intelligence integration: ${needle}`)
 }
-const ts=createRequire(import.meta.url)('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js')
+const ts = loadTypeScript
 for(const name of ['src/main.tsx','src/StrategyPanel.tsx','src/StrategyImpactPanel.tsx','src/strategyIntelligence.ts']){
  const code=readFileSync(name,'utf8')
  const file=ts.createSourceFile(name,code,ts.ScriptTarget.Latest,true,name.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)

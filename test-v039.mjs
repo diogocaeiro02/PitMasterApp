@@ -1,6 +1,6 @@
+import loadTypeScript from './test-support/typescript.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createRequire} from 'node:module'
 import {emptyTiming} from './src/timing/types.ts'
 import {passageNeighbors} from './src/trackProximity.ts'
 import {pitTransition} from './src/pitAutomation.ts'
@@ -64,7 +64,7 @@ assert.ok(desktop.includes('timingAgeLabel('))
 assert.ok(desktop.includes("p.mode==='live'&&!p.liveFresh?'—'"))
 assert.ok(source('StrategyPanel.tsx').includes('hora de receção'))
 assert.match(source('pitmaster-v039.css'),/pm39FeedAge/)
-const ts=createRequire(import.meta.url)('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js')
+const ts = loadTypeScript
 for(const name of ['main.tsx','RaceSetup.tsx','RaceControlDesktop.tsx','MobilePitWall.tsx','StrategyPanel.tsx','trackProximity.ts','pitAutomation.ts','timingHealth.ts','raceReadiness.ts']){
  const code=source(name),filename=`src/${name}`
  const file=ts.createSourceFile(filename,code,ts.ScriptTarget.Latest,true,name.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)

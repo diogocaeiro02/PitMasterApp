@@ -1,6 +1,6 @@
+import loadTypeScript from './test-support/typescript.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createRequire} from 'node:module'
 import {pilotAvatarPath} from './src/cloud/avatar.ts'
 
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
@@ -11,8 +11,7 @@ const image=read('./src/cloud/image.ts')
 const team=read('./src/cloud/team.ts')
 const lineup=read('./src/cloud/TeamLineup.tsx')
 const styles=read('./src/pitmaster-v037.css')
-const req=createRequire(import.meta.url)
-const ts=req('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js')
+const ts = loadTypeScript
 for(const filename of ['./src/main.tsx','./src/cloud/TeamLineup.tsx','./src/cloud/AuthShell.tsx','./src/cloud/avatar.ts','./src/cloud/team.ts','./src/cloud/account.ts']){
  const code=read(filename)
  const source=ts.createSourceFile(filename,code,ts.ScriptTarget.Latest,true,filename.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)

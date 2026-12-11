@@ -60,13 +60,27 @@ export async function inviteUserEmail(config:CloudConfig,session:CloudSession,em
   const address=email.trim().toLowerCase()
   if(address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))throw new Error('Introduz um email válido.')
   if(!firstName.trim()||firstName.trim().length>40||!lastName.trim()||lastName.trim().length>60)throw new Error('Preenche o nome e apelido do piloto.')
-  await call<{ok:boolean}>(config,session,'/functions/v1/pitmaster-invite-user',{
-    method:'POST',body:JSON.stringify({email:address,first_name:firstName.trim(),last_name:lastName.trim()})
-  })
+  try{
+    await call<{ok:boolean}>(config,session,'/functions/v1/pitmaster-invite-user',{
+      method:'POST',body:JSON.stringify({email:address,first_name:firstName.trim(),last_name:lastName.trim()})
+    })
+  }catch(error){
+    if(error instanceof Error&&/limite de emails|rate limit|too many requests/i.test(error.message))throw new Error('Limite de emails do Supabase atingido. O serviço gratuito é restrito; aguarda até o limite ser reposto ou configura SMTP próprio. O convite não foi enviado.')
+    throw error
+  }
 }
 
 /** Após aceitar um convite o utilizador pode estabelecer a sua palavra-passe. */
 export async function changeAccountPassword(config:CloudConfig,session:CloudSession,password:string):Promise<void>{
   if(password.length<10)throw new Error('A palavra-passe deve ter pelo menos 10 caracteres.')
   await call(config,session,'/auth/v1/user',{method:'PUT',body:JSON.stringify({password})})
+}
+
+/** Diretório administrativo: a Edge Function valida o JWT e consulta o papel admin no servidor. */
+export type AdminAccount = {
+  id:string;email:string;first_name:string;last_name:string;
+  invited_at:string|null;confirmed_at:string|null;last_sign_in_at:string|null;created_at:string|null
+}
+export async function fetchAdminAccounts(config:CloudConfig,session:CloudSession):Promise<{users:AdminAccount[];truncated:boolean}>{
+  return call<{users:AdminAccount[];truncated:boolean}>(config,session,'/functions/v1/pitmaster-admin-directory')
 }

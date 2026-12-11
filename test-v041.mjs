@@ -1,6 +1,6 @@
+import loadTypeScript from './test-support/typescript.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createRequire} from 'node:module'
 import {summarizeDriver,driverIntelSourcesFromTeamRace,formatDrivingTime,formatDrivingLap} from './src/driverIntelligence.ts'
 const u='c701fb07-1f9d-4f88-bc77-ab94033ea8fa', v='11111111-1111-4111-8111-111111111111'
 const lap=(id,at,duration=65000)=>({id,kart:'7',durationMs:duration,receivedAt:at,sectors:[null,null,null]})
@@ -42,13 +42,13 @@ assert.equal(summarizeDriver(u,team).completedStints,1)
 assert.equal(formatDrivingTime(65000),'0h 01m')
 assert.equal(formatDrivingLap(64987),'1:04.987')
 const main=readFileSync('src/main.tsx','utf8')
-for(const marker of ['BETA / 0.41','DriverIntelligencePanel','onOpenMember={openDriverIntelligence}','openDriverIntelligence(userId)','accountId:d.accountLinks[name]','src/pitmaster-v041.css'.replace('src/','')])assert.ok(main.includes(marker),marker)
+for(const marker of ['BETA / 0.43','DriverIntelligencePanel','onOpenMember={openDriverIntelligence}','openDriverIntelligence(userId)','accountId:d.accountLinks[name]','src/pitmaster-v041.css'.replace('src/','')])assert.ok(main.includes(marker),marker)
 // Verify TS and TSX parsing with installed TypeScript, even without npm dependencies.
-const ts=createRequire(import.meta.url)('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js')
+const ts = loadTypeScript
 for(const path of ['src/main.tsx','src/DriverIntelligencePanel.tsx','src/cloud/TeamLineup.tsx','src/driverIntelligence.ts','src/strategy.ts','src/raceNavigation.ts']){
  const code=readFileSync(path,'utf8')
  const file=ts.createSourceFile(path,code,ts.ScriptTarget.Latest,true,path.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
  assert.equal(file.parseDiagnostics.length,0,`${path}: ${file.parseDiagnostics.map(d=>d.messageText).join('; ')}`)
 }
-assert.equal(JSON.parse(readFileSync('package.json','utf8')).version,'0.41.0')
+assert.ok(Number(JSON.parse(readFileSync('package.json','utf8')).version.split('.')[1])>=41)
 console.log('Pitmaster V0.41 — 17 verificações de identidade, sessões, tempos, laps, cloud, interface e sintaxe passaram')

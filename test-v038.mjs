@@ -1,13 +1,13 @@
+import loadTypeScript from './test-support/typescript.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createRequire} from 'node:module'
 import {passageNeighbors} from './src/trackProximity.ts'
 import {emptyTiming} from './src/timing/types.ts'
 import {validateTrack} from './src/cloud/tracks.ts'
 import {pilotAvatarPath} from './src/cloud/avatar.ts'
 
 const source=name=>readFileSync('src/'+name,'utf8')
-const ts=createRequire(import.meta.url)('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js')
+const ts = loadTypeScript
 const current=200000
 const state={...emptyTiming,passages:[
  {id:'a',kart:'10',name:'Rival à frente',marker:'META',receivedAt:current-4000,lap:52},

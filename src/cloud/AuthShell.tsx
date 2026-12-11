@@ -4,6 +4,7 @@ import {authFromRedirect,cloudConfig,refreshCloudSession,sendLoginLink,signInWit
   type CloudSession} from './room.ts'
 import {changeAccountPassword,fetchAccount,fetchIsAdmin,fetchProfile,inviteUserEmail,saveProfile,savePilotProfile,type Account,type AccountProfile} from './account.ts'
 import {pilotUsername} from './pilotUsername.ts'
+import {AdminDirectory} from './AdminDirectory.tsx'
 import {uploadPilotAvatar,removePilotAvatar,signedPilotAvatarUrl,pilotAvatarPath} from './avatar.ts'
 import {activateWorkspace,deactivateWorkspace} from './workspaceScope.ts'
 import {exportAllArchivedSessions,restoreArchivedSessions,setArchiveAccount} from '../sessionArchive.ts'
@@ -32,6 +33,7 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
   const [avatarBusy,setAvatarBusy]=useState(false)
   const [avatarRevision,setAvatarRevision]=useState(0)
   const [inviteMessage,setInviteMessage]=useState('')
+  const [inviteRevision,setInviteRevision]=useState(0)
   const [passwordMessage,setPasswordMessage]=useState('')
 
   async function enter(session:CloudSession){
@@ -149,10 +151,12 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
       const refreshed=await refreshCloudSession(config,sessionStorage)
       if(!refreshed)throw new Error('A tua sessão terminou. Entra novamente.')
       await inviteUserEmail(config,refreshed,inviteEmail,inviteFirstName,inviteLastName)
+      setIdentity(old=>old?{...old,session:refreshed}:old)
       setInviteEmail('')
       setInviteFirstName('')
       setInviteLastName('')
-      setInviteMessage('Convite enviado. O destinatário receberá um email para ativar a conta.')
+      setInviteMessage('Convite solicitado com sucesso. Confirma a entrega junto do destinatário.')
+      setInviteRevision(v=>v+1)
     }catch(error){setInviteMessage(error instanceof Error?error.message:'Não foi possível enviar o convite.')}
     finally{setBusy(false)}
   }
@@ -232,7 +236,7 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
             <div id="pitmaster-profile-settings" />
           </details>
         </section></div>
-        <div className="pm37ProfileAccountBottom">{identity.isAdmin&&<details className="pm37ProfileDisclosure pm37AccountDisclosure"><summary><UserPlus size={19}/><span>Convidar piloto<small>Acesso exclusivo por convite</small></span><ChevronDown size={18}/></summary><section className="authInvite" aria-label="Administração de convites">
+        <div className="pm37ProfileAccountBottom">{identity.isAdmin&&<details className="pm37ProfileDisclosure pm37AccountDisclosure"><summary><UserPlus size={19}/><span>Contas e convites<small>Gestão administrativa</small></span><ChevronDown size={18}/></summary><section className="authInvite" aria-label="Administração de convites">
           <h3><UserPlus size={19}/> Convidar utilizador</h3>
           <p>Envia um convite pessoal para permitir o acesso à Pitmaster. Apenas o administrador pode criar novas contas.</p>
           <form onSubmit={sendInvitation} className="authForm">
@@ -245,6 +249,7 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
             <button type="submit" className="authSubmit" disabled={busy||!inviteEmail.trim()||!pilotUsername(inviteFirstName,inviteLastName)}><Mail size={17}/> {busy?'A enviar…':'Enviar convite'}</button>
           </form>
           {inviteMessage&&<p role="status" className="authMessage">{inviteMessage}</p>}
+          {config&&<AdminDirectory config={config} session={identity.session} revision={inviteRevision}/>}
         </section></details>}
         <details className="pm37ProfileDisclosure pm37AccountDisclosure"><summary><KeyRound size={19}/><span>Segurança da conta<small>Alterar palavra-passe</small></span><ChevronDown size={18}/></summary><section className="authPassword" aria-label="Segurança da conta">
           <h3><KeyRound size={19}/> Palavra-passe</h3>
@@ -255,7 +260,7 @@ export function AuthShell({children}: {children:(openProfile:()=>void,displayNam
           </form>
           {passwordMessage&&<p role="status" className="authMessage">{passwordMessage}</p>}
         </section></details>
-        </div><div className="authFuture"><Cloud size={18}/><span>As provas partilhadas utilizam salas privadas. As contas de piloto já podem ser associadas durante a preparação de uma prova. A análise das estatísticas individuais ao longo das corridas será desenvolvida futuramente.</span></div>
+        </div><div className="authFuture"><Cloud size={18}/><span>As provas partilhadas utilizam salas privadas. As contas de piloto já podem ser associadas durante a preparação de uma prova. As estatísticas individuais registadas podem ser consultadas em Pilotos.</span></div>
         {message&&<p className="authMessage" role="status">{message}</p>}
         <button className="authLogout" type="button" onClick={logOut}><LogOut size={18}/> Terminar sessão</button>
       </section>

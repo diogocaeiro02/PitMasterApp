@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import ts from './test-support/typescript.mjs'
+import {emptyUniversalRace,planSession,activateSession} from './src/domain/universalRace.ts'
+import {missingSessionKinds} from './src/sessionTemplates.ts'
+import {operationsAlerts,remainingClockSeconds} from './src/operationsAlerts.ts'
+
+const seed=planSession(emptyUniversalRace('e43'),'end','endurance',100)
+const active=activateSession(seed,'end',150)
+const withQual=planSession(active,'q','qualifying',200)
+assert.deepEqual(withQual.sessions.map(s=>s.kind),['qualifying','endurance'],'qualifying must appear before the existing endurance')
+assert.equal(withQual.activeSessionId,'end','adding a planned session must never activate it')
+assert.deepEqual(withQual.sessions.map(s=>s.id),['q','end'])
+assert.equal(withQual.sessions.find(s=>s.id==='end').createdAt,100,'existing session must remain unchanged')
+assert.deepEqual(missingSessionKinds(withQual.sessions,'qual-endurance'),[])
+assert.deepEqual(missingSessionKinds(withQual.sessions,'full-endurance'),['practice'])
+assert.deepEqual(missingSessionKinds(withQual.sessions,'superqual-endurance'),['superqualifying'])
+assert.deepEqual(missingSessionKinds([], 'qual-endurance'), ['qualifying','endurance'])
+assert.equal(remainingClockSeconds('05:00'),300)
+assert.equal(remainingClockSeconds('01:02:30'),3750)
+assert.equal(remainingClockSeconds('00:59'),59)
+assert.equal(remainingClockSeconds('99:99'),null)
+assert.equal(remainingClockSeconds(null),null)
+assert.deepEqual(operationsAlerts({mode:'sim',liveFresh:false,penalties:3,warnings:3,pitActive:false,stintRemaining:'00:05'}),[])
+const combined=operationsAlerts({mode:'live',liveFresh:false,penalties:1,warnings:2,pitActive:false,stintRemaining:'00:42'})
+assert.deepEqual(combined.map(a=>a.id),['stale','penalties','stint'])
+assert.equal(combined[2].level,'critical')
+assert.equal(operationsAlerts({mode:'live',liveFresh:true,penalties:0,warnings:0,pitActive:true,stintRemaining:'00:03'}).length,0)
+assert.equal(operationsAlerts({mode:'live',liveFresh:true,penalties:0,warnings:1,pitActive:false,stintRemaining:'08:00'})[0].id,'warnings')
+const read=path=>readFileSync(path,'utf8')
+const main=read('src/main.tsx'),auth=read('src/cloud/AuthShell.tsx'),setup=read('src/RaceSetup.tsx'),sessions=read('src/UniversalSessions.tsx'),mobile=read('src/MobilePitWall.tsx'),desktop=read('src/RaceControlDesktop.tsx')
+assert.ok(main.includes('BETA / 0.43'))
+assert.ok(main.includes("import './pitmaster-v043.css'"))
+assert.ok(setup.includes('onReuseRules={')===false,'RaceSetup must accept the callback, not invoke it at the call site')
+assert.ok(setup.includes('onReuseRules?:(raceId:string)=>boolean'))
+assert.ok(main.includes('onReuseRules={id=>{'))
+assert.ok(sessions.includes('missingSessionKinds(data.sessions,template)'))
+assert.ok(auth.includes('<AdminDirectory config={config}'))
+assert.ok(mobile.includes('<OperationsInbox input='))
+assert.ok(desktop.includes('<OperationsInbox input='))
+const edge=read('supabase/functions/pitmaster-admin-directory/index.ts')
+assert.ok(edge.includes("if(req.method!=='GET')"))
+assert.ok(edge.includes("'/auth/v1/user'"))
+assert.ok(edge.includes('pitmaster_admins'))
+assert.ok(edge.includes("'/auth/v1/admin/users?page=1&per_page=200'"))
+assert.ok(!read('src/cloud/AdminDirectory.tsx').includes('SUPABASE_SERVICE_ROLE_KEY'))
+for(const filename of ['src/main.tsx','src/UniversalSessions.tsx','src/RaceSetup.tsx','src/OperationsInbox.tsx','src/cloud/AdminDirectory.tsx','src/cloud/AuthShell.tsx','src/cloud/account.ts','src/operationsAlerts.ts','supabase/functions/pitmaster-admin-directory/index.ts']){
+ const source=read(filename),file=ts.createSourceFile(filename,source,ts.ScriptTarget.Latest,true,filename.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
+ assert.equal(file.parseDiagnostics.length,0,filename+': '+file.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join(';'))
+}
+assert.equal(JSON.parse(read('package.json')).version,'0.43.0')
+console.log('V0.43: sessões, segurança dos convites, regras reutilizáveis, prioridades operacionais, mobile e sintaxe TS — PASS')

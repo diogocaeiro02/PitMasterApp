@@ -1,6 +1,6 @@
+import loadTypeScript from './test-support/typescript.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createRequire} from 'node:module'
 import {HUB_PAGES,isRacePage} from './src/raceNavigation.ts'
 
 const read=(path)=>readFileSync(new URL(path,import.meta.url),'utf8')
@@ -36,8 +36,7 @@ assert.match(css,/\.hubRaceCardShell:has\(\.pm36RaceMenu\)\{z-index:15\}/)
 assert.match(read('./package.json'),/"version": "0\.(?:3[6-9]|[4-9][0-9])\.\d+"/)
 // Parse entire modified TSX using global TypeScript; this catches JSX/TS syntax errors
 // without pretending to verify the React/Vite bundle, which needs npm dependencies.
-const require=createRequire(import.meta.url)
-const ts=require('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js')
+const ts = loadTypeScript
 for(const filename of ['src/main.tsx','src/RaceLibrary.tsx','src/cloud/TeamHub.tsx','src/cloud/AuthShell.tsx','src/raceNavigation.ts']){
  const code=read('./'+filename)
  const file=ts.createSourceFile(filename,code,ts.ScriptTarget.Latest,true,filename.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)

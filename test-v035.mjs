@@ -1,10 +1,9 @@
+import loadTypeScript from './test-support/typescript.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {createRequire} from 'node:module'
 import {reconcileCompletedStints,replanRemainingAfterPit} from './src/strategyLive.ts'
 import {generatePlan,EMPTY_RULES,budgetMinutes} from './src/strategy.ts'
-const require=createRequire(import.meta.url)
-const ts=require('/opt/nvm/versions/node/v22.16.0/lib/node_modules/typescript/lib/typescript.js')
+const ts = loadTypeScript
 const src=n=>readFileSync('src/'+n,'utf8')
 const rules={...EMPTY_RULES,raceMinutes:90,minStintMinutes:20,maxStintMinutes:40,minPitStops:2,minPitSeconds:180}
 const first=generatePlan(rules,['A','B'])

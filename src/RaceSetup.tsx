@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {UniversalSessions} from './UniversalSessions'
-import type {UniversalRace,UniversalSession} from './domain/universalRace'
+import type {SessionKind,UniversalRace,UniversalSession} from './domain/universalRace'
 import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCircle2, Circle, ClipboardList, Copy, FileJson2, Flag, Gauge, Link2, Plus, Radio, Trash2, Upload, Clock3, ShieldCheck, SlidersHorizontal, Info, X } from 'lucide-react'
 import type { RaceCollection, RaceProfile } from './races'
 import type { RaceRules } from './strategy'
@@ -10,11 +10,13 @@ import { PROVIDERS, type TimingProvider } from './timing/types'
 import type {TrackCatalogEntry} from './cloud/tracks.ts'
 import type {TeamPilot} from './cloud/team.ts'
 
-type Step = 'identity' | 'rules' | 'team' | 'timing' | 'review'
+type Step = 'identity' | 'sessions' | 'rules' | 'team' | 'timing' | 'review'
 type Props = {
   collection: RaceCollection; active: RaceProfile
-  universal: UniversalRace; onSessionAdd:()=>void; onSessionSelect:(id:string)=>void
-  onSessionUpdate:(id:string,patch:Partial<Pick<UniversalSession,'name'|'kind'|'status'>>)=>void
+  universal: UniversalRace; onSessionAdd:(kind:SessionKind|null)=>string; onSessionActivate:(id:string)=>void
+  onSessionMove:(id:string,direction:-1|1)=>void; onSessionRemove:(id:string)=>void
+  focusStep?:Step
+  onSessionUpdate:(id:string,patch:Partial<Pick<UniversalSession,'name'|'kind'|'status'|'durationMinutes'|'kart'>>)=>void
   drivers: string[]; planCount: number; timingConnected: boolean; timingParticipants?:boolean;timingKartConfirmed?:boolean; tracks?:TrackCatalogEntry[];onOpenTrackLibrary?:()=>void;eligiblePilots?:TeamPilot[];driverAccounts?:Record<string,string>;onLinkDriver?:(name:string,userId:string)=>void
   rules: RaceRules; onRulesChange: (rules:RaceRules)=>void
   onAddDriver:(name:string)=>void; onRemoveDriver:(name:string)=>void
@@ -22,10 +24,12 @@ type Props = {
   onSelect: (id: string) => void; onRemove: (id: string) => void
   onViewRace: () => void; onViewStrategy: () => void; onViewQualifying: () => void; phaseLabel: string
   onImport: (file: File) => void; importMessage: string
-  onPalmelaSprintPreset:()=>void; qualifyingMinutes?:number|null
+  onPalmelaSprintPreset:()=>void
+  onReuseRules?:(raceId:string)=>boolean
 }
 const steps: {id:Step;label:string;description:string}[] = [
   {id:'identity',label:'Prova',description:'Nome, pista e kart'},
+  {id:'sessions',label:'Sessões',description:'Treinos, qualificação e corrida'},
   {id:'rules',label:'Regulamento',description:'Duração e limites'},
   {id:'team',label:'Pilotos',description:'Quem vai conduzir'},
   {id:'timing',label:'Live Timing',description:'Fonte dos dados'},
@@ -34,10 +38,12 @@ const steps: {id:Step;label:string;description:string}[] = [
 const isPlaceholder = (s:string)=>/^Piloto\s+\d+$/i.test(s)
 const validPositive = (n:number|null)=>n!==null&&Number.isFinite(n)&&n>0
 
-export function RaceSetup({active, drivers, planCount, timingConnected,timingParticipants=false,timingKartConfirmed=false,rules,onRulesChange,onAddDriver,onRemoveDriver,onUpdate,onCreate,onDuplicate,onRemove,onViewRace,onViewStrategy,onViewQualifying,phaseLabel,onImport,importMessage,qualifyingMinutes,universal,onSessionAdd,onSessionSelect,onSessionUpdate,tracks=[],onOpenTrackLibrary,eligiblePilots=[],driverAccounts={},onLinkDriver}: Props) {
+export function RaceSetup({collection,active, drivers, planCount, timingConnected,timingParticipants=false,timingKartConfirmed=false,rules,onRulesChange,onAddDriver,onRemoveDriver,onUpdate,onDuplicate,onRemove,onViewRace,onViewStrategy,onViewQualifying,phaseLabel,onImport,importMessage,universal,onSessionAdd,onSessionActivate,onSessionMove,onSessionRemove,onSessionUpdate,onReuseRules,focusStep='identity',tracks=[],onOpenTrackLibrary,eligiblePilots=[],driverAccounts={},onLinkDriver}: Props) {
   const [step,setStep] = useState<Step>('identity')
   const [advanced,setAdvanced] = useState(false)
   const [driverName,setDriverName] = useState('')
+  const [reuseId,setReuseId]=useState('')
+  const [reuseMessage,setReuseMessage]=useState('')
   const [driverError,setDriverError] = useState('')
   const [pitDraft,setPitDraft] = useState(()=>rules.minPitSeconds===null?'':formatPitDurationSeconds(rules.minPitSeconds))
   const [pitError,setPitError] = useState('')
@@ -46,9 +52,10 @@ export function RaceSetup({active, drivers, planCount, timingConnected,timingPar
     const value=raw.trim()===''?null:Number(raw)
     onRulesChange({...rules,[key]:value!==null&&Number.isFinite(value)&&value>=0?value:null})
   }
-  useEffect(()=>{setStep('identity');setAdvanced(false);setDriverName('');setDriverError('');setPitError('')},[active.id])
+  useEffect(()=>{setStep(focusStep);setAdvanced(false);setDriverName('');setDriverError('');setPitError('')},[active.id,focusStep])
   useEffect(()=>{setPitDraft(rules.minPitSeconds===null?'':formatPitDurationSeconds(rules.minPitSeconds))},[rules.minPitSeconds])
   const realDrivers=drivers.filter(d=>d.trim()&&!isPlaceholder(d))
+  const priorRaces=collection.races.filter(r=>r.id!==active.id&&(r.teamId||'')===(active.teamId||'')&&r.name!=='Nova prova')
   const identityReady=active.name.trim()!==''&&active.name!=='Nova prova'&&!!active.track.trim()&&!!active.kart.trim()
   const ruleErrors:string[]=[]
   if(rules.minStintMinutes!==null&&rules.maxStintMinutes!==null&&rules.minStintMinutes>rules.maxStintMinutes) ruleErrors.push('O stint mínimo não pode superar o máximo.')
@@ -86,17 +93,22 @@ export function RaceSetup({active, drivers, planCount, timingConnected,timingPar
   </label>
   const source=PROVIDERS[active.provider]
   return <div className="racesHub raceWizardPage">
-    <div className="raceHubIntro"><div><div className="overline">PITMASTER / RACE HUB</div><h1>Preparar prova</h1><p>Tudo opcional. Entra no Hub agora e acrescenta sessões, pilotos ou regras quando precisares.</p></div><div className="quickRaceActions"><button className="solidBtn" type="button" onClick={onViewRace}><Gauge size={18}/> Entrar no Hub agora <ArrowRight size={17}/></button><button className="quietBtn" onClick={onCreate}><Plus size={18}/> Outra prova</button></div></div>
+    <div className="raceHubIntro"><div><div className="overline">PITMASTER / RACE HUB</div><h1>Preparar prova</h1><p>Organiza primeiro as sessões da prova; depois define só o que for necessário para correr.</p></div><div className="quickRaceActions"><button className="solidBtn" type="button" onClick={onViewRace}><Gauge size={18}/> Entrar no Hub agora <ArrowRight size={17}/></button></div></div>
     <div className="raceHubGrid">
       <div className="raceHubMain">
-        <UniversalSessions data={universal} onAdd={onSessionAdd} onSelect={onSessionSelect} onUpdate={onSessionUpdate}/>
         <section className="card wizardHeadline"><div className="wizardHeadlineText"><span className="overline"><span className="limeDot"/> PROVA SELECIONADA</span><h2>{active.name}</h2><p>{active.track||'Kartódromo por definir'} · Kart #{active.kart||'—'} · {phaseLabel}</p></div><div className="wizardProgressSummary"><strong>{passed}/{checks.length}</strong><span>opções configuradas · não obrigatório</span></div></section>
         <aside className={`pm39Readiness ${readiness.readyForLive?'isReady':'needsWork'}`} role="status"><div><span className="pm39ReadyEyebrow">RACE READINESS · VERIFICAÇÃO ANTES DA CORRIDA</span><strong>{readiness.title}</strong><small>{readiness.detail}</small></div><div className="pm39ReadyActions"><span>{readiness.checks.filter(c=>c.ready).length}/{readiness.checks.length} verificações</span>{readiness.critical[0]&&<button type="button" onClick={()=>setStep(readiness.critical[0].step)}>Resolver: {readiness.critical[0].title} <ArrowRight size={14}/></button>}</div></aside>
+        <nav className="pm42SetupShortcuts" aria-label="Atalhos de preparação">
+          <button type="button" className={step==='sessions'?'isCurrent':''} onClick={()=>setStep('sessions')}><Flag size={17}/> Gerir sessões <ArrowRight size={14}/></button>
+          <button type="button" className={step==='team'?'isCurrent':''} onClick={()=>setStep('team')}><ClipboardList size={17}/> Pilotos da prova <ArrowRight size={14}/></button>
+          <button type="button" className={step==='timing'?'isCurrent':''} onClick={()=>setStep('timing')}><Radio size={17}/> Live Timing <ArrowRight size={14}/></button>
+        </nav>
         <section className="card wizardShell" aria-label="Assistente de configuração da prova">
-          <div className="wizardHeader"><div><span className="overline">CONFIGURAÇÃO GUIADA</span><h2>Prepara a corrida</h2><p>Nenhuma etapa é obrigatória. Configura apenas o que utilizares nesta sessão.</p></div><span className="wizardSaved"><Check size={14}/> Guardado automaticamente</span></div>
-          <div className="wizardSteps" role="tablist" aria-label="Etapas de preparação">{steps.map((s,i)=><button type="button" role="tab" aria-selected={step===s.id} aria-controls="wizardContent" key={s.id} onClick={()=>setStep(s.id)} className={`wizardStep ${step===s.id?'active':''} ${i<stepIndex?'visited':''}`}><span className="wizardStepNumber">{i+1}</span><span className="wizardStepLabel">{s.label}</span></button>)}</div>
+          <div className="wizardHeader"><div><span className="overline">CONFIGURAÇÃO GUIADA</span><h2>Prepara a corrida</h2><p>Estrutura de sessões, regulamento, pilotos e cronometragem — cada coisa no seu lugar.</p></div><span className="wizardSaved"><Check size={14}/> Guardado automaticamente</span></div>
+          <div className="wizardSteps pm42WizardSteps" role="tablist" aria-label="Áreas de preparação">{steps.map((s,i)=><button type="button" role="tab" aria-selected={step===s.id} aria-controls="wizardContent" key={s.id} onClick={()=>setStep(s.id)} className={`wizardStep ${step===s.id?'active':''} ${i<stepIndex?'visited':''}`}><span className="wizardStepNumber">{i+1}</span><span className="wizardStepLabel">{s.label}</span></button>)}</div>
           <div id="wizardContent" className="wizardContent" role="tabpanel" key={step}>
             <div className="wizardSectionIntro"><span className="wizardStepCaption">PASSO {stepIndex+1} DE {steps.length}</span><h3>{steps[stepIndex].label}</h3><p>{steps[stepIndex].description}</p></div>
+            {step==='sessions'&&<UniversalSessions data={universal} onAdd={onSessionAdd} onActivate={onSessionActivate} onMove={onSessionMove} onRemove={onSessionRemove} onUpdate={onSessionUpdate}/>}
             {step==='identity'&&<div className="wizardFields">
               <label className="wizardField"><span className="wizardFieldTitle">Nome da prova</span><span className="wizardFieldHelp">Como queres identificar esta corrida?</span><input className="formInput" value={active.name} maxLength={90} onChange={e=>set({name:e.target.value})} placeholder="7H XMAS RACE"/></label>
               <div className="pm38TrackPicker"><label htmlFor="pm38-known-track">PISTA GUARDADA <small>Carregar configuração conhecida</small></label><div><select id="pm38-known-track" value={active.trackId||''} onChange={event=>{const t=tracks.find(item=>item.id===event.target.value);if(t){set({trackId:t.id,track:t.name,provider:t.provider,sourceUrl:t.source_url})}else set({trackId:undefined})}}><option value="">Escolher pista da biblioteca…</option>{tracks.map(t=><option key={t.id} value={t.id}>{t.name} · {t.layout_name}</option>)}</select>{onOpenTrackLibrary&&<button type="button" className="pm38Ghost" onClick={onOpenTrackLibrary}>Ver pistas</button>}</div>{active.trackId&&<small>Configuração aplicada à prova. Confirma o URL da sessão antes de ligar o Live Timing.</small>}</div>
@@ -106,8 +118,12 @@ export function RaceSetup({active, drivers, planCount, timingConnected,timingPar
               <label className="wizardField"><span className="wizardFieldTitle">Estado da prova</span><span className="wizardFieldHelp">Controla se a corrida está em preparação, em curso ou terminada.</span><select className="formInput" value={active.status||'preparation'} onChange={e=>set({status:e.target.value as RaceProfile['status']})}><option value="preparation">Em preparação</option><option value="live">Em curso</option><option value="finished">Terminada</option></select></label>
             </div>}
             {step==='rules'&&<div className="wizardRules">
+              {onReuseRules&&priorRaces.length>0&&<div className="pm43ReuseRules"><div><strong><Copy size={17}/> Reutilizar regulamento</strong><p>Copia apenas os limites de outra prova deste espaço. Não copia voltas, pilotos nem stints; confirma sempre o regulamento oficial.</p></div><div className="pm43ReuseControls"><select aria-label="Prova de referência" value={reuseId} onChange={event=>{setReuseId(event.target.value);setReuseMessage('')}}><option value="">Escolher prova anterior…</option>{priorRaces.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select><button type="button" className="quietBtn" disabled={!reuseId} onClick={()=>{
+                if(Object.values(rules).some(value=>value!==null)&&!window.confirm('Substituir as regras atuais pelas da prova escolhida? Os stints reais e a estratégia planeada não serão alterados.'))return
+                const ok=onReuseRules(reuseId)
+                setReuseMessage(ok?'Regulamento copiado. Confirma os limites antes de gerar a estratégia.':'Não existem regras guardadas desta prova neste dispositivo.')
+              }}><Copy size={15}/> Copiar regras</button></div>{reuseMessage&&<p role="status">{reuseMessage}</p>}</div>}
               <div className="wizardInfo"><ShieldCheck size={19}/><p><strong>Introduz as regras do regulamento oficial.</strong> Não são aplicados valores fictícios ou regras automáticas à tua prova.</p></div>
-              <div className="wizardInfo"><Clock3 size={19}/><p>Qualificação prevista: <strong>{qualifyingMinutes??'a definir'} min</strong>. A sua duração pode ser alterada no separador Qualificação. Os valores da corrida são independentes.</p></div>
               <div className="wizardRuleGroup"><h4><Clock3 size={17}/> Duração e stints</h4><div className="wizardTwo">{numeric('raceMinutes','Duração da corrida','Duração total prevista.','min','420')}{numeric('minPitStops','Pits obrigatórios','Paragens regulamentares da equipa.','pits','7')}{numeric('minStintMinutes','Stint mínimo','Tempo mínimo de cada piloto em pista.','min','20')}{numeric('maxStintMinutes','Stint máximo','Limite regulamentar de condução.','min','45')}</div></div>
               <div className="wizardRuleGroup"><h4><Clock3 size={17}/> Tempo mínimo nas boxes</h4><label className="wizardField"><span className="wizardFieldTitle">Tempo de pit</span><span className="wizardFieldHelp">Formato minutos:segundos:milésimos. Exemplo: 3:01:104.</span><span className="wizardInputGroup"><input value={pitDraft} inputMode="text" placeholder="3:01:104" aria-label="Tempo mínimo de pit" aria-invalid={!!pitError} onChange={e=>{setPitDraft(e.target.value);setPitError('')}} onBlur={commitPit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/><em>m:ss:SSS</em></span>{pitError&&<span className="wizardError" role="alert">{pitError}</span>}</label></div>
               {ruleErrors.length>0&&<div className="wizardErrors" role="alert">{ruleErrors.map((e,i)=><p key={i}>{e}</p>)}</div>}

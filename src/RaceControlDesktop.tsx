@@ -9,6 +9,7 @@ import {timingAgeLabel} from './timingHealth'
 import {RACE_CONTROL_PREFS_KEY,readRaceControlPrefs} from './raceControlPrefs'
 import type {CopilotAction,CopilotActionKind} from './copilot'
 import {raceDecision,type DecisionAction} from './raceDecision'
+import {OperationsInbox} from './OperationsInbox'
 
 type Category={category:string;rank:number|null;total:number}|null
 
@@ -75,6 +76,11 @@ export function RaceControlDesktop(p:Props){
     <div className="pm34OperationalFoot">{prefs.showPits&&<div><span>PARAGENS</span><strong>{p.pitCount}{p.pitMinimum!==null?` / ${p.pitMinimum}`:''}</strong><small>{pitsLeft===null?'Mínimo não definido':pitsLeft===0?'Mínimo registado':`${pitsLeft} por realizar`}</small></div>}<button type="button" className="pm34PitButton" onClick={p.onPit}><FlagTriangleRight size={17}/>{p.pitActive?'Registar saída':'Registar entrada'}</button></div>
    </section>
   </div>
+  <OperationsInbox input={{mode:p.mode,liveFresh:p.liveFresh,penalties:p.penalties,warnings:p.warnings,pitActive:p.pitActive,stintRemaining:p.stintRemaining}} onAction={action=>{
+    if(action==='timing')p.onSetup()
+    else if(action==='notices')p.onPenalties()
+    else p.onStrategy()
+  }}/>
   {hasFeed&&!ours&&<div className="pm34KartGate" role="status"><Flag size={19}/><div><strong>Identifica o teu kart</strong><span>Os indicadores de equipa só ficam disponíveis após selecionares o kart.</span></div><select id="pm34-kart-select" aria-label="Selecionar kart da equipa" value={p.kart&&ours?p.kart:''} onChange={event=>{p.onSelectKart(event.target.value);setKartSelectOpen(false)}} autoFocus={kartSelectOpen}><option value="">Escolher kart</option>{p.racers.map(r=><option key={r.id} value={r.kart}>#{r.kart} · {r.name}</option>)}</select></div>}
   <div className="pm34AtAGlance" aria-label="Indicadores essenciais da corrida">
    <div className="pm34RankMetric"><span>POSIÇÃO OFICIAL</span><strong>{p.mode==='live'&&!p.liveFresh?'—':ours?.position!=null?`P${ours.position}`:'—'}</strong><small>{p.mode==='live'&&!p.liveFresh?`Última leitura: ${ours?.position!=null?`P${ours.position}`:'—'} · não atualizada`:hasFeed?`de ${p.racers.length} karts`:'Sem classificação'}</small><button type="button" onClick={p.onRanking}>Ver classificação <ArrowRight size={14}/></button></div>
